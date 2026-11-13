@@ -1,0 +1,1 @@
+- build an instrument inspired by the Lyra 8. It should have 4 voices under midi control

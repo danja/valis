@@ -1,0 +1,735 @@
+# circuits/audience.ttl
+#
+# An eight-voice vocal ensemble for short calls and crowd cheers. Each note starts with a pitched
+# Rosenberg glottal pulse, a small upward scoop and a quick open-vowel shape, with three detuned vocal
+# layers through parallel formants. White breath noise adds consonant-like edge; CC4 brings in filtered
+# pink noise for the unpitched roar of a larger crowd. A light chorus and room blend the voices.
+#
+# Play from C3 to C5. It is polyphonic, with eight MIDI voices. Velocity adds shout and sets the level.
+# CC1 adds vibrato, CC2 lifts pitch and raises the shout and brightness, CC3 moves from a closed vowel
+# toward an open one, and CC4 adds crowd roar. The matching knobs set how far each controller travels.
+# Turn CC4 down for one clear "hey"; raise it for a broad cheer. This is a synthesised voice, not a recording.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:audience#> .
+
+:Voice a val:Subcircuit ;
+    rdfs:label "Voice" ;
+
+    lv2:port [ a lv2:OutputPort , lv2:AudioPort ;
+               lv2:symbol "out" ; lv2:name "Out" ;
+               val:node :vca ; val:port "out" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "vowel" ; lv2:name "Vowel" ;
+               lv2:default 0.48 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :vowel ; val:port "a" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "cc1_depth" ; lv2:name "CC1 wobble" ;
+               lv2:default 0.035 ; lv2:minimum 0.0 ; lv2:maximum 0.08 ;
+               val:node :cc1Depth ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "cc2_shout" ; lv2:name "CC2 shout" ;
+               lv2:default 0.55 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :cc2Shout ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "cc2_pitch" ; lv2:name "CC2 pitch lift" ;
+               lv2:default 1.05 ; lv2:minimum 1.0 ; lv2:maximum 1.2 ;
+               val:node :pitchLift ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "cc3_vowel" ; lv2:name "CC3 vowel travel" ;
+               lv2:default 0.4 ; lv2:minimum 0.0 ; lv2:maximum 0.5 ;
+               val:node :cc3Vowel ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "cc4_crowd" ; lv2:name "CC4 crowd size" ;
+               lv2:default 0.55 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :crowd ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "velocity_shout" ; lv2:name "Velocity shout" ;
+               lv2:default 0.35 ; lv2:minimum 0.0 ; lv2:maximum 0.8 ;
+               val:node :velocityShout ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "spread" ; lv2:name "Voice spread" ;
+               lv2:default 1.008 ; lv2:minimum 1.001 ; lv2:maximum 1.03 ;
+               val:node :spreadPitch ; val:port "b" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "attack" ; lv2:name "Attack" ;
+               lv2:default 10.0 ; lv2:minimum 1.0 ; lv2:maximum 1000.0 ;
+               units:unit units:ms ;
+               val:node :ampEnv ; val:port "attack" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "sustain" ; lv2:name "Sustain" ;
+               lv2:default 0.72 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :ampEnv ; val:port "sustain" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "release" ; lv2:name "Release" ;
+               lv2:default 500.0 ; lv2:minimum 20.0 ; lv2:maximum 4000.0 ;
+               units:unit units:ms ;
+               val:node :ampEnv ; val:port "release" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "breath" ; lv2:name "Breath" ;
+               lv2:default 0.3 ; lv2:minimum 0.0 ; lv2:maximum 0.8 ;
+               val:node :breath ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "scoop" ; lv2:name "Call scoop" ;
+               lv2:default 1.06 ; lv2:minimum 1.0 ; lv2:maximum 1.2 ;
+               val:node :scoop ; val:port "max" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "body" ; lv2:name "Body" ;
+               lv2:default -14.0 ; lv2:minimum -30.0 ; lv2:maximum 0.0 ;
+               units:unit units:db ;
+               val:node :body ; val:port "gain" ] ;
+
+    val:element :pitch , :velocity , :cc1 , :cc2 , :cc3 , :cc4 , :cc1Depth , :wobble , :vibrato , :vibratoDepth , :vibratoFactor , :cc2Shout , :velocityShout , :shout , :pitchLift , :pitchWobble , :pitchShout , :onset , :scoop , :callPitch , :spreadPitch , :lowPitch , :oscA , :oscB , :oscC , :breath , :lvlA , :lvlB , :lvlC , :voices , :noise , :breathVca , :excitation , :vowel , :cc3Vowel , :onsetVowel , :f1Vowel , :f2Vowel , :f3Vowel , :formantShift , :f1 , :f2 , :f3 , :throat1 , :throat2 , :throat3 , :formant1 , :formant2 , :formant3 , :body , :throat , :crowd , :crowdNoise , :crowdTone , :crowdVca , :sum , :ampEnv , :velocityLevel , :amp , :vca ;
+    val:arc :v_cc1_out__cc1Depth_in ,
+        :v_cc1Depth_out__wobble_b ,
+        :v_wobble_out__vibratoDepth_b ,
+        :v_vibrato_out__vibratoDepth_a ,
+        :v_vibratoDepth_out__vibratoFactor_b ,
+        :v_pitch_out__pitchWobble_a ,
+        :v_vibratoFactor_out__pitchWobble_b ,
+        :v_cc2_out__cc2Shout_in ,
+        :v_velocity_out__velocityShout_in ,
+        :v_cc2Shout_out__shout_b ,
+        :v_velocityShout_out__shout_c ,
+        :v_cc2_out__pitchLift_in ,
+        :v_pitchWobble_out__pitchShout_a ,
+        :v_pitchLift_out__pitchShout_b ,
+        :v_onset_out__scoop_in ,
+        :v_onset_out__onsetVowel_in ,
+        :v_pitchShout_out__callPitch_a ,
+        :v_scoop_out__callPitch_b ,
+        :v_callPitch_out__oscA_frequency ,
+        :v_callPitch_out__spreadPitch_a ,
+        :v_spreadPitch_out__oscB_frequency ,
+        :v_callPitch_out__lowPitch_a ,
+        :v_lowPitch_out__oscC_frequency ,
+        :v_shout_out__breath_in ,
+        :v_breath_out__oscA_breath ,
+        :v_breath_out__oscB_breath ,
+        :v_breath_out__oscC_breath ,
+        :v_oscA_out__lvlA_in ,
+        :v_oscB_out__lvlB_in ,
+        :v_oscC_out__lvlC_in ,
+        :v_lvlA_out__voices_in ,
+        :v_lvlB_out__voices_in ,
+        :v_lvlC_out__voices_in ,
+        :v_noise_out__breathVca_in ,
+        :v_breath_out__breathVca_cv ,
+        :v_voices_out__excitation_in ,
+        :v_breathVca_out__excitation_in ,
+        :v_cc3_out__cc3Vowel_in ,
+        :v_cc3Vowel_out__vowel_b ,
+        :v_onsetVowel_out__vowel_c ,
+        :v_vowel_out__f1Vowel_in ,
+        :v_vowel_out__f2Vowel_in ,
+        :v_vowel_out__f3Vowel_in ,
+        :v_shout_out__formantShift_in ,
+        :v_f1Vowel_out__f1_a ,
+        :v_f2Vowel_out__f2_a ,
+        :v_f3Vowel_out__f3_a ,
+        :v_formantShift_out__f1_b ,
+        :v_formantShift_out__f2_b ,
+        :v_formantShift_out__f3_b ,
+        :v_f1_out__throat1_cutoff ,
+        :v_f2_out__throat2_cutoff ,
+        :v_f3_out__throat3_cutoff ,
+        :v_excitation_out__throat1_in ,
+        :v_excitation_out__throat2_in ,
+        :v_excitation_out__throat3_in ,
+        :v_throat1_bp__formant1_in ,
+        :v_throat2_bp__formant2_in ,
+        :v_throat3_bp__formant3_in ,
+        :v_formant1_out__throat_in ,
+        :v_formant2_out__throat_in ,
+        :v_formant3_out__throat_in ,
+        :v_excitation_out__body_in ,
+        :v_body_out__throat_in ,
+        :v_cc4_out__crowd_in ,
+        :v_crowdNoise_out__crowdTone_in ,
+        :v_crowdTone_out__crowdVca_in ,
+        :v_crowd_out__crowdVca_cv ,
+        :v_throat_out__sum_in ,
+        :v_crowdVca_out__sum_in ,
+        :v_sum_out__vca_in ,
+        :v_ampEnv_out__amp_a ,
+        :v_velocity_out__velocityLevel_in ,
+        :v_velocityLevel_out__amp_b ,
+        :v_amp_out__vca_cv .
+
+:pitch a val:MidiPitch .
+
+:velocity a val:MidiVelocity .
+
+:cc1 a val:MidiCC ;
+    val:controller 1 ;
+    val:initial 0.0 .
+
+:cc2 a val:MidiCC ;
+    val:controller 2 ;
+    val:initial 0.0 .
+
+:cc3 a val:MidiCC ;
+    val:controller 3 ;
+    val:initial 0.0 .
+
+:cc4 a val:MidiCC ;
+    val:controller 4 ;
+    val:initial 0.0 .
+
+:cc1Depth a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.035 .
+
+:wobble a val:ControlAdd ;
+    val:a 0.003 .
+
+:vibrato a val:LFO ;
+    val:shape 0 ;
+    val:rate 5.2 .
+
+:vibratoDepth a val:ControlMultiply .
+
+:vibratoFactor a val:ControlAdd ;
+    val:a 1.0 .
+
+:cc2Shout a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.55 .
+
+:velocityShout a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.35 .
+
+:shout a val:ControlAdd ;
+    val:a 0.1 .
+
+:pitchLift a val:Scale ;
+    val:min 1.0 ;
+    val:max 1.05 .
+
+:pitchWobble a val:ControlMultiply .
+
+:pitchShout a val:ControlMultiply .
+
+:onset a val:Envelope ;
+    val:attack 1.0 ;
+    val:decay 140.0 ;
+    val:sustain 0.0 ;
+    val:release 5.0 .
+
+:scoop a val:Scale ;
+    val:min 1.0 ;
+    val:max 1.06 .
+
+:callPitch a val:ControlMultiply .
+
+:spreadPitch a val:ControlMultiply ;
+    val:b 1.008 .
+
+:lowPitch a val:ControlMultiply ;
+    val:b 0.5 .
+
+:oscA a val:Glottal ;
+    val:shape 0 ;
+    val:jitter 0.002 ;
+    val:oversampling 2 .
+
+:oscB a val:Glottal ;
+    val:shape 0 ;
+    val:jitter 0.002 ;
+    val:oversampling 2 .
+
+:oscC a val:Glottal ;
+    val:shape 0 ;
+    val:jitter 0.002 ;
+    val:oversampling 2 .
+
+:breath a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.3 .
+
+:lvlA a val:Gain ;
+    val:gain -3.0 .
+
+:lvlB a val:Gain ;
+    val:gain -7.0 .
+
+:lvlC a val:Gain ;
+    val:gain -12.0 .
+
+:voices a val:Mixer .
+
+:noise a val:Noise ;
+    val:colour 0.0 .
+
+:breathVca a val:VCA .
+
+:excitation a val:Mixer .
+
+:vowel a val:ControlAdd ;
+    val:a 0.48 .
+
+:cc3Vowel a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.4 .
+
+:onsetVowel a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.15 .
+
+:f1Vowel a val:Scale ;
+    val:min 350.0 ;
+    val:max 850.0 .
+
+:f2Vowel a val:Scale ;
+    val:min 800.0 ;
+    val:max 1750.0 .
+
+:f3Vowel a val:Scale ;
+    val:min 2200.0 ;
+    val:max 3100.0 .
+
+:formantShift a val:Scale ;
+    val:min 1.0 ;
+    val:max 1.16 .
+
+:f1 a val:ControlMultiply .
+
+:f2 a val:ControlMultiply .
+
+:f3 a val:ControlMultiply .
+
+:throat1 a val:StateVariable ;
+    val:resonance 9.0 .
+
+:throat2 a val:StateVariable ;
+    val:resonance 10.0 .
+
+:throat3 a val:StateVariable ;
+    val:resonance 11.0 .
+
+:formant1 a val:Gain ;
+    val:gain 4.0 .
+
+:formant2 a val:Gain ;
+    val:gain -2.0 .
+
+:formant3 a val:Gain ;
+    val:gain -8.0 .
+
+:body a val:Gain ;
+    val:gain -14.0 .
+
+:throat a val:Mixer .
+
+:crowd a val:Scale ;
+    val:min 0.0 ;
+    val:max 0.55 .
+
+:crowdNoise a val:Noise ;
+    val:colour 0.7 .
+
+:crowdTone a val:OnePole ;
+    val:mode 0 ;
+    val:cutoff 1100.0 .
+
+:crowdVca a val:VCA .
+
+:sum a val:Mixer .
+
+:ampEnv a val:Envelope ;
+    val:attack 10.0 ;
+    val:decay 180.0 ;
+    val:sustain 0.72 ;
+    val:release 500.0 .
+
+:velocityLevel a val:Scale ;
+    val:min 0.25 ;
+    val:max 1.0 .
+
+:amp a val:ControlMultiply .
+
+:vca a val:VCA .
+
+:v_cc1_out__cc1Depth_in a val:Arc ;
+    val:from [ val:node :cc1 ; val:port "out" ] ;
+    val:to   [ val:node :cc1Depth ; val:port "in" ] .
+:v_cc1Depth_out__wobble_b a val:Arc ;
+    val:from [ val:node :cc1Depth ; val:port "out" ] ;
+    val:to   [ val:node :wobble ; val:port "b" ] .
+:v_wobble_out__vibratoDepth_b a val:Arc ;
+    val:from [ val:node :wobble ; val:port "out" ] ;
+    val:to   [ val:node :vibratoDepth ; val:port "b" ] .
+:v_vibrato_out__vibratoDepth_a a val:Arc ;
+    val:from [ val:node :vibrato ; val:port "out" ] ;
+    val:to   [ val:node :vibratoDepth ; val:port "a" ] .
+:v_vibratoDepth_out__vibratoFactor_b a val:Arc ;
+    val:from [ val:node :vibratoDepth ; val:port "out" ] ;
+    val:to   [ val:node :vibratoFactor ; val:port "b" ] .
+:v_pitch_out__pitchWobble_a a val:Arc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :pitchWobble ; val:port "a" ] .
+:v_vibratoFactor_out__pitchWobble_b a val:Arc ;
+    val:from [ val:node :vibratoFactor ; val:port "out" ] ;
+    val:to   [ val:node :pitchWobble ; val:port "b" ] .
+:v_cc2_out__cc2Shout_in a val:Arc ;
+    val:from [ val:node :cc2 ; val:port "out" ] ;
+    val:to   [ val:node :cc2Shout ; val:port "in" ] .
+:v_velocity_out__velocityShout_in a val:Arc ;
+    val:from [ val:node :velocity ; val:port "out" ] ;
+    val:to   [ val:node :velocityShout ; val:port "in" ] .
+:v_cc2Shout_out__shout_b a val:Arc ;
+    val:from [ val:node :cc2Shout ; val:port "out" ] ;
+    val:to   [ val:node :shout ; val:port "b" ] .
+:v_velocityShout_out__shout_c a val:Arc ;
+    val:from [ val:node :velocityShout ; val:port "out" ] ;
+    val:to   [ val:node :shout ; val:port "c" ] .
+:v_cc2_out__pitchLift_in a val:Arc ;
+    val:from [ val:node :cc2 ; val:port "out" ] ;
+    val:to   [ val:node :pitchLift ; val:port "in" ] .
+:v_pitchWobble_out__pitchShout_a a val:Arc ;
+    val:from [ val:node :pitchWobble ; val:port "out" ] ;
+    val:to   [ val:node :pitchShout ; val:port "a" ] .
+:v_pitchLift_out__pitchShout_b a val:Arc ;
+    val:from [ val:node :pitchLift ; val:port "out" ] ;
+    val:to   [ val:node :pitchShout ; val:port "b" ] .
+:v_onset_out__scoop_in a val:Arc ;
+    val:from [ val:node :onset ; val:port "out" ] ;
+    val:to   [ val:node :scoop ; val:port "in" ] .
+:v_onset_out__onsetVowel_in a val:Arc ;
+    val:from [ val:node :onset ; val:port "out" ] ;
+    val:to   [ val:node :onsetVowel ; val:port "in" ] .
+:v_pitchShout_out__callPitch_a a val:Arc ;
+    val:from [ val:node :pitchShout ; val:port "out" ] ;
+    val:to   [ val:node :callPitch ; val:port "a" ] .
+:v_scoop_out__callPitch_b a val:Arc ;
+    val:from [ val:node :scoop ; val:port "out" ] ;
+    val:to   [ val:node :callPitch ; val:port "b" ] .
+:v_callPitch_out__oscA_frequency a val:Arc ;
+    val:from [ val:node :callPitch ; val:port "out" ] ;
+    val:to   [ val:node :oscA ; val:port "frequency" ] .
+:v_callPitch_out__spreadPitch_a a val:Arc ;
+    val:from [ val:node :callPitch ; val:port "out" ] ;
+    val:to   [ val:node :spreadPitch ; val:port "a" ] .
+:v_spreadPitch_out__oscB_frequency a val:Arc ;
+    val:from [ val:node :spreadPitch ; val:port "out" ] ;
+    val:to   [ val:node :oscB ; val:port "frequency" ] .
+:v_callPitch_out__lowPitch_a a val:Arc ;
+    val:from [ val:node :callPitch ; val:port "out" ] ;
+    val:to   [ val:node :lowPitch ; val:port "a" ] .
+:v_lowPitch_out__oscC_frequency a val:Arc ;
+    val:from [ val:node :lowPitch ; val:port "out" ] ;
+    val:to   [ val:node :oscC ; val:port "frequency" ] .
+:v_shout_out__breath_in a val:Arc ;
+    val:from [ val:node :shout ; val:port "out" ] ;
+    val:to   [ val:node :breath ; val:port "in" ] .
+:v_breath_out__oscA_breath a val:Arc ;
+    val:from [ val:node :breath ; val:port "out" ] ;
+    val:to   [ val:node :oscA ; val:port "breath" ] .
+:v_breath_out__oscB_breath a val:Arc ;
+    val:from [ val:node :breath ; val:port "out" ] ;
+    val:to   [ val:node :oscB ; val:port "breath" ] .
+:v_breath_out__oscC_breath a val:Arc ;
+    val:from [ val:node :breath ; val:port "out" ] ;
+    val:to   [ val:node :oscC ; val:port "breath" ] .
+:v_oscA_out__lvlA_in a val:Arc ;
+    val:from [ val:node :oscA ; val:port "out" ] ;
+    val:to   [ val:node :lvlA ; val:port "in" ] .
+:v_oscB_out__lvlB_in a val:Arc ;
+    val:from [ val:node :oscB ; val:port "out" ] ;
+    val:to   [ val:node :lvlB ; val:port "in" ] .
+:v_oscC_out__lvlC_in a val:Arc ;
+    val:from [ val:node :oscC ; val:port "out" ] ;
+    val:to   [ val:node :lvlC ; val:port "in" ] .
+:v_lvlA_out__voices_in a val:Arc ;
+    val:from [ val:node :lvlA ; val:port "out" ] ;
+    val:to   [ val:node :voices ; val:port "in" ] .
+:v_lvlB_out__voices_in a val:Arc ;
+    val:from [ val:node :lvlB ; val:port "out" ] ;
+    val:to   [ val:node :voices ; val:port "in" ] .
+:v_lvlC_out__voices_in a val:Arc ;
+    val:from [ val:node :lvlC ; val:port "out" ] ;
+    val:to   [ val:node :voices ; val:port "in" ] .
+:v_noise_out__breathVca_in a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :breathVca ; val:port "in" ] .
+:v_breath_out__breathVca_cv a val:Arc ;
+    val:from [ val:node :breath ; val:port "out" ] ;
+    val:to   [ val:node :breathVca ; val:port "cv" ] .
+:v_voices_out__excitation_in a val:Arc ;
+    val:from [ val:node :voices ; val:port "out" ] ;
+    val:to   [ val:node :excitation ; val:port "in" ] .
+:v_breathVca_out__excitation_in a val:Arc ;
+    val:from [ val:node :breathVca ; val:port "out" ] ;
+    val:to   [ val:node :excitation ; val:port "in" ] .
+:v_cc3_out__cc3Vowel_in a val:Arc ;
+    val:from [ val:node :cc3 ; val:port "out" ] ;
+    val:to   [ val:node :cc3Vowel ; val:port "in" ] .
+:v_cc3Vowel_out__vowel_b a val:Arc ;
+    val:from [ val:node :cc3Vowel ; val:port "out" ] ;
+    val:to   [ val:node :vowel ; val:port "b" ] .
+:v_onsetVowel_out__vowel_c a val:Arc ;
+    val:from [ val:node :onsetVowel ; val:port "out" ] ;
+    val:to   [ val:node :vowel ; val:port "c" ] .
+:v_vowel_out__f1Vowel_in a val:Arc ;
+    val:from [ val:node :vowel ; val:port "out" ] ;
+    val:to   [ val:node :f1Vowel ; val:port "in" ] .
+:v_vowel_out__f2Vowel_in a val:Arc ;
+    val:from [ val:node :vowel ; val:port "out" ] ;
+    val:to   [ val:node :f2Vowel ; val:port "in" ] .
+:v_vowel_out__f3Vowel_in a val:Arc ;
+    val:from [ val:node :vowel ; val:port "out" ] ;
+    val:to   [ val:node :f3Vowel ; val:port "in" ] .
+:v_shout_out__formantShift_in a val:Arc ;
+    val:from [ val:node :shout ; val:port "out" ] ;
+    val:to   [ val:node :formantShift ; val:port "in" ] .
+:v_f1Vowel_out__f1_a a val:Arc ;
+    val:from [ val:node :f1Vowel ; val:port "out" ] ;
+    val:to   [ val:node :f1 ; val:port "a" ] .
+:v_f2Vowel_out__f2_a a val:Arc ;
+    val:from [ val:node :f2Vowel ; val:port "out" ] ;
+    val:to   [ val:node :f2 ; val:port "a" ] .
+:v_f3Vowel_out__f3_a a val:Arc ;
+    val:from [ val:node :f3Vowel ; val:port "out" ] ;
+    val:to   [ val:node :f3 ; val:port "a" ] .
+:v_formantShift_out__f1_b a val:Arc ;
+    val:from [ val:node :formantShift ; val:port "out" ] ;
+    val:to   [ val:node :f1 ; val:port "b" ] .
+:v_formantShift_out__f2_b a val:Arc ;
+    val:from [ val:node :formantShift ; val:port "out" ] ;
+    val:to   [ val:node :f2 ; val:port "b" ] .
+:v_formantShift_out__f3_b a val:Arc ;
+    val:from [ val:node :formantShift ; val:port "out" ] ;
+    val:to   [ val:node :f3 ; val:port "b" ] .
+:v_f1_out__throat1_cutoff a val:Arc ;
+    val:from [ val:node :f1 ; val:port "out" ] ;
+    val:to   [ val:node :throat1 ; val:port "cutoff" ] .
+:v_f2_out__throat2_cutoff a val:Arc ;
+    val:from [ val:node :f2 ; val:port "out" ] ;
+    val:to   [ val:node :throat2 ; val:port "cutoff" ] .
+:v_f3_out__throat3_cutoff a val:Arc ;
+    val:from [ val:node :f3 ; val:port "out" ] ;
+    val:to   [ val:node :throat3 ; val:port "cutoff" ] .
+:v_excitation_out__throat1_in a val:Arc ;
+    val:from [ val:node :excitation ; val:port "out" ] ;
+    val:to   [ val:node :throat1 ; val:port "in" ] .
+:v_excitation_out__throat2_in a val:Arc ;
+    val:from [ val:node :excitation ; val:port "out" ] ;
+    val:to   [ val:node :throat2 ; val:port "in" ] .
+:v_excitation_out__throat3_in a val:Arc ;
+    val:from [ val:node :excitation ; val:port "out" ] ;
+    val:to   [ val:node :throat3 ; val:port "in" ] .
+:v_throat1_bp__formant1_in a val:Arc ;
+    val:from [ val:node :throat1 ; val:port "bp" ] ;
+    val:to   [ val:node :formant1 ; val:port "in" ] .
+:v_throat2_bp__formant2_in a val:Arc ;
+    val:from [ val:node :throat2 ; val:port "bp" ] ;
+    val:to   [ val:node :formant2 ; val:port "in" ] .
+:v_throat3_bp__formant3_in a val:Arc ;
+    val:from [ val:node :throat3 ; val:port "bp" ] ;
+    val:to   [ val:node :formant3 ; val:port "in" ] .
+:v_formant1_out__throat_in a val:Arc ;
+    val:from [ val:node :formant1 ; val:port "out" ] ;
+    val:to   [ val:node :throat ; val:port "in" ] .
+:v_formant2_out__throat_in a val:Arc ;
+    val:from [ val:node :formant2 ; val:port "out" ] ;
+    val:to   [ val:node :throat ; val:port "in" ] .
+:v_formant3_out__throat_in a val:Arc ;
+    val:from [ val:node :formant3 ; val:port "out" ] ;
+    val:to   [ val:node :throat ; val:port "in" ] .
+:v_excitation_out__body_in a val:Arc ;
+    val:from [ val:node :excitation ; val:port "out" ] ;
+    val:to   [ val:node :body ; val:port "in" ] .
+:v_body_out__throat_in a val:Arc ;
+    val:from [ val:node :body ; val:port "out" ] ;
+    val:to   [ val:node :throat ; val:port "in" ] .
+:v_cc4_out__crowd_in a val:Arc ;
+    val:from [ val:node :cc4 ; val:port "out" ] ;
+    val:to   [ val:node :crowd ; val:port "in" ] .
+:v_crowdNoise_out__crowdTone_in a val:Arc ;
+    val:from [ val:node :crowdNoise ; val:port "out" ] ;
+    val:to   [ val:node :crowdTone ; val:port "in" ] .
+:v_crowdTone_out__crowdVca_in a val:Arc ;
+    val:from [ val:node :crowdTone ; val:port "out" ] ;
+    val:to   [ val:node :crowdVca ; val:port "in" ] .
+:v_crowd_out__crowdVca_cv a val:Arc ;
+    val:from [ val:node :crowd ; val:port "out" ] ;
+    val:to   [ val:node :crowdVca ; val:port "cv" ] .
+:v_throat_out__sum_in a val:Arc ;
+    val:from [ val:node :throat ; val:port "out" ] ;
+    val:to   [ val:node :sum ; val:port "in" ] .
+:v_crowdVca_out__sum_in a val:Arc ;
+    val:from [ val:node :crowdVca ; val:port "out" ] ;
+    val:to   [ val:node :sum ; val:port "in" ] .
+:v_sum_out__vca_in a val:Arc ;
+    val:from [ val:node :sum ; val:port "out" ] ;
+    val:to   [ val:node :vca ; val:port "in" ] .
+:v_ampEnv_out__amp_a a val:Arc ;
+    val:from [ val:node :ampEnv ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "a" ] .
+:v_velocity_out__velocityLevel_in a val:Arc ;
+    val:from [ val:node :velocity ; val:port "out" ] ;
+    val:to   [ val:node :velocityLevel ; val:port "in" ] .
+:v_velocityLevel_out__amp_b a val:Arc ;
+    val:from [ val:node :velocityLevel ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "b" ] .
+:v_amp_out__vca_cv a val:Arc ;
+    val:from [ val:node :amp ; val:port "out" ] ;
+    val:to   [ val:node :vca ; val:port "cv" ] .
+
+:audience a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "Voice", "Choir", "Crowd" ;
+    rdfs:label "Audience" ;
+    val:element :poly , :drive , :width , :room , :dc , :trim , :limit , :out ;
+    val:arc :a_poly_out__drive_in ,
+        :a_drive_out__width_in ,
+        :a_width_out__room_in ,
+        :a_room_out__dc_in ,
+        :a_dc_out__trim_in ,
+        :a_trim_out__limit_in ,
+        :a_limit_out__out_in .
+
+:poly a :Voice ; val:voices 8 .
+
+:drive a val:Tanh ;
+    val:gain 0.7 .
+
+:width a val:Chorus ;
+    val:rate 0.38 ;
+    val:depth 2.0 ;
+    val:mix 0.25 .
+
+:room a val:Reverb ;
+    val:size 1.1 ;
+    val:decay 2.4 ;
+    val:damping 0.58 ;
+    val:mix 0.18 .
+
+:dc a val:OnePole ;
+    val:mode 1 ;
+    val:cutoff 25.0 .
+
+:trim a val:Gain ;
+    val:gain -12.0 .
+
+:limit a val:Limiter ;
+    val:ceiling -1.0 .
+
+:out a val:Output .
+
+:a_poly_out__drive_in a val:Arc ;
+    val:from [ val:node :poly ; val:port "out" ] ;
+    val:to   [ val:node :drive ; val:port "in" ] .
+:a_drive_out__width_in a val:Arc ;
+    val:from [ val:node :drive ; val:port "out" ] ;
+    val:to   [ val:node :width ; val:port "in" ] .
+:a_width_out__room_in a val:Arc ;
+    val:from [ val:node :width ; val:port "out" ] ;
+    val:to   [ val:node :room ; val:port "in" ] .
+:a_room_out__dc_in a val:Arc ;
+    val:from [ val:node :room ; val:port "out" ] ;
+    val:to   [ val:node :dc ; val:port "in" ] .
+:a_dc_out__trim_in a val:Arc ;
+    val:from [ val:node :dc ; val:port "out" ] ;
+    val:to   [ val:node :trim ; val:port "in" ] .
+:a_trim_out__limit_in a val:Arc ;
+    val:from [ val:node :trim ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+:a_limit_out__out_in a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
+
+:p0 a val:Param ; val:slot 0 ;
+    val:target :poly ; val:property val:vowel ;
+    lv2:name "Vowel" ; lv2:symbol "vowel" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+    val:section "Voice" .
+:p1 a val:Param ; val:slot 1 ;
+    val:target :poly ; val:property val:cc1_depth ;
+    lv2:name "CC1 wobble" ; lv2:symbol "cc1_wobble" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.08 ;
+    val:section "Controllers" .
+:p2 a val:Param ; val:slot 2 ;
+    val:target :poly ; val:property val:cc2_shout ;
+    lv2:name "CC2 shout" ; lv2:symbol "cc2_shout" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+    val:section "Controllers" .
+:p13 a val:Param ; val:slot 13 ;
+    val:target :poly ; val:property val:cc2_pitch ;
+    lv2:name "CC2 pitch lift" ; lv2:symbol "cc2_pitch" ;
+    lv2:minimum 1.0 ; lv2:maximum 1.2 ;
+    val:section "Controllers" .
+:p3 a val:Param ; val:slot 3 ;
+    val:target :poly ; val:property val:cc3_vowel ;
+    lv2:name "CC3 vowel travel" ; lv2:symbol "cc3_vowel" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.5 ;
+    val:section "Controllers" .
+:p4 a val:Param ; val:slot 4 ;
+    val:target :poly ; val:property val:cc4_crowd ;
+    lv2:name "CC4 crowd size" ; lv2:symbol "cc4_crowd" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+    val:section "Controllers" .
+:p5 a val:Param ; val:slot 5 ;
+    val:target :poly ; val:property val:velocity_shout ;
+    lv2:name "Velocity shout" ; lv2:symbol "velocity_shout" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.8 ;
+    val:section "Voice" .
+:p6 a val:Param ; val:slot 6 ;
+    val:target :poly ; val:property val:spread ;
+    lv2:name "Voice spread" ; lv2:symbol "spread" ;
+    lv2:minimum 1.001 ; lv2:maximum 1.03 ;
+    val:section "Crowd" .
+:p7 a val:Param ; val:slot 7 ;
+    val:target :poly ; val:property val:attack ;
+    lv2:name "Attack" ; lv2:symbol "attack" ;
+    lv2:minimum 1.0 ; lv2:maximum 1000.0 ;
+    val:section "Envelope" ;
+    units:unit units:ms .
+:p8 a val:Param ; val:slot 8 ;
+    val:target :poly ; val:property val:sustain ;
+    lv2:name "Sustain" ; lv2:symbol "sustain" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+    val:section "Envelope" .
+:p9 a val:Param ; val:slot 9 ;
+    val:target :poly ; val:property val:release ;
+    lv2:name "Release" ; lv2:symbol "release" ;
+    lv2:minimum 20.0 ; lv2:maximum 4000.0 ;
+    val:section "Envelope" ;
+    units:unit units:ms .
+:p10 a val:Param ; val:slot 10 ;
+    val:target :poly ; val:property val:breath ;
+    lv2:name "Breath" ; lv2:symbol "breath" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.8 ;
+    val:section "Voice" .
+:p11 a val:Param ; val:slot 11 ;
+    val:target :poly ; val:property val:scoop ;
+    lv2:name "Call scoop" ; lv2:symbol "scoop" ;
+    lv2:minimum 1.0 ; lv2:maximum 1.2 ;
+    val:section "Voice" .
+:p12 a val:Param ; val:slot 12 ;
+    val:target :poly ; val:property val:body ;
+    lv2:name "Body" ; lv2:symbol "body" ;
+    lv2:minimum -30.0 ; lv2:maximum 0.0 ;
+    val:section "Voice" ;
+    units:unit units:db .

@@ -76,6 +76,7 @@ set(VALIS_TESTS
   engine/ElectroInstrumentsTest.cpp
   engine/NurseryInstrumentsTest.cpp
   engine/InfernoChoirTest.cpp
+  engine/AudienceTest.cpp
   engine/GristExampleTest.cpp
   engine/DemoEffectsTest.cpp
   engine/MetalBashTest.cpp
