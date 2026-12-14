@@ -16,8 +16,12 @@ sudo apt install \
   libasound2-dev libjack-jackd2-dev \
   libfreetype-dev libfontconfig1-dev \
   libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
-  libxinerama-dev libxrandr-dev libxrender-dev libxi-dev
+  libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+  libssl-dev
 ```
+
+`libssl-dev` is optional. Without it CMake warns `OpenSSL not found: building without Freesound` and leaves out
+Freesound search and download.
 
 serd and sord are used through `libserd-dev` and `libsord-dev` when pkg-config
 finds them, and otherwise fetched and compiled from source. Either way the

@@ -157,8 +157,21 @@ git clone --depth 1 --branch 9.0.1 https://github.com/juce-framework/JUCE ~/gith
 ```
 
 serd and sord are fetched and built for you unless serd 0.32.0 or newer is installed. Older versions have a different `SerdError`
-layout that crashes in the error callback. The Debian and Ubuntu packages and the plugin format checks are in
-[`docs/manual/building.md`](docs/manual/building.md).
+layout that crashes in the error callback. The plugin format checks are in [`docs/manual/building.md`](docs/manual/building.md).
+
+On Debian and Ubuntu, JUCE also needs the development packages for FreeType, Fontconfig, ALSA and X11. Without
+`libfreetype-dev` the build stops with `fatal error: ft2build.h: No such file or directory`. Install them with:
+
+```sh
+sudo apt install build-essential cmake ninja-build pkg-config \
+  libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+  libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+  libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+  libssl-dev
+```
+
+`libssl-dev` is optional. Without it CMake warns `OpenSSL not found: building without Freesound` and leaves out
+Freesound search and download (`VALIS_WITH_FREESOUND`).
 
 To configure by hand, for example a tests-only core with no plugin targets:
 
