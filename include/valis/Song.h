@@ -25,6 +25,14 @@ struct SongSection
 };
 
 /// A part or a return. Both are mixed as a stem called `name`.
+/// A setting of a part's Downspout plugin: a state key or parameter symbol and its value. With `fromFile` the value is a
+/// file, relative to the song file, whose text is the value; the writer that needs it reads it.
+struct PluginSetting
+{
+    std::string name, value;
+    bool fromFile = false;
+};
+
 struct SongStem
 {
     std::string id, name;
@@ -35,6 +43,8 @@ struct SongStem
     std::string follows;        ///< a part whose gain this takes; `level` is then an offset from it, in dB
     bool        silent = false; ///< rendered, but left out of the mix: a part that only feeds a return
     bool        recorded = false; ///< a part whose wavs/NAME.wav is made elsewhere (a voice rendered in a host): no circuit, no MIDI, not rendered
+    std::string plugin;         ///< a Downspout plugin's catalog id that plays the part in Reaper; the part is then recorded too
+    std::vector<PluginSetting> pluginSettings;     ///< val:pluginSetting, then val:pluginSettingFile, each in the file's order
     double level = -20.0;       ///< dB of the stem's playing rms
     double pan = 0.0;           ///< -1 to 1
     double highpass = 0.0;      ///< Hz, 0 for none

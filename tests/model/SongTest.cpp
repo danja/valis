@@ -145,6 +145,23 @@ int main()
     assert(fails(without("val:circuit \"circuits/kit.ttl\" ;", "val:recorded \"maybe\" ;"), "true or false"));
     assert(fails(without("val:circuit \"circuits/kit.ttl\" ;", "val:recorded false ;"), "has no val:circuit"));
 
+    // A part a Downspout plugin plays is recorded: Valis does not render it. Its settings keep their order.
+    Song byPlugin;
+    assert(read(without("val:circuit \"circuits/kit.ttl\" ;",
+                        "val:plugin \"sam\" ; val:pluginSetting \"text=Hello = world\" ; val:pluginSettingFile \"mode=mode.txt\" ;"),
+                byPlugin, diagnostics));
+    const auto* sam = byPlugin.findStem("kit");
+    assert(sam->plugin == "sam" && sam->recorded && sam->circuit.empty() && sam->midi.empty());
+    assert(sam->pluginSettings.size() == 2);
+    assert(sam->pluginSettings[0].name == "text" && sam->pluginSettings[0].value == "Hello = world" && ! sam->pluginSettings[0].fromFile);
+    assert(sam->pluginSettings[1].name == "mode" && sam->pluginSettings[1].value == "mode.txt" && sam->pluginSettings[1].fromFile);
+    assert(! byPlugin.findStem("bass")->recorded && byPlugin.findStem("bass")->plugin.empty());
+    assert(fails(without("val:source :kit ;", "val:source :kit ; val:plugin \"sam\" ;"), "cannot have a val:plugin"));
+    assert(fails(without("val:circuit \"circuits/kit.ttl\" ;", "val:plugin \"sam\" ; val:pluginSetting \"text\" ;"), "must be NAME=VALUE"));
+    assert(fails(without("val:circuit \"circuits/kit.ttl\" ;", "val:plugin \"sam\" ; val:pluginSettingFile \"=x\" ;"), "must be NAME=FILE"));
+    assert(fails(without("val:circuit \"circuits/kit.ttl\" ;", "val:circuit \"circuits/kit.ttl\" ; val:pluginSetting \"a=b\" ;"),
+                 "but no val:plugin"));
+
     Song played;
     assert(read(without("val:source :kit ;", "val:source :kit ; val:midi \"midi/speed.mid\" ;"), played, diagnostics));
     assert(played.findStem("kit-echo")->midi == "midi/speed.mid" && song.findStem("kit-echo")->midi.empty());

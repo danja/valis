@@ -33,6 +33,50 @@ StereoAudio sine(double amplitude)
     return audio;
 }
 
+// The bytes of the state under the <VST> line that starts at `at` in a project.
+std::string chunkAt(const std::string& body, std::size_t at)
+{
+    const auto first = body.find('\n', at) + 1;
+    const auto last = body.find("      >", first);
+    static const std::string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string raw;
+    std::uint32_t group = 0;
+    int bits = 0;
+    for (auto i = first; i < last; ++i)
+    {
+        const char c = body[i];
+        if (c == ' ' || c == '\n' || c == '\r') continue;
+        if (c == '=') break;
+        const auto v = alphabet.find(c);
+        assert(v != std::string::npos);
+        group = group << 6 | static_cast<std::uint32_t>(v);
+        bits += 6;
+        if (bits >= 8) { bits -= 8; raw += static_cast<char>((group >> bits) & 0xff); }
+    }
+    return raw;
+}
+
+std::uint32_t wordAt(const std::string& raw, std::size_t o)
+{
+    std::uint32_t v = 0;
+    for (int k = 3; k >= 0; --k)
+        v = v << 8 | static_cast<unsigned char>(raw[o + static_cast<std::size_t>(k)]);
+    return v;
+}
+
+// A catalog with one plugin, shaped like the one the downspout repository generates.
+const char* kCatalog = R"json({"plugins": [{
+  "id": "sam", "bundle": "sam.vst3",
+  "reaper": {"fx_name": "VST3i: Sam (danja)", "vst3_class_id": "2046504473616C63766D615370536E44", "reaper_plugin_id": "1013446258"},
+  "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 2},
+  "state": {"text": {"default": "Hello world."}},
+  "parameters": [
+    {"index": 0, "symbol": "mode", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0, "maximum": 1,
+     "values": [{"value": 0, "label": "Keys"}, {"value": 1, "label": "Transport"}]},
+    {"index": 1, "symbol": "speed", "output": false, "trigger": false, "integer": false, "toggle": false, "minimum": 0.25, "maximum": 4},
+    {"index": 2, "symbol": "word", "output": true, "trigger": false, "integer": true, "toggle": false, "minimum": 0, "maximum": 512}]
+}]})json";
+
 } // namespace
 
 int main()
@@ -154,6 +198,85 @@ int main()
         assert(raw.find("mcpEnabled=\"1\" mcpPort=\"7677\"") != std::string::npos);
         assert(midiBody.find("<VST", midiBody.find("<VST") + 1) != std::string::npos);   // one for each track
         assert(raw.find("# a &lt;circuit&gt; &amp; &quot;quoted&quot;&#10;") != std::string::npos);
+    }
+
+    // A part played by a Downspout plugin: the plugin from the catalog with its settings, then the part's circuit as
+    // an effect after it. With no MIDI file named, the track has no item.
+    {
+        const char* voiceText = R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:reaper-voice#> .
+:s a val:Song ; val:title "Voice" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :voice , :bare .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:voice a val:Part ; val:index 1 ; val:plugin "sam" ; val:circuit "x.ttl" ;
+    val:pluginSetting "speed=0.75" , "mode=transport" ; val:pluginSettingFile "text=voice.txt" .
+:bare a val:Part ; val:index 2 ; val:plugin "sam" .
+)";
+        rdf::TurtleStore voiceStore;
+        const bool voiceParsed = voiceStore.parse(voiceText, "urn:test:reaper-voice", errors);
+        assert(voiceParsed);
+        Song voice;
+        const bool voiceRead = Song::read(voiceStore, voice, diagnostics);
+        assert(voiceRead);
+        directory.getChildFile("voice.txt").replaceWithText("Ring a ring o roses\n", false, false, "\n");
+        const auto catalog = root + "/catalog.json";
+        const auto voiceProject = root + "/voice.rpp";
+
+        const auto noCatalog = writeReaperProject(voice, root + "/wavs", voiceProject, true, true, root, root + "/none.json");
+        assert(! noCatalog.ok && noCatalog.error.find("no Downspout catalog") != std::string::npos);
+
+        directory.getChildFile("catalog.json").replaceWithText(kCatalog);
+        const auto played = writeReaperProject(voice, root + "/wavs", voiceProject, true, true, root, catalog);
+        if (! played.ok)
+            std::printf("  %s\n", played.error.c_str());
+        assert(played.ok && played.tracks.size() == 2 && played.missing.empty());
+        assert(played.tracks[0].plugin == "sam" && played.tracks[0].midiPath.empty() && played.tracks[0].circuit == "x.ttl");
+
+        const auto body = juce::File(juce::String(voiceProject)).loadFileAsString().toStdString();
+        const auto samAt = body.find("<VST \"VST3i: Sam (danja)\" sam.vst3 0 \"\" 1013446258{2046504473616C63766D615370536E44} \"\"");
+        assert(samAt != std::string::npos);
+        const auto valisAt = body.find("<VST \"VST3: Valis (danja)\"", samAt);
+        assert(valisAt != std::string::npos && valisAt < body.find("NAME \"bare\""));     // the circuit after the plugin
+        assert(body.find("<ITEM") == std::string::npos);
+
+        // Reaper's header (Reaper's id, the magic number, no input pins, two output pins, the sizes), DPF's state, 14 zeros.
+        const auto raw = chunkAt(body, samAt);
+        std::string dpf;
+        for (const char* field : {"__dpf_state_begin__", "text", "Ring a ring o roses", "__dpf_state_end__",
+                                  "__dpf_parameters_begin__", "mode", "1", "speed", "0.75", "__dpf_parameters_end__", "\xfe"})
+            dpf += std::string(field) + '\0';
+        assert(wordAt(raw, 0) == 1013446258u && wordAt(raw, 4) == 0xfeed5eeeu);
+        assert(wordAt(raw, 8) == 0 && wordAt(raw, 12) == 2 && wordAt(raw, 16) == 1 && wordAt(raw, 24) == 2);
+        assert(wordAt(raw, 32) == dpf.size() + 16 && wordAt(raw, 36) == 1 && wordAt(raw, 40) == 0xffff);
+        assert(wordAt(raw, 44) == dpf.size() && wordAt(raw, 48) == 1);
+        assert(raw.compare(52, dpf.size(), dpf) == 0);
+        assert(raw.size() == 52 + dpf.size() + 14 && raw.find_first_not_of('\0', 52 + dpf.size()) == std::string::npos);
+
+        // The plugin with no settings: only the terminator.
+        const auto bareAt = body.find("<VST \"VST3i: Sam", samAt + 1);
+        assert(bareAt != std::string::npos);
+        const auto bare = chunkAt(body, bareAt);
+        assert(wordAt(bare, 44) == 2 && bare.compare(52, 2, std::string("\xfe\0", 2)) == 0);
+
+        // Settings the plugin cannot take are refused, naming the part.
+        const auto refused = [&](const std::string& setting, const std::string& reason)
+        {
+            Song changed = voice;
+            for (auto& s : changed.stems)
+                if (s.name == "bare") s.pluginSettings = {{setting.substr(0, setting.find('=')), setting.substr(setting.find('=') + 1), false}};
+            const auto r = writeReaperProject(changed, root + "/wavs", voiceProject, true, true, root, catalog);
+            if (r.ok || r.error.find(reason) == std::string::npos || r.error.find("part bare") == std::string::npos)
+                std::printf("  %s: %s\n", setting.c_str(), r.error.c_str());
+            return ! r.ok && r.error.find(reason) != std::string::npos;
+        };
+        assert(refused("pitch=3", "no state key or parameter called 'pitch'"));
+        assert(refused("word=3", "is an output"));
+        assert(refused("speed=9", "outside its range"));
+        assert(refused("mode=Loud", "or one of 'Keys' 'Transport'"));
+        Song missingFile = voice;
+        missingFile.stems[0].pluginSettings.back().value = "gone.txt";
+        const auto noFile = writeReaperProject(missingFile, root + "/wavs", voiceProject, true, true, root, catalog);
+        assert(! noFile.ok && noFile.error.find("gone.txt, which is not there") != std::string::npos);
     }
 
     // No stems at all.

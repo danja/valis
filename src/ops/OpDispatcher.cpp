@@ -1620,9 +1620,11 @@ OpResult OpDispatcher::readSong(const std::string& path) const
         const auto circuit = resolve(s.circuit);
         if (s.recorded)
             o->setProperty("recorded", true);
-        else
+        if (! s.plugin.empty())
+            o->setProperty("plugin", juce::String(s.plugin));
+        if (! s.circuit.empty())
             o->setProperty("circuit", circuit.getFullPathName());
-        if (! s.recorded && ! circuit.existsAsFile())
+        if (! s.circuit.empty() && ! circuit.existsAsFile())
             problems.add(juce::String(s.name) + ": no circuit at " + circuit.getFullPathName());
         if (! s.follows.empty())
             o->setProperty("follows", juce::String(s.follows));
@@ -1821,7 +1823,10 @@ OpResult OpDispatcher::reaperProject(const std::string& path, const std::string&
         o->setProperty("seconds", t.seconds);
         if (! t.midiPath.empty())
             o->setProperty("midi", juce::String(t.midiPath));
-        o->setProperty("circuit", file.getParentDirectory().getChildFile(juce::String(t.circuit)).getFullPathName());
+        if (! t.circuit.empty())
+            o->setProperty("circuit", file.getParentDirectory().getChildFile(juce::String(t.circuit)).getFullPathName());
+        if (! t.plugin.empty())
+            o->setProperty("plugin", juce::String(t.plugin));
         tracks.add(juce::var(o));
     }
     for (const auto& m : result.missing)

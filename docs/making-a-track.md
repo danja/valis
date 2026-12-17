@@ -153,7 +153,8 @@ valis-song reaper artifacts/<track>/song.ttl --midi --output <track>-midi.rpp --
 `--midi` writes a track for each part holding its MIDI file, with the volume and pan from the mix. Each track also holds a Valis
 instrument (VST3, "Valis (danja)") that already has the part's circuit and the MCP server switched on, as the instrument's own
 saved state. The first track is on port 7677 and the rest follow in track order (the ports start above 7676 because the Valis MCP
-server in the development environment uses that one). `curl localhost:<port>/health` names the track.
+server in the development environment uses that one). `curl localhost:<port>/health` names the track. A part with `val:plugin`
+(see [songs.md](songs.md)) gets that Downspout plugin, already set up, with its circuit as a Valis effect after it.
 
 Then, with the user's confirmation that an empty project is open in a running Reaper:
 
@@ -173,11 +174,11 @@ Things that went wrong, and why:
   the `.rpp` with the command above, and ask the user to open it with File, Open and not to save over it.
 * `reaper-mcp` can drop its connection ("Broken pipe"). Retry once, then ask the user to open the file. Do not retry in a loop.
 * `render_stems` and `render_project` through `reaper-mcp` ran for ten minutes with no output. The cause is a modal "Nothing to render" dialog in Reaper: the tracks to render must be **selected**, and soloing does not count. Select the track in Reaper, or render stems with `valis-song render` instead.
-* **A speech track** is added by hand in the live project. Put the words in the generator (a table of section, bar, beat, words), write
-  them as one word per step with `_` for rests, and load that into a speech synth such as SAM (`mcp__sam__set_text`, Transport mode).
-  Add a Valis instance after it with `mcp__reaper__add_fx`, ask the user to switch its MCP on (a new instance has it off), then load a
-  vocoder circuit over that port with `load_file`. Select the `sam` track in Reaper (selected, not soloed) and render it to `wavs/voice.wav`, then list it in
-  `song.ttl` as a part with `val:recorded true` and a `val:level` (no circuit), so `valis-song mix` levels it with the rest. See `scripts/nursery/voice-vocoder.py`.
+* **A speech track.** Put the words in the generator (a table of section, bar, beat, words) and write them to a text file as one word
+  per step, with `_` for rests. List the voice in `song.ttl` as a part with `val:plugin "sam"`, `val:pluginSetting "mode=Transport"`,
+  `val:pluginSettingFile "text=voice.txt"`, the vocoder as its `val:circuit` and a `val:level`. `reaper --midi` then writes the track
+  with SAM and the vocoder already loaded. Select the voice track in Reaper (selected, not soloed) and render it to `wavs/voice.wav`,
+  so `valis-song mix` levels it with the rest. Before plugin parts this was done by hand; see `scripts/nursery/voice-vocoder.py`.
 * The track's circuit is embedded as text at the time the project is written. Change a circuit, then regenerate the project.
 
 The writer is `src/ops/SongReaper.cpp`; the test, `tests/ops/SongReaperTest.cpp`, decodes a written instrument state and checks its sizes,

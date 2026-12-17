@@ -45,8 +45,10 @@
   `circuits/nursery-voice-vocoder.ttl`, added to the Reaper project by hand and rendered to `wavs/voice.wav` by hand. Open:
   * The vocoder's carrier is a fixed A, E, A chord, so the voice does not follow the chord loop. Giving the carrier notes (a MIDI input
     played from the pad's MIDI file) would need the `--midi` writer to put a MIDI item on the voice track.
-  * `valis-song reaper --midi` could write the `sam` track itself: SAM and the vocoder instance, with `voice.txt` as SAM's state. It needs
-    SAM's state format, which is in the downspout repository.
+  * Done (17 December 2026): `valis-song reaper --midi` writes a `val:plugin "sam"` part's track itself, SAM set up from its
+    `val:pluginSetting`/`val:pluginSettingFile` settings and the vocoder as its circuit after it. Names, ids, parameters and state keys
+    come from downspout's generated `docs/catalog.json`. The state was loaded into the real SAM in Carla and read back; a project written
+    this way has not yet been opened in Reaper. `all-fall-down/song.ttl` still lists the voice as `val:recorded` and could move to it.
   * The voice level (-22 dB in `make.py`) is a guess; v6 is not heard.
 * **Inferno Choir and MIDI controllers** (`circuits/inferno-choir.ttl`, `scripts/inferno/`, 2 November 2026): a scream and wail voice that
   answers notes and CC1 to CC4, through the new `val:MidiCC` and `ValisEngine::setController` (plugin, `valis-render --cc N=V` and CC in

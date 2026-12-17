@@ -51,6 +51,9 @@ the command line tool `valis-song` all use. A score script reads it from Python 
 | `val:midi` | Return | MIDI file played into the return's circuit as well as the source stem (for a Leslie speed switch, say) | none |
 | `val:silent` | Part | `true` renders the part but leaves it out of the mix | false |
 | `val:recorded` | Part | `true` for a part made elsewhere: no `val:circuit` or MIDI, not rendered; `wavs/NAME.wav` must already exist | false |
+| `val:plugin` | Part | A Downspout plugin, by its catalog id (`sam`), that plays the part in Reaper. The part is then recorded too, and a `val:circuit` on it is an effect after the plugin | none |
+| `val:pluginSetting` | Part | `NAME=VALUE`, one per setting: a state key or parameter symbol of the plugin. A parameter takes a number, one of its value labels or true/false | none |
+| `val:pluginSettingFile` | Part | `NAME=FILE`: as `val:pluginSetting`, with the text of FILE (relative to the song file) as the value | none |
 | `val:follows` | Part | Another part. This part takes that part's gain plus its own `val:level`, which is therefore a number of dB under the leader's gain (0 or below, since a level above 0 is refused), instead of being levelled by its own rms. For sparse percussion that should keep its balance with the kit | none |
 | `val:source` | Return | The part whose stem is the return's input | required |
 | `val:pan` | Part, Return | -1 left, 0 centre, 1 right. A stereo stem keeps its image and takes the pan as a balance | 0 |
@@ -134,7 +137,7 @@ code:
 | `render_song` | `valis-song render song.ttl [--only a,b]` | Writes `wavs/<stem>.wav` for each stem |
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples |
-| `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health` |
+| `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |
 
 **Render.** A part is its circuit played by its MIDI file at the song's tempo with the transport rolling, for the length of
@@ -161,6 +164,21 @@ circuit as well as the source stem; a rotating speaker whose speed is a MIDI not
 A part made outside Valis, such as a speech synthesizer rendered in a host, takes `val:recorded true` in place of `val:circuit`. It is not scored,
 rendered or written as a track by `reaper --midi`. Its `wavs/NAME.wav` must already exist; `check` reads it (with no notes to compare) and `mix`
 levels it like any other stem, by `val:level`, or as an offset if it `val:follows` a part.
+
+A part played by a [Downspout](https://danja.github.io/downspout/) plugin names it with `val:plugin`. Valis cannot render it,
+so it is a recorded part, but `reaper --midi` writes its track: the plugin already set up, then the part's circuit, if it has one,
+as a Valis effect after it. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
+keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
+
+```turtle
+:voice a val:Part ; val:plugin "sam" ; val:circuit "circuits/voice-vocoder.ttl" ; val:level -22 ;
+    val:pluginSetting "mode=Transport" , "step=1/4" ; val:pluginSettingFile "text=voice.txt" .
+```
+
+The plugins' names, ids, parameters and state keys come from the catalog the downspout repository generates,
+`docs/catalog.json` (see `docs/catalog.md` there). The writer reads `$DOWNSPOUT_CATALOG` if it is set, otherwise
+`~/github/downspout/docs/catalog.json`. A setting the plugin does not have, an output parameter or a value out of range is
+refused, naming the part.
 
 A part that exists only to feed a return takes `val:silent true`: it is rendered, so the return can read its stem, but it is
 left out of the mix. A return cannot be silent, and a silent part cannot be followed.

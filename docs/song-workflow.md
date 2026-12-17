@@ -215,7 +215,8 @@ valis-song reaper artifacts/<track>/song.ttl --midi --output <track>-midi.rpp --
 
 `--midi` writes a track for each part holding its MIDI file, with the volume and pan from the mix. Each track
 also holds a Valis instrument with the part's circuit and the MCP server switched on. The first track is on port
-7677 and the rest follow in track order.
+7677 and the rest follow in track order. A part with `val:plugin` gets that Downspout plugin, set up from the downspout
+catalog, with its circuit after it as an effect (see [songs.md](songs.md)).
 
 With the user's confirmation that an empty project is open in a running Reaper:
 

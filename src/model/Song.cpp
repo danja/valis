@@ -245,6 +245,32 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
                 if (isReturn && stem.recorded)
                     r.fail("return " + stem.name + " cannot be val:recorded; a return is rendered from its source", stem.id);
             }
+            // A part a Downspout plugin plays is made in Reaper, so it is recorded. A circuit on it is an effect after the plugin.
+            stem.plugin = r.text(p, vocab::song::plugin);
+            if (! stem.plugin.empty())
+            {
+                if (isReturn)
+                    r.fail("return " + stem.name + " cannot have a val:plugin; a return is rendered from its source", stem.id);
+                stem.recorded = true;
+            }
+            const auto readSettings = [&](const std::string& predicate, bool fromFile)
+            {
+                for (const auto& s : store.objects(p, predicate))
+                {
+                    const std::string text(s.string());
+                    const auto equals = text.find('=');
+                    if (equals == std::string::npos || equals == 0)
+                    {
+                        r.fail(kind + stem.name + " has the setting '" + text + "'; it must be NAME=" + (fromFile ? "FILE" : "VALUE"), stem.id);
+                        continue;
+                    }
+                    stem.pluginSettings.push_back({text.substr(0, equals), text.substr(equals + 1), fromFile});
+                }
+            };
+            readSettings(vocab::song::pluginSetting, false);
+            readSettings(vocab::song::pluginSettingFile, true);
+            if (stem.plugin.empty() && ! stem.pluginSettings.empty())
+                r.fail(kind + stem.name + " has plugin settings but no val:plugin", stem.id);
             if (stem.circuit.empty() && ! stem.recorded)
                 r.fail(kind + stem.name + " has no val:circuit (or val:recorded true, for a part made elsewhere)", stem.id);
             if (isReturn)

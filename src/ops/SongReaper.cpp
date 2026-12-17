@@ -2,6 +2,7 @@
 #include "valis/SongReaper.h"
 
 #include "valis/AudioFile.h"
+#include "valis/DownspoutPlugin.h"
 #include "valis/SongMix.h"
 
 #include <juce_core/juce_core.h>
@@ -77,6 +78,16 @@ std::string base64(const std::string& data)
     return out;
 }
 
+// Base64 in lines of 128, indented under the <VST> line, as Reaper writes it.
+std::string chunkLines(const std::string& raw)
+{
+    const auto encoded = base64(raw);
+    std::string out;
+    for (std::size_t at = 0; at < encoded.size(); at += 128)
+        out += "        " + encoded.substr(at, 128) + "\n";
+    return out;
+}
+
 std::string valisChunk(const std::string& turtle, int mcpPort)
 {
     static constexpr unsigned char kHead[48] = {
@@ -105,18 +116,13 @@ std::string valisChunk(const std::string& turtle, int mcpPort)
     putU32(raw, static_cast<std::uint32_t>(xml.size()));
     raw += xml;
     raw.append(reinterpret_cast<const char*>(kTail), sizeof kTail);
-
-    const auto encoded = base64(raw);
-    std::string out;
-    for (std::size_t at = 0; at < encoded.size(); at += 128)
-        out += "        " + encoded.substr(at, 128) + "\n";
-    return out;
+    return chunkLines(raw);
 }
 
 } // namespace
 
 ReaperResult writeReaperProject(const Song& song, const std::string& wavDirectory, const std::string& outputPath,
-                                bool overwrite, bool midi, const std::string& songDirectory)
+                                bool overwrite, bool midi, const std::string& songDirectory, const std::string& catalogPath)
 {
     ReaperResult result;
     const juce::File target{juce::String(outputPath)};
@@ -188,10 +194,11 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         result.missing.clear();     // here a part is missing when its MIDI file is, not its wav
         for (const auto& s : song.stems)
         {
-            if (s.isReturn || s.recorded)
+            if (s.isReturn || (s.recorded && s.plugin.empty()))
                 continue;
             const auto path = s.midi.empty() ? std::string() : (s.midi.front() == '/' ? s.midi : songDirectory + "/" + s.midi);
-            if (path.empty() || ! juce::File(juce::String(path)).existsAsFile())
+            const bool hasMidi = ! path.empty() && juce::File(juce::String(path)).existsAsFile();
+            if (! hasMidi && (s.plugin.empty() || ! path.empty()))   // a plugin part needs MIDI only if it names a file
             {
                 result.missing.push_back(s.name);
                 continue;
@@ -202,8 +209,9 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
             t.pan = std::clamp(s.pan, -1.0, 1.0);
             t.muted = s.silent;
             t.seconds = song.renderSeconds();
-            t.midiPath = path;
+            t.midiPath = hasMidi ? path : std::string();
             t.circuit = s.circuit;
+            t.plugin = s.plugin;
             result.tracks.push_back(t);
         }
         if (result.tracks.empty())
@@ -226,22 +234,68 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         out += "    TRACKID " + trackId(k) + "\n";
         if (midi)
         {
-            // The circuit plays the track's MIDI, so the instrument is written already loaded.
-            const auto circuitPath = t.circuit.empty() ? std::string()
-                : (t.circuit.front() == '/' ? t.circuit : songDirectory + "/" + t.circuit);
-            const auto turtle = juce::File(juce::String(circuitPath)).loadFileAsString().toStdString();
-            if (turtle.empty())
+            // The plugin, or the circuit, plays the track's MIDI, so the instrument is written already loaded. A
+            // circuit after a plugin is an effect on it. Each effect in the chain gets an id of its own.
+            const auto inSong = [&](const std::string& p) { return p.empty() || p.front() == '/' ? p : songDirectory + "/" + p; };
+            int effects = 0;
+            const auto fxId = [&]
             {
-                result.error = "could not read the circuit of part " + t.name + ": " + circuitPath;
-                return result;
-            }
-            char fxId[64];
-            std::snprintf(fxId, sizeof fxId, "{00000000-0000-4000-8000-F%011zu}", k + 1);
+                char text[64];
+                std::snprintf(text, sizeof text, "{00000000-0000-4000-8000-F%08zu%03d}", k + 1, effects++);
+                return std::string(text);
+            };
             out += "    FX 1\n";
-            out += "    <FXCHAIN\n      SHOW 0\n      LASTSEL 0\n      DOCKED 0\n      BYPASS 0 0 0\n";
-            out += "      <VST \"VST3: Valis (danja)\" Valis.vst3 0 \"\" 877025534{ABCDEF019182FAEB446E6A6156616C73} \"\"\n";
-            out += valisChunk(turtle, 7677 + static_cast<int>(k));
-            out += "      >\n      PRESETNAME Default\n      FXID " + std::string(fxId) + "\n      WAK 0 0\n    >\n";
+            out += "    <FXCHAIN\n      SHOW 0\n      LASTSEL 0\n      DOCKED 0\n";
+            if (! t.plugin.empty())
+            {
+                const auto& part = *song.findStem(t.name);
+                std::vector<PluginSetting> settings;
+                for (auto s : part.pluginSettings)
+                {
+                    if (s.fromFile)
+                    {
+                        const juce::File file{juce::String(inSong(s.value))};
+                        if (! file.existsAsFile())
+                        {
+                            result.error = "part " + t.name + " takes " + s.name + " from " + inSong(s.value) + ", which is not there";
+                            return result;
+                        }
+                        s.value = file.loadFileAsString().trimEnd().toStdString();
+                        s.fromFile = false;
+                    }
+                    settings.push_back(s);
+                }
+                const auto fx = downspoutFx(catalogPath.empty() ? defaultDownspoutCatalog() : catalogPath, t.plugin, settings);
+                if (! fx.ok)
+                {
+                    result.error = "part " + t.name + ": " + fx.error;
+                    return result;
+                }
+                out += "      BYPASS 0 0 0\n";
+                out += "      <VST \"" + fx.fxName + "\" " + fx.bundle + " 0 \"\" " + fx.reaperId + "{" + fx.classId + "} \"\"\n";
+                out += chunkLines(fx.chunk);
+                out += "      >\n      FXID " + fxId() + "\n      WAK 0 0\n";
+            }
+            if (! t.circuit.empty() || t.plugin.empty())
+            {
+                const auto circuitPath = inSong(t.circuit);
+                const auto turtle = juce::File(juce::String(circuitPath)).loadFileAsString().toStdString();
+                if (turtle.empty())
+                {
+                    result.error = "could not read the circuit of part " + t.name + ": " + circuitPath;
+                    return result;
+                }
+                out += "      BYPASS 0 0 0\n";
+                out += "      <VST \"VST3: Valis (danja)\" Valis.vst3 0 \"\" 877025534{ABCDEF019182FAEB446E6A6156616C73} \"\"\n";
+                out += valisChunk(turtle, 7677 + static_cast<int>(k));
+                out += "      >\n      PRESETNAME Default\n      FXID " + fxId() + "\n      WAK 0 0\n";
+            }
+            out += "    >\n";
+        }
+        if (midi && t.midiPath.empty())
+        {
+            out += "  >\n";
+            continue;
         }
         out += "    <ITEM\n";
         out += "      POSITION 0\n";

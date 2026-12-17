@@ -370,6 +370,12 @@ val:roomLowpass a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:follows     a rdf:Property ; rdfs:domain val:Part ; rdfs:range val:Part .
 val:silent      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:recorded    a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
+val:plugin      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
+    rdfs:comment "A Downspout plugin, by its catalog id (docs/catalog.json in the downspout repository), that plays the part in Reaper. The part is then not rendered by Valis." .
+val:pluginSetting a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
+    rdfs:comment "NAME=VALUE: a state key or parameter symbol of the part's val:plugin and its value. A parameter value is a number or one of its value labels." .
+val:pluginSettingFile a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
+    rdfs:comment "NAME=FILE: as val:pluginSetting, the value being the text of FILE, relative to the song file." .
 val:bars        a rdf:Property ; rdfs:domain val:Section ; rdfs:range xsd:integer .
 val:index       a rdf:Property ; rdfs:range xsd:integer .
 val:circuit     a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string .
