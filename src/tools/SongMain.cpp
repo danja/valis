@@ -26,13 +26,16 @@ void usage()
         "  valis-song render <song.ttl> [--only a,b] [--workers N]\n"
         "  valis-song stems  <song.ttl>\n"
         "  valis-song reaper <song.ttl> [--midi] [--output file.rpp] [--overwrite]\n"
+        "  valis-song transmission <song.ttl> [--only a,b] [--projects-only]\n"
         "  valis-song mix    <song.ttl> [--version vN] [--arc] [--lufs N] [--overwrite]\n"
         "\n"
         "check prints the layout and any file the song names that is missing. stems compares each rendered wav with its\n"
         "MIDI file, bar by bar, and reports silence where there are notes, clipping and non-finite samples. render writes one wav per stem to wavs/\n"
         "beside the song file. mix writes mixes/<title>-<version>.wav and will not replace an existing one unless\n"
         "--overwrite. Both take --wavs <dir>; mix takes --output <file>. Relative paths are read against the working\n"
-        "directory. The reply is JSON on standard output; a failure is a message on standard error and exit status 1.");
+        "directory. transmission renders the parts a Downspout plugin plays (val:plugin) with Transmission, to wavs/ like\n"
+        "render, keeping each part's Transmission project in transmission/ beside the song. It finds Transmission at\n"
+        "$TRANSMISSION_DIR (else ~/github/transmission) and its addon at $TRANSMISSION_NATIVE_ADDON. The reply is JSON on standard output; a failure is a message on standard error and exit status 1.");
 }
 
 } // namespace
@@ -51,7 +54,7 @@ int main(int argc, char** argv)
     std::string version, wavs, output;
     std::optional<double> lufs;
     int workers = 3;
-    bool arc = false, overwrite = false, midi = false;
+    bool arc = false, overwrite = false, midi = false, projectsOnly = false;
     for (std::size_t i = 2; i < args.size(); ++i)
     {
         const auto& a = args[i];
@@ -69,6 +72,7 @@ int main(int argc, char** argv)
         else if (a == "--arc")       arc = true;
         else if (a == "--overwrite") overwrite = true;
         else if (a == "--midi")      midi = true;
+        else if (a == "--projects-only") projectsOnly = true;
         else
         {
             std::fprintf(stderr, "unknown option %s\n", a.c_str());
@@ -97,6 +101,7 @@ int main(int argc, char** argv)
     else if (command == "render")  result = ops.renderSong(song, only, workers, wavs);
     else if (command == "score")   result = ops.scoreSong(song, only);
     else if (command == "reaper")  result = ops.reaperProject(song, wavs, output, overwrite, midi);
+    else if (command == "transmission") result = ops.transmissionParts(song, only, wavs, ! projectsOnly);
     else if (command == "stems")   result = ops.checkSongStems(song, wavs);
     else if (command == "mix")     result = ops.mixSong(song, version, arc, lufs, overwrite, wavs, output);
     else

@@ -28,7 +28,10 @@ struct DownspoutFx
     std::string bundle;         ///< e.g. `sam.vst3`
     std::string reaperId;       ///< the number before the class id in a <VST> line
     std::string classId;        ///< 32 hex digits
-    std::string chunk;          ///< the state's bytes, before base64
+    std::string chunk;          ///< the state as Reaper keeps it (its header around `state`), before base64
+    std::string state;          ///< the plugin's own state, as a host hands it to the plugin (DPF's text)
+    int audioInputs = 0, audioOutputs = 0;  ///< main and sidechain inputs together
+    bool midiInput = false;
 };
 
 /// Builds plugin `id` from the catalog at `catalogPath` with `settings`, each a state key or a parameter symbol of

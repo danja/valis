@@ -100,7 +100,7 @@ valis-song score artifacts/<track>/song.ttl          # one MIDI file for each pa
 
 `valis-song` is `build/valis_song_artefacts/Debug/valis_song` (or the Release one, which is several times faster for rendering; rebuild it
 with `cmake --build build-release --target valis_song valis_render valis_shot` after any change to the code, or it is stale). The same
-operations are MCP tools (`score_song`, `render_song`, `check_stems`, `mix_song`, `reaper_project`).
+operations are MCP tools (`score_song`, `render_song`, `transmission_parts`, `check_stems`, `mix_song`, `reaper_project`).
 
 ## 5. Render the stems
 
@@ -176,9 +176,9 @@ Things that went wrong, and why:
 * `render_stems` and `render_project` through `reaper-mcp` ran for ten minutes with no output. The cause is a modal "Nothing to render" dialog in Reaper: the tracks to render must be **selected**, and soloing does not count. Select the track in Reaper, or render stems with `valis-song render` instead.
 * **A speech track.** Put the words in the generator (a table of section, bar, beat, words) and write them to a text file as one word
   per step, with `_` for rests. List the voice in `song.ttl` as a part with `val:plugin "sam"`, `val:pluginSetting "mode=Transport"`,
-  `val:pluginSettingFile "text=voice.txt"`, the vocoder as its `val:circuit` and a `val:level`. `reaper --midi` then writes the track
-  with SAM and the vocoder already loaded. Select the voice track in Reaper (selected, not soloed) and render it to `wavs/voice.wav`,
-  so `valis-song mix` levels it with the rest. Before plugin parts this was done by hand; see `scripts/nursery/voice-vocoder.py`.
+  `val:pluginSettingFile "text=voice.txt"`, the vocoder as its `val:circuit` and a `val:level`. `valis-song transmission` renders it to
+  `wavs/voice.wav` with SAM and the vocoder, without Reaper, so `valis-song mix` levels it with the rest. `reaper --midi` writes the
+  same track into the Reaper project. Before plugin parts this was done by hand; see `scripts/nursery/voice-vocoder.py`.
 * The track's circuit is embedded as text at the time the project is written. Change a circuit, then regenerate the project.
 
 The writer is `src/ops/SongReaper.cpp`; the test, `tests/ops/SongReaperTest.cpp`, decodes a written instrument state and checks its sizes,

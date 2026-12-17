@@ -341,6 +341,11 @@ public:
     OpResult reaperProject(const std::string& path, const std::string& wavDirectory = {}, const std::string& outputPath = {},
                            bool overwrite = false, bool midi = false) const;
 
+    /// Renders the parts a Downspout plugin plays with Transmission, to their stems (SongTransmission.h). With `render`
+    /// false, writes the Transmission projects only.
+    OpResult transmissionParts(const std::string& path, const std::vector<std::string>& only = {},
+                               const std::string& wavDirectory = {}, bool render = true) const;
+
     /// Freesound (https://freesound.org/docs/api/) with the API key in FREESOUND_API_KEY, from the environment or a
     /// .env file in the working directory or the source root. Search returns JSON; download saves the Ogg preview and
     /// a .json with author, licence and page beside it, and returns their paths. Network I/O: not for the message thread.

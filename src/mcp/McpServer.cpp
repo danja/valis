@@ -499,6 +499,9 @@ const ToolSpec kTools[] = {
     {"reaper_project", "Write a Reaper project from a song file: one track per rendered stem with its wav at the start, the track's volume and pan set from the song's mix (the loudest stem at 0 dB) and the song's tempo and meter. A starting point for mixing by ear. The high-pass is not written. Refuses to replace a project that exists unless overwrite is true, since it may have been edited in Reaper. Open it in Reaper, or build on it through reaper-mcp.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"wav_directory":{"type":"string"},"output":{"type":"string","description":"the .rpp to write; <title>.rpp beside the song file by default"},"overwrite":{"type":"boolean"},"midi":{"type":"boolean","description":"put each part's MIDI file on its track instead of its stem, for an instrument to play, with the part's circuit loaded; a part with val:plugin gets that Downspout plugin, set up from the downspout catalog. The reply names each track's circuit and plugin"}},"required":["path"]})"},
 
+    {"transmission_parts", "Render the parts of a song file that a Downspout plugin plays (val:plugin) with Transmission, an offline VST3 host, to their stems in wavs/, where check_stems and mix_song find them. Each part becomes a Transmission project kept in transmission/<part>.json beside the song: the plugin set up from the part's val:pluginSetting and val:pluginSettingFile, playing its val:midi file if it names one, then its val:circuit, if any, as the Valis plugin after it. Needs Transmission ($TRANSMISSION_DIR, else ~/github/transmission) with its native addon built, and the plugins installed in ~/.vst3. A generator plugin, which plays no audio, is refused. Returns each part's project, notes, wav and peak.",
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to render; all plugin parts by default"},"wav_directory":{"type":"string"},"projects_only":{"type":"boolean","description":"write the Transmission projects without rendering them"}},"required":["path"]})"},
+
     {"score_song", "Play a song's score into MIDI: the song file's val:score names a Turtle file of patterns (a step string per lane, x a hit, X an accent), chords with their voicings, a progression, a feel per part (timing and velocity spread, swing) and a plan of which part plays which pattern in which section. Writes the MIDI file of each part the score plays, or of those named in only. A part the score does not play is left alone. The same score always gives the same notes, on every platform. Run it before render_song.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to write; all the score plays by default"}},"required":["path"]})"},
 
@@ -605,7 +608,7 @@ bool isFileTool(const juce::String& name)
     return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "fit_modes"
         || name == "freesound_search" || name == "freesound_download" || name == "read_song"
         || name == "render_song" || name == "mix_song" || name == "check_stems"
-        || name == "reaper_project" || name == "score_song";
+        || name == "reaper_project" || name == "score_song" || name == "transmission_parts";
 }
 
 juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const juce::var& arguments)
@@ -660,6 +663,16 @@ juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const j
             for (const auto& p : *list)
                 only.push_back(p.toString().toStdString());
         return resultOf(ops.scoreSong(stringArgument(arguments, "path"), only));
+    }
+
+    if (name == "transmission_parts")
+    {
+        std::vector<std::string> only;
+        if (const auto* list = arguments["only"].getArray())
+            for (const auto& p : *list)
+                only.push_back(p.toString().toStdString());
+        return resultOf(ops.transmissionParts(stringArgument(arguments, "path"), only, stringArgument(arguments, "wav_directory"),
+                                              ! (arguments.hasProperty("projects_only") && static_cast<bool>(arguments["projects_only"]))));
     }
 
     if (name == "reaper_project")

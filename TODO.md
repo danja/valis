@@ -49,6 +49,11 @@
     `val:pluginSetting`/`val:pluginSettingFile` settings and the vocoder as its circuit after it. Names, ids, parameters and state keys
     come from downspout's generated `docs/catalog.json`. The state was loaded into the real SAM in Carla and read back; a project written
     this way has not yet been opened in Reaper. `all-fall-down/song.ttl` still lists the voice as `val:recorded` and could move to it.
+  * Done (17 December 2026): `valis-song transmission` (MCP `transmission_parts`) renders plugin parts with Transmission, the
+    circuit after the plugin as the Valis VST3 loaded from its saved state. Tried on a two-bar song in the scratchpad: SAM speaking
+    words from a file through `dub-delay.ttl`, and DrumKit playing a MIDI file (hits on every beat, silent after the 2 bars); the stems
+    mixed. Measured, not heard. Not tried on All Fall Down. A generator plugin (MIDI out, no audio) is refused: capturing its MIDI
+    to a part's file would need Transmission's `clip_freeze` from the command line.
   * The voice level (-22 dB in `make.py`) is a guess; v6 is not heard.
 * **Inferno Choir and MIDI controllers** (`circuits/inferno-choir.ttl`, `scripts/inferno/`, 2 November 2026): a scream and wail voice that
   answers notes and CC1 to CC4, through the new `val:MidiCC` and `ValisEngine::setController` (plugin, `valis-render --cc N=V` and CC in

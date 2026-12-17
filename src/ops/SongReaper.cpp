@@ -3,6 +3,7 @@
 
 #include "valis/AudioFile.h"
 #include "valis/DownspoutPlugin.h"
+#include "valis/PluginState.h"
 #include "valis/SongMix.h"
 
 #include <juce_core/juce_core.h>
@@ -32,50 +33,10 @@ std::string trackId(std::size_t index)
 }
 
 
-// The Valis plugin keeps its circuit and its MCP setting in the project, so a track can be written already
-// loaded. Reaper wraps the plugin's state in a header of sizes (copied from a project Reaper saved), and
-// the plugin's own state is JUCE's "VC2!" block: the size of an XML text, the text, then private data.
-std::string xmlAttribute(const std::string& text)
-{
-    std::string out;
-    for (const char c : text)
-    {
-        switch (c)
-        {
-            case '&': out += "&amp;"; break;
-            case '<': out += "&lt;"; break;
-            case '>': out += "&gt;"; break;
-            case '"': out += "&quot;"; break;
-            case '\n': out += "&#10;"; break;
-            case '\r': out += "&#13;"; break;
-            case '\t': out += "&#9;"; break;
-            default: out += c;
-        }
-    }
-    return out;
-}
-
 void putU32(std::string& out, std::uint32_t v)
 {
     for (int k = 0; k < 4; ++k)
         out += static_cast<char>((v >> (8 * k)) & 0xff);
-}
-
-// Standard base64, which Reaper reads. juce::Base64 uses an alphabet of its own.
-std::string base64(const std::string& data)
-{
-    static constexpr char kAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    std::string out;
-    for (std::size_t at = 0; at < data.size(); at += 3)
-    {
-        const auto left = std::min<std::size_t>(3, data.size() - at);
-        std::uint32_t group = 0;
-        for (std::size_t k = 0; k < 3; ++k)
-            group = group << 8 | (k < left ? static_cast<unsigned char>(data[at + k]) : 0u);
-        for (std::size_t k = 0; k < 4; ++k)
-            out += k <= left ? kAlphabet[(group >> (18 - 6 * k)) & 63] : '=';
-    }
-    return out;
 }
 
 // Base64 in lines of 128, indented under the <VST> line, as Reaper writes it.
@@ -88,34 +49,26 @@ std::string chunkLines(const std::string& raw)
     return out;
 }
 
+// The Valis plugin keeps its circuit and its MCP setting in the project, so a track can be written already
+// loaded. Reaper wraps the plugin's state (valisComponentState) in a header of sizes and 8 bytes after it,
+// copied from a project Reaper saved.
 std::string valisChunk(const std::string& turtle, int mcpPort)
 {
     static constexpr unsigned char kHead[48] = {
         0xfe, 0x58, 0x46, 0x34, 0xee, 0x5e, 0xed, 0xfe, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
         0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-    static constexpr unsigned char kTail[69] = {
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4a, 0x55, 0x43, 0x45, 0x50, 0x72, 0x69,
-        0x76, 0x61, 0x74, 0x65, 0x44, 0x61, 0x74, 0x61, 0x00, 0x01, 0x01, 0x42, 0x79, 0x70, 0x61, 0x73,
-        0x73, 0x00, 0x01, 0x01, 0x03, 0x00, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4a, 0x55,
-        0x43, 0x45, 0x50, 0x72, 0x69, 0x76, 0x61, 0x74, 0x65, 0x44, 0x61, 0x74, 0x61, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00 };
 
-    const std::string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?> <VALIS turtle=\"" + xmlAttribute(turtle)
-        + "\" mcpEnabled=\"1\" mcpPort=\"" + std::to_string(mcpPort) + "\" samples=\"\"></VALIS>";
-
-    const auto inner = static_cast<std::uint32_t>(xml.size() + sizeof kTail);
-
+    const auto component = valisComponentState(turtle, mcpPort);
+    const auto size = static_cast<std::uint32_t>(component.size());
     std::string raw(reinterpret_cast<const char*>(kHead), sizeof kHead);
-    putU32(raw, inner + 16);
+    putU32(raw, size + 16);
     putU32(raw, 1);
     putU32(raw, 0xffff);
-    putU32(raw, inner);
+    putU32(raw, size);
     putU32(raw, 1);
-    raw += "VC2!";
-    putU32(raw, static_cast<std::uint32_t>(xml.size()));
-    raw += xml;
-    raw.append(reinterpret_cast<const char*>(kTail), sizeof kTail);
+    raw += component;
+    raw.append(8, '\0');
     return chunkLines(raw);
 }
 

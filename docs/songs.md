@@ -128,7 +128,7 @@ value outside its range, each with the name of the thing at fault.
 
 ## Rendering and mixing
 
-Six operations work on a song file. Each is an op in `src/ops/`, so the MCP tools and the command line tool are the same
+Seven operations work on a song file. Each is an op in `src/ops/`, so the MCP tools and the command line tool are the same
 code:
 
 | MCP tool | `valis-song` | What it does |
@@ -138,6 +138,7 @@ code:
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples |
 | `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
+| `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |
 
 **Render.** A part is its circuit played by its MIDI file at the song's tempo with the transport rolling, for the length of
@@ -165,9 +166,15 @@ A part made outside Valis, such as a speech synthesizer rendered in a host, take
 rendered or written as a track by `reaper --midi`. Its `wavs/NAME.wav` must already exist; `check` reads it (with no notes to compare) and `mix`
 levels it like any other stem, by `val:level`, or as an offset if it `val:follows` a part.
 
-A part played by a [Downspout](https://danja.github.io/downspout/) plugin names it with `val:plugin`. Valis cannot render it,
+A part played by a [Downspout](https://danja.github.io/downspout/) plugin names it with `val:plugin`. `render` does not render it,
 so it is a recorded part, but `reaper --midi` writes its track: the plugin already set up, then the part's circuit, if it has one,
-as a Valis effect after it. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
+as a Valis effect after it. `valis-song transmission` renders it without Reaper: it writes a project for
+[Transmission](https://github.com/danja/transmission), an offline VST3 host, holding the same plugin and the circuit as the Valis
+plugin after it, and has Transmission render that to `wavs/<part>.wav`, the length of the song with its tail. `mix` then levels it
+with the rest. It needs Transmission's checkout (`$TRANSMISSION_DIR`, else `~/github/transmission`) with its native addon built
+(`$TRANSMISSION_NATIVE_ADDON` names one built elsewhere), and the plugins installed in `~/.vst3`. The project stays in
+`transmission/<part>.json`, so the part can be opened in Transmission to listen to or change. A generator plugin, which plays
+MIDI and no audio, is refused. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
 keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
 
 ```turtle

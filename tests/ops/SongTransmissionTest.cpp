@@ -1,0 +1,203 @@
+// tests/ops/SongTransmissionTest.cpp
+//
+// The Transmission project written for a part a Downspout plugin plays: the plugin set up from the part's settings,
+// the part's notes in beats, the part's circuit after it as the Valis plugin with the circuit in its saved state, and
+// the refusals. Rendering needs Transmission and the plugins, so it is not run here: these tests write projects only.
+
+#include "valis/PluginState.h"
+#include "valis/Song.h"
+#include "valis/SongTransmission.h"
+#include "valis/TurtleStore.h"
+
+#include <juce_audio_basics/juce_audio_basics.h>
+#include <juce_core/juce_core.h>
+
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+using namespace valis;
+
+namespace {
+
+const char* kCatalog = R"json({"plugins": [{
+  "id": "sam", "bundle": "sam.vst3",
+  "reaper": {"fx_name": "VST3i: Sam (danja)", "vst3_class_id": "2046504473616C63766D615370536E44", "reaper_plugin_id": "1013446258"},
+  "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 2, "midi_in": true},
+  "state": {"text": {"default": "Hello world."}},
+  "parameters": [
+    {"index": 0, "symbol": "mode", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0, "maximum": 1,
+     "values": [{"value": 0, "label": "Keys"}, {"value": 1, "label": "Transport"}]}]
+}, {
+  "id": "spray", "bundle": "spray.vst3",
+  "reaper": {"fx_name": "VST3i: Spray (danja)", "vst3_class_id": "2046504473616C63766D615370536E45", "reaper_plugin_id": "1013446259"},
+  "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 0, "midi_in": false, "midi_out": true},
+  "parameters": []
+}]})json";
+
+std::string decode(const juce::var& text)
+{
+    juce::MemoryOutputStream out;
+    const bool decoded = juce::Base64::convertFromBase64(out, text.toString());
+    assert(decoded);
+    return std::string(static_cast<const char*>(out.getData()), out.getDataSize());
+}
+
+juce::var node(const juce::var& project, const char* id)
+{
+    for (const auto& n : *project["nodes"].getArray())
+        if (n["id"].toString() == id)
+            return n;
+    return {};
+}
+
+Song readSong(const char* text)
+{
+    rdf::TurtleStore store;
+    std::vector<rdf::ParseError> errors;
+    const bool parsed = store.parse(text, "urn:test:transmission", errors);
+    assert(parsed);
+    Song song;
+    std::vector<Diagnostic> diagnostics;
+    const bool read = Song::read(store, song, diagnostics);
+    assert(read);
+    return song;
+}
+
+} // namespace
+
+int main()
+{
+    // The saved state of Valis: JUCE's "VC2!" block, the XML's length, the XML, then the private data.
+    {
+        const auto state = valisComponentState("# a <circuit> & \"quoted\"\n", 0);
+        assert(state.compare(0, 4, "VC2!") == 0);
+        std::uint32_t length = 0;
+        for (int k = 3; k >= 0; --k)
+            length = length << 8 | static_cast<unsigned char>(state[4 + static_cast<std::size_t>(k)]);
+        assert(state.size() == 8 + length + 61);
+        const auto xml = state.substr(8, length);
+        assert(xml.find("turtle=\"# a &lt;circuit&gt; &amp; &quot;quoted&quot;&#10;\"") != std::string::npos);
+        assert(xml.find("mcpEnabled=\"0\"") != std::string::npos);
+        assert(xml.substr(xml.size() - 8) == "</VALIS>");
+        assert(state.substr(state.size() - 15) == "JUCEPrivateData");
+        assert(valisComponentState("x", 7680).find("mcpEnabled=\"1\" mcpPort=\"7680\"") != std::string::npos);
+
+        assert(base64("Man") == "TWFu" && base64("Ma") == "TWE=" && base64("M") == "TQ==" && base64("") == "");
+    }
+
+    const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("valis-song-transmission-test");
+    directory.deleteRecursively();
+    directory.createDirectory();
+    const auto root = directory.getFullPathName().toStdString();
+    directory.getChildFile("catalog.json").replaceWithText(kCatalog);
+    directory.getChildFile("voice.txt").replaceWithText("Ring a ring o roses\n", false, false, "\n");
+    directory.getChildFile("x.ttl").replaceWithText("# the circuit\n", false, false, "\n");
+    for (const char* bundle : { "plugins/sam.vst3", "plugins/Valis.vst3", "plugins/spray.vst3" })
+        directory.getChildFile(bundle).createDirectory();
+
+    // Two notes: one on beat 1 for a beat, one starting past the end of the song, which is left out.
+    {
+        juce::MidiMessageSequence track;
+        track.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 480);
+        track.addEvent(juce::MidiMessage::noteOff(1, 60), 960);
+        track.addEvent(juce::MidiMessage::noteOn(2, 62, static_cast<juce::uint8>(90)), 480 * 400);
+        track.addEvent(juce::MidiMessage::noteOff(2, 62), 480 * 401);
+        juce::MidiFile file;
+        file.setTicksPerQuarterNote(480);
+        file.addTrack(track);
+        juce::FileOutputStream out(directory.getChildFile("voice.mid"));
+        file.writeTo(out);
+    }
+
+    const auto song = readSong(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:transmission#> .
+:s a val:Song ; val:title "Voice" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :voice , :bare , :kit .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:voice a val:Part ; val:index 1 ; val:plugin "sam" ; val:circuit "x.ttl" ; val:midi "voice.mid" ;
+    val:pluginSetting "mode=Transport" ; val:pluginSettingFile "text=voice.txt" .
+:bare a val:Part ; val:index 2 ; val:plugin "sam" .
+:kit a val:Part ; val:index 3 ; val:circuit "x.ttl" .
+)");
+
+    TransmissionOptions options;
+    options.render = false;
+    options.catalogPath = root + "/catalog.json";
+    options.vst3Directory = root + "/plugins";
+    const auto written = renderPluginParts(song, root, root + "/wavs", options);
+    if (! written.ok)
+        std::printf("  %s\n", written.error.c_str());
+    assert(written.ok && written.parts.size() == 2);    // the circuit part is Valis's own to render
+    assert(written.parts[0].name == "voice" && written.parts[0].notes == 1 && written.parts[0].wavPath.empty());
+    assert(! directory.getChildFile("wavs").exists());
+
+    const auto project = juce::JSON::parse(juce::File(juce::String(written.parts[0].projectPath)));
+    assert(written.parts[0].projectPath == root + "/transmission/voice.json");
+
+    // The plugin, set up from the part's settings as DPF's state text.
+    const auto plugin = node(project, "plugin");
+    assert(plugin["type"].toString() == "VST3Plugin" && plugin["settings"]["pluginPath"].toString() == juce::String(root + "/plugins/sam.vst3"));
+    assert(static_cast<int>(plugin["ports"]["audioOutputs"]) == 2 && static_cast<int>(plugin["ports"]["midiInputs"]) == 1);
+    const auto dpf = decode(plugin["state"]["component"]);
+    assert(dpf.find(std::string("__dpf_state_begin__\0text\0Ring a ring o roses\0", 41)) == 0);
+    assert(dpf.find(std::string("mode\0" "1\0", 7)) != std::string::npos);
+
+    // The circuit after it: Valis holding the circuit, with no MCP server, between the plugin and the output.
+    const auto circuit = node(project, "circuit");
+    assert(circuit["settings"]["pluginPath"].toString() == juce::String(root + "/plugins/Valis.vst3"));
+    const auto valis = decode(circuit["state"]["component"]);
+    assert(valis.compare(0, 4, "VC2!") == 0 && valis.find("turtle=\"# the circuit&#10;\"") != std::string::npos);
+    assert(valis.find("mcpEnabled=\"0\"") != std::string::npos);
+    juce::StringArray links;
+    for (const auto& c : *project["connections"].getArray())
+        links.add(c["from"].toString() + ">" + c["to"].toString() + ":" + c["fromPort"].toString() + c["toPort"].toString());
+    assert(links.joinIntoString(" ") == "plugin>circuit:00 plugin>circuit:11 circuit>output:00 circuit>output:11");
+
+    // The notes in beats, the clip the length of the song with its tail, at the song's tempo.
+    const double lengthBeats = song.renderSeconds() * 2.0;
+    assert(std::fabs(static_cast<double>(project["arrangement"]["lengthBeats"]) - lengthBeats) < 1e-9);
+    const auto clip = project["arrangement"]["midiClips"][0];
+    assert(clip["targetNodeId"].toString() == "plugin" && clip["notes"].size() == 1);
+    const auto note = clip["notes"][0];
+    assert(static_cast<double>(note["startBeat"]) == 1.0 && static_cast<double>(note["durationBeats"]) == 1.0);
+    assert(static_cast<int>(note["pitch"]) == 60 && static_cast<int>(note["velocity"]) == 100 && static_cast<int>(note["channel"]) == 0);
+    assert(static_cast<double>(project["transport"]["tempoMap"][0]["bpm"]) == 120.0);
+
+    // A part with no circuit goes straight to the output, and with no MIDI file has no clip.
+    const auto bare = juce::JSON::parse(juce::File(juce::String(written.parts[1].projectPath)));
+    assert(node(bare, "circuit").isVoid() && bare["arrangement"]["midiClips"].size() == 0);
+    assert(bare["connections"][0]["to"].toString() == "output");
+
+    // Refusals, each naming why.
+    const auto fails = [&](TransmissionOptions o, const Song& s, const char* why)
+    {
+        const auto r = renderPluginParts(s, root, root + "/wavs", o);
+        if (r.ok || r.error.find(why) == std::string::npos)
+            std::printf("  expected \"%s\", got \"%s\"\n", why, r.error.c_str());
+        return ! r.ok && r.error.find(why) != std::string::npos;
+    };
+    auto only = options;
+    only.only = { "kit" };
+    assert(fails(only, song, "no plugin part matches --only"));
+    auto elsewhere = options;
+    elsewhere.vst3Directory = root + "/nowhere";
+    assert(fails(elsewhere, song, "part voice: sam.vst3 is not installed in"));
+    auto noTransmission = options;
+    noTransmission.render = true;
+    noTransmission.transmission = root + "/no-transmission";
+    assert(fails(noTransmission, song, "set TRANSMISSION_DIR"));
+    const auto generator = readSong(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:transmission#> .
+:s a val:Song ; val:title "Gen" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :g .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:g a val:Part ; val:index 1 ; val:plugin "spray" .
+)");
+    assert(fails(options, generator, "plays no audio"));
+
+    directory.deleteRecursively();
+    std::puts("SongTransmissionTest passed");
+    return 0;
+}

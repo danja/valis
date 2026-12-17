@@ -15,6 +15,7 @@
 #include "valis/SongCheck.h"
 #include "valis/SongMix.h"
 #include "valis/SongReaper.h"
+#include "valis/SongTransmission.h"
 #include "valis/SongRender.h"
 #include "valis/Lint.h"
 #include "valis/MidiScore.h"
@@ -1788,6 +1789,41 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
         o->setProperty("part", juce::String(p.part));
         o->setProperty("path", juce::String(p.path));
         o->setProperty("notes", p.notes);
+        parts.add(juce::var(o));
+    }
+    auto* root = new juce::DynamicObject();
+    root->setProperty("parts", parts);
+    return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
+}
+
+OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vector<std::string>& only,
+                                         const std::string& wavDirectory, bool render) const
+{
+    Song song;
+    juce::File file;
+    if (auto loaded = loadSongFile(path, song, file); ! loaded.ok)
+        return loaded;
+
+    TransmissionOptions options;
+    options.only = only;
+    options.render = render;
+    const auto result = renderPluginParts(song, file.getParentDirectory().getFullPathName().toStdString(),
+                                          inSongDirectory(file, wavDirectory, "wavs").toStdString(), options);
+    if (! result.ok)
+        return OpResult::failure(result.error);
+
+    juce::Array<juce::var> parts;
+    for (const auto& p : result.parts)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty("name", juce::String(p.name));
+        o->setProperty("project", juce::String(p.projectPath));
+        o->setProperty("notes", p.notes);
+        if (! p.wavPath.empty())
+        {
+            o->setProperty("wav", juce::String(p.wavPath));
+            o->setProperty("peak", p.peak);
+        }
         parts.add(juce::var(o));
     }
     auto* root = new juce::DynamicObject();

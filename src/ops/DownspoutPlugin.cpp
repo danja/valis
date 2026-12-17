@@ -209,6 +209,10 @@ DownspoutFx downspoutFx(const std::string& catalogPath, const std::string& id, c
     const auto& ports = plugin["ports"];
     const int inputs = static_cast<int>(ports["audio_in"]) + static_cast<int>(ports["sidechain_in"]);
     const int outputs = static_cast<int>(ports["audio_out"]);
+    fx.state = dpf;
+    fx.audioInputs = inputs;
+    fx.audioOutputs = outputs;
+    fx.midiInput = static_cast<bool>(ports["midi_in"]);
     putU32(fx.chunk, static_cast<std::uint32_t>(std::strtoul(fx.reaperId.c_str(), nullptr, 10)));
     putU32(fx.chunk, 0xfeed5eeeu);
     putPins(fx.chunk, inputs);
