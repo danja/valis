@@ -63,6 +63,20 @@ struct ScorePlay
     std::string progression;        ///< chord names for this play only, else the score's
 };
 
+/// One note a part plays at every section of a kind: a riser before each drop, an impact or a sub drop on it.
+struct ScoreCue
+{
+    std::string part;
+    std::string kind;               ///< the sections it falls at, by kind (sectionKind)
+    bool   before = false;          ///< the note ends where the section starts; else it starts there
+    double beats = 0.0;             ///< its length; one bar if not given
+    int    key = 60;
+    int    velocity = 100;
+};
+
+/// A section's kind: its name less a trailing number and hyphen, so drop1, drop-2 and drop are all drop.
+std::string sectionKind(const std::string& name);
+
 struct Score
 {
     std::string id;
@@ -73,6 +87,7 @@ struct Score
     std::map<std::string, ScorePattern> patterns;
     std::vector<ScoreFeel> feels;
     std::vector<ScorePlay> plays;
+    std::vector<ScoreCue> cues;
 
     const ScoreFeel* feelOf(const std::string& part) const;
 

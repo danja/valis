@@ -328,19 +328,31 @@ name of the section's IRI). It plays from val:fromBar (1 if not given) to val:to
 The pattern restarts every val:every bars (its own length if not given); with an every of 2 and a one-bar pattern it plays on every
 second bar. val:progression replaces the score's progression for this play.""" .
 
+val:Cue a rdfs:Class ;
+    rdfs:label "Cue" ;
+    rdfs:comment """One note the part val:part plays at every section of a kind, wherever the song has one: a riser before each drop,
+an impact or a sub drop on it. val:before names the kind of section the note leads into, ending where each such section starts;
+val:at names the kind it starts on. A section's kind is its name less a trailing number and hyphen, so drop1 and drop-2 are
+both drop. The note lasts val:beats beats (one bar if not given) and plays val:key (60 if not given) at val:velocity (100 if not
+given). A note before the first section is cut at the start of the song.""" .
+
 val:score        a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:string .
 val:hasPattern   a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Pattern .
 val:hasLane      a rdf:Property ; rdfs:domain val:Pattern ; rdfs:range val:Lane .
 val:hasChord     a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Chord .
 val:hasFeel      a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Feel .
 val:hasPlay      a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Play .
+val:hasCue       a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Cue .
+val:before       a rdf:Property ; rdfs:domain val:Cue ; rdfs:range xsd:string .
+val:at           a rdf:Property ; rdfs:domain val:Cue ; rdfs:range xsd:string .
+val:beats        a rdf:Property ; rdfs:domain val:Cue ; rdfs:range xsd:double .
 val:progression  a rdf:Property ; rdfs:range xsd:string .
 val:barsPerChord a rdf:Property ; rdfs:domain val:Score ; rdfs:range xsd:integer .
 val:root         a rdf:Property ; rdfs:domain val:Chord ; rdfs:range xsd:integer .
 val:pickup       a rdf:Property ; rdfs:domain val:Chord ; rdfs:range xsd:integer .
 val:tones        a rdf:Property ; rdfs:domain val:Chord ; rdfs:range xsd:string .
 val:stepsPerBeat a rdf:Property ; rdfs:domain val:Pattern ; rdfs:range xsd:integer .
-val:key          a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:integer .
+val:key          a rdf:Property ; rdfs:range xsd:integer .
 val:voice        a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:string .
 val:steps        a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:string .
 val:accent       a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:integer .

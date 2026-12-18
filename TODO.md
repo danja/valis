@@ -309,6 +309,24 @@ design apply). Roughly in order of how self-contained they are:
   energy and miss a legato change of note. A similarity score between two files exists as `spectralDistance`
   (`src/shot/`); a spectrogram summary does not, and the parameter search under "From earshot" would use both.
 
+## Ideas from Bovo's Music Agent (https://bovo.ai/music-agent/stems, 18 December 2026)
+
+In the order to do them:
+
+* **Takes: done for seeds** (`valis-song transmission --takes N`, `docs/songs.md`). Tried with DrumGen into
+  `drum-machine.ttl`: four seeds gave 161 to 177 notes and shared onsets 0.092 to 0.107. Not yet: takes that vary the
+  parameters the Downspout catalog marks with a musical aspect (`raises`, `lowers`) instead of the seed; a way to keep a
+  take that writes the `val:pluginSetting` itself; and a measure of the audio (brightness, loudness), not only the notes.
+* **FX placed by section: done as score cues** (`val:Cue`, `docs/songs.md`): one note on a part before or at every section of
+  a kind (drop1 and drop2 are both drop). Still to do: circuits made for the job (a riser that sweeps over the note's length,
+  an impact, a sub drop) in `circuits/`, echo throws at the end of a phrase (a send, not a note), and trying it in a song.
+* **MIDI for every part.** Every rendered part writes `midi/<part>.mid` beside its WAV, so any part can be played by
+  another instrument or checked against its notes with `stems`.
+* **One key and chord progression per song,** which every pitched part follows (drums need only tempo and metre).
+* **Clashes between parts.** `stems` checks one part at a time; a second pass could flag two parts that fill the same
+  band at once (bass and kick, pad and voice) or hit the same beats.
+* **Timed lyrics.** Write a voice part's words as SMF lyric events on its notes, for SAM to speak a syllable per note.
+
 ## From the Cathode review
 
 A review of `~/github/cathode` (a guitar processor in the spirit of the Axe-Fx III; C# engine,

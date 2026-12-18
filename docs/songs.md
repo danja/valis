@@ -109,6 +109,8 @@ generator that builds a bass line or a solo can still be a script.
 | `val:part`, `val:timing`, `val:velocity`, `val:swing` | Feel | The part; standard deviation of each start in milliseconds and of each velocity; where the second step of a pair falls, 0.5 to 0.75 | exact |
 | `val:section`, `val:part`, `val:pattern` | Play | Which part plays which pattern in which section (names are the local names of the IRIs) | required |
 | `val:fromBar`, `val:toBar`, `val:every` | Play | The bars of the section it covers, and how often the pattern restarts | 1, the end, its own length |
+| `val:part`, `val:before` or `val:at` | Cue | The part, and the kind of section its note leads into (ending where each such section starts) or starts on | required |
+| `val:beats`, `val:key`, `val:velocity` | Cue | The note's length, key and velocity | one bar, 60, 100 |
 
 A bar is `val:beatsPerBar` beats of the song, so a 4/4 pattern at four steps to a beat has 16 steps in a bar. A pattern
 is placed in the song by stream position, and a note that falls in a bar is counted in that bar. No note starts before
@@ -116,6 +118,18 @@ the first beat, however loose the feel. The humanising comes from a small genera
 standard library's, whose results differ between platforms) seeded from `val:seed` and the part's name, so a score
 gives the same MIDI on every machine. It is not the same as the sequence Python's `random` gave, so a song first written
 as a script will sound slightly different when its score is written as data.
+
+A cue (`val:hasCue`) is one note a part plays at every section of a kind, for the effects that mark the form: a riser
+that ends where each drop starts, an impact or a sub drop on the first beat of each drop. A section's kind is its name
+less a trailing number and hyphen, so `drop1` and `drop-2` are both `drop`, and a cue keeps its place when sections are
+added, moved or lengthened. A note before the first section is cut at the start of the song. A score may hold cues and no
+plays.
+
+```turtle
+:score val:hasCue :rise , :hit .
+:rise a val:Cue ; val:part "riser" ; val:before "drop" ; val:beats 16 .
+:hit a val:Cue ; val:part "impact" ; val:at "drop" ; val:beats 2 ; val:key 36 .
+```
 
 `valis-song score song.ttl` writes the MIDI files; `valis-song score song.ttl --only kit` writes one part. Then render
 and check the stems as before.
@@ -138,7 +152,7 @@ code:
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples |
 | `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
-| `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
+| `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only] [--takes N]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |
 
 **Render.** A part is its circuit played by its MIDI file at the song's tempo with the transport rolling, for the length of
@@ -179,6 +193,14 @@ it plays, fed from the generator's MIDI output; a generator part with no circuit
 played are written to the part's `val:midi` file (`midi/<part>.mid` if it names none), from a second run that gives the
 same notes for a deterministic generator; name the file with `val:midi` so `stems` compares the stem with it. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
 keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
+
+`--takes N` renders N versions of each plugin part instead, to compare before keeping one: take 1 is the part as written,
+and take n uses the plugin's seed parameter (`seed` or `random_seed`) plus n - 1. Each goes to `takes/<part>-<n>.wav`,
+with its project (`.json`) and, for a generator, its notes (`.mid`); the part's own stem, project and MIDI file are left
+alone. The reply measures each take's notes: `notesPerBar`, `lowest` and `highest`, `meanVelocity`, and `sharedOnsets`,
+the fraction of its onsets (to the nearest 16th) that another part's MIDI file also plays, which is high when a bass
+doubles the kick. To keep a take, add its `setting` (such as `seed=3`) as a `val:pluginSetting` of the part and run
+`transmission` again. A plugin with no seed parameter is refused, since every take would be the same.
 
 ```turtle
 :voice a val:Part ; val:plugin "sam" ; val:circuit "circuits/voice-vocoder.ttl" ; val:level -22 ;

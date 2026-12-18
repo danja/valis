@@ -213,6 +213,17 @@ DownspoutFx downspoutFx(const std::string& catalogPath, const std::string& id, c
     fx.audioInputs = inputs;
     fx.audioOutputs = outputs;
     fx.midiInput = static_cast<bool>(ports["midi_in"]);
+    if (const auto* list = plugin["parameters"].getArray())
+        for (const auto& p : *list)
+        {
+            const auto symbol = p["symbol"].toString().toStdString();
+            if ((symbol == "seed" || symbol == "random_seed") && ! static_cast<bool>(p["output"]))
+            {
+                fx.seedParameter = symbol;
+                fx.seedDefault = static_cast<double>(p["default"]);
+                fx.seedMaximum = static_cast<double>(p["maximum"]);
+            }
+        }
     if (const auto* roles = plugin["roles"].getArray())
         fx.generator = roles->contains("MidiGenerator") && ! roles->contains("Instrument") && static_cast<bool>(ports["midi_out"]);
     putU32(fx.chunk, static_cast<std::uint32_t>(std::strtoul(fx.reaperId.c_str(), nullptr, 10)));

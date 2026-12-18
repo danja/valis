@@ -33,6 +33,8 @@ struct DownspoutFx
     int audioInputs = 0, audioOutputs = 0;  ///< main and sidechain inputs together
     bool midiInput = false;
     bool generator = false;     ///< plays MIDI, not sound: its roles include MidiGenerator and not Instrument
+    std::string seedParameter;  ///< its random seed's symbol (`seed`, `random_seed`), empty when it has none
+    double seedDefault = 0.0, seedMaximum = 0.0;
 };
 
 /// Builds plugin `id` from the catalog at `catalogPath` with `settings`, each a state key or a parameter symbol of

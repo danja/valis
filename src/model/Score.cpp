@@ -4,6 +4,7 @@
 #include "valis/Vocabulary.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <sstream>
 
@@ -66,6 +67,16 @@ std::string stripped(const std::string& steps)
 }
 
 } // namespace
+
+std::string sectionKind(const std::string& name)
+{
+    auto end = name.size();
+    while (end > 0 && std::isdigit(static_cast<unsigned char>(name[end - 1])))
+        --end;
+    while (end > 0 && (name[end - 1] == '-' || name[end - 1] == '_'))
+        --end;
+    return end == 0 ? name : name.substr(0, end);
+}
 
 const ScoreFeel* Score::feelOf(const std::string& part) const
 {
@@ -260,6 +271,42 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
         score.plays.push_back(std::move(play));
     }
 
+    // -- cues: one note at every section of a kind
+    for (const auto& c : store.objects(node, vocab::score::hasCue))
+    {
+        ScoreCue cue;
+        const std::string subject = std::string(c.string());
+        cue.part = r.text(c, vocab::score::part);
+        const auto before = r.text(c, vocab::score::before), at = r.text(c, vocab::score::at);
+        const auto* stem = song.findStem(cue.part);
+        if (stem == nullptr || stem->isReturn)
+            r.fail("a val:Cue names the part '" + cue.part + "', which is not a part of the song", subject);
+        if (before.empty() == at.empty())
+            r.fail("a val:Cue of " + cue.part + " needs one of val:before or val:at, naming a kind of section", subject);
+        cue.before = ! before.empty();
+        cue.kind = cue.before ? before : at;
+        cue.beats = r.number(c, vocab::score::beats, "val:beats").value_or(static_cast<double>(song.beatsPerBar));
+        cue.key = static_cast<int>(r.number(c, vocab::score::key, "val:key").value_or(60.0));
+        cue.velocity = static_cast<int>(r.number(c, vocab::score::velocity, "val:velocity").value_or(100.0));
+        if (! (cue.beats > 0.0))
+            r.fail("a val:Cue of " + cue.part + " lasts " + std::to_string(cue.beats) + " beats; it must be more than 0", subject);
+        if (cue.key < 0 || cue.key > 127 || cue.velocity < 1 || cue.velocity > 127)
+            r.fail("a val:Cue of " + cue.part + " needs a val:key from 0 to 127 and a val:velocity from 1 to 127", subject);
+        if (! cue.kind.empty()
+            && std::none_of(song.sections.begin(), song.sections.end(),
+                            [&](const SongSection& s) { return sectionKind(s.name) == cue.kind; }))
+        {
+            std::string kinds;
+            for (const auto& s : song.sections)
+                if (kinds.find(" " + sectionKind(s.name) + ",") == std::string::npos)
+                    kinds += " " + sectionKind(s.name) + ",";
+            r.fail("a val:Cue of " + cue.part + " falls at '" + cue.kind + "', but no section is one; the song has"
+                       + kinds.substr(0, kinds.size() - 1),
+                   subject);
+        }
+        score.cues.push_back(std::move(cue));
+    }
+
     // a voice lane in a pattern needs a progression for every play that uses it
     for (const auto& pl : score.plays)
     {
@@ -271,7 +318,7 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
                 r.fail("a val:Play of " + pl.part + " in " + pl.section + " uses a voice lane and has no progression", score.id);
     }
 
-    if (score.plays.empty() && r.ok)
+    if (score.plays.empty() && score.cues.empty() && r.ok)
         r.fail("the score plays nothing (val:hasPlay)", score.id);
     if (! r.ok)
         return false;

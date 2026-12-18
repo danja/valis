@@ -151,6 +151,25 @@ bool expandScorePart(const Song& song, const Score& score, const std::string& pa
         }
     }
 
+    // Cues: one note at every section of the cue's kind, before it (ending where it starts) or on its first beat.
+    for (const auto& cue : score.cues)
+    {
+        if (cue.part != part) continue;
+        played = true;
+        for (const auto& section : song.sections)
+        {
+            if (sectionKind(section.name) != cue.kind) continue;
+            const double sectionBeat = static_cast<double>(section.firstBar) * song.beatsPerBar;
+            ScoreNote n;
+            n.key = cue.key;
+            n.velocity = cue.velocity;
+            n.beat = cue.before ? std::max(0.0, sectionBeat - cue.beats) : sectionBeat;
+            n.beats = cue.before ? sectionBeat - n.beat : cue.beats;
+            if (n.beats > 0.0)                   // a cue before the first section has no room
+                notes.push_back(n);
+        }
+    }
+
     if (! played)
     {
         error = "the score does not play the part '" + part + "'";
@@ -167,6 +186,7 @@ ScoreWriteResult writeScoreMidi(const Song& song, const Score& score, const std:
     ScoreWriteResult result;
     std::set<std::string> parts;
     for (const auto& p : score.plays) parts.insert(p.part);
+    for (const auto& c : score.cues) parts.insert(c.part);
     for (const auto& name : only)
         if (parts.count(name) == 0)
         {

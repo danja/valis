@@ -25,6 +25,17 @@ struct TransmissionOptions
     std::string vst3Directory;      ///< where the plugins are installed; ~/.vst3
     std::string catalogPath;        ///< Downspout's catalog; defaultDownspoutCatalog() when empty
     bool render = true;             ///< false writes the projects only
+    int takes = 1;                  ///< more than 1: render that many versions of each part, each with another seed
+};
+
+/// What a take played, so takes can be compared without listening.
+struct TakeMeasures
+{
+    int notes = 0;
+    double notesPerBar = 0.0;
+    int lowest = -1, highest = -1;  ///< MIDI note numbers; -1 with no notes
+    double meanVelocity = 0.0;
+    double sharedOnsets = 0.0;      ///< of its onsets (to the nearest 16th), the fraction another part also plays
 };
 
 struct TransmissionPart
@@ -36,6 +47,9 @@ struct TransmissionPart
     int notes = 0;                  ///< notes played into the plugin from the part's MIDI file
     std::string midiPath;           ///< a generator's: where its notes are written when rendered
     int midiEvents = 0;             ///< the MIDI events written there
+    int take = 0;                   ///< 1 to TransmissionOptions::takes when taking several, else 0
+    std::string setting;            ///< a take's seed, as `symbol=value`: add it as the part's val:pluginSetting to keep it
+    TakeMeasures measures;          ///< a take's, from its notes
 };
 
 struct TransmissionResult
@@ -47,6 +61,10 @@ struct TransmissionResult
 
 /// Writes `<songDirectory>/transmission/<part>.json` for each plugin part and renders it to `<wavDirectory>/<part>.wav`,
 /// the length of the song (its tail included). Stops at the first part that fails.
+///
+/// With `takes` above 1, each part is rendered that many times instead, to `<songDirectory>/takes/<part>-<n>.wav`
+/// (and `.json`, and `.mid` for a generator), and nothing the song uses is replaced. Take 1 is the part as written;
+/// take n uses the plugin's seed plus n - 1. Each take is measured against the notes of the song's other parts.
 TransmissionResult renderPluginParts(const Song& song, const std::string& songDirectory, const std::string& wavDirectory,
                                      const TransmissionOptions& options);
 

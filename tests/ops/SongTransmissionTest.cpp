@@ -34,7 +34,9 @@ const char* kCatalog = R"json({"plugins": [{
   "reaper": {"fx_name": "VST3i: Spray (danja)", "vst3_class_id": "2046504473616C63766D615370536E45", "reaper_plugin_id": "1013446259"},
   "roles": ["MidiGenerator"],
   "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 2, "midi_in": false, "midi_out": true},
-  "parameters": []
+  "parameters": [
+    {"index": 0, "symbol": "seed", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0,
+     "maximum": 65535, "default": 7}]
 }]})json";
 
 std::string decode(const juce::var& text)
@@ -213,6 +215,46 @@ int main()
     for (const auto& c : *gen["connections"].getArray())
         genLinks.add(c["from"].toString() + ">" + c["to"].toString() + ":" + c["kind"].toString());
     assert(genLinks.joinIntoString(" ") == "plugin>circuit:midi circuit>output:audio circuit>output:audio");
+
+    // Takes: take 1 is the part as written (the plugin's default seed here), the others count up from it, each in
+    // takes/ with its own MIDI file, and the part's own project and MIDI file are left alone.
+    auto takes = onlyH;
+    takes.takes = 3;
+    juce::File(juce::String(root + "/transmission/h.json")).deleteFile();
+    const auto taken = renderPluginParts(generator, root, root + "/wavs", takes);
+    if (! taken.ok) std::printf("  %s\n", taken.error.c_str());
+    assert(taken.ok && taken.parts.size() == 3);
+    for (int t = 0; t < 3; ++t)
+    {
+        const auto& part = taken.parts[static_cast<std::size_t>(t)];
+        const auto n = std::to_string(t + 1);
+        assert(part.take == t + 1 && part.setting == "seed=" + std::to_string(7 + t));
+        assert(part.projectPath == root + "/takes/h-" + n + ".json" && part.midiPath == root + "/takes/h-" + n + ".mid");
+        const auto project = juce::JSON::parse(juce::File(juce::String(part.projectPath)));
+        const auto state = decode(node(project, "plugin")["state"]["component"]);
+        assert(state.find(std::string("seed") + '\0' + std::to_string(7 + t) + '\0') != std::string::npos);
+    }
+    assert(! juce::File(juce::String(root + "/transmission/h.json")).exists());
+
+    // A seed the part sets is take 1's, and the count wraps at the parameter's maximum.
+    const auto seeded = readSong(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:transmission#> .
+:s a val:Song ; val:title "Gen" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :h .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:h a val:Part ; val:index 1 ; val:plugin "spray" ; val:circuit "x.ttl" ; val:pluginSetting "seed=65535" .
+)");
+    auto two = takes;
+    two.takes = 2;
+    const auto wrapped = renderPluginParts(seeded, root, root + "/wavs", two);
+    assert(wrapped.ok && wrapped.parts.size() == 2);
+    assert(wrapped.parts[0].setting == "seed=65535" && wrapped.parts[1].setting == "seed=0");
+
+    // A plugin with no seed would give the same take every time.
+    auto samTakes = options;
+    samTakes.only = { "voice" };
+    samTakes.takes = 2;
+    assert(fails(samTakes, song, "has no seed parameter"));
 
     directory.deleteRecursively();
     std::puts("SongTransmissionTest passed");

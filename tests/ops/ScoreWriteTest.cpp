@@ -220,6 +220,71 @@ int main()
     assert(some.ok && some.parts.size() == 1 && ! directory.getChildFile("midi/kit.mid").existsAsFile());
     assert(! writeScoreMidi(song, exact, root, {"free"}).ok);
 
+    // Cues: one note at every section of a kind, whatever its number; a score of cues alone is a score.
+    {
+        rdf::TurtleStore songStore;
+        std::vector<rdf::ParseError> parseErrors;
+        const bool songParsed = songStore.parse(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:cues#> .
+:s a val:Song ; val:tempo 120 ; val:hasSection :intro , :build1 , :drop1 , :build-2 , :drop2 ; val:hasPart :riser , :impact .
+:intro a val:Section ; val:index 1 ; val:bars 4 .
+:build1 a val:Section ; val:index 2 ; val:bars 4 .
+:drop1 a val:Section ; val:index 3 ; val:bars 8 .
+:build-2 a val:Section ; val:index 4 ; val:bars 2 .
+:drop2 a val:Section ; val:index 5 ; val:bars 4 .
+:riser a val:Part ; val:index 1 ; val:circuit "r.ttl" .
+:impact a val:Part ; val:index 2 ; val:circuit "i.ttl" .
+)", "urn:test:cues", parseErrors);
+        assert(songParsed);
+        Song cueSong;
+        std::vector<Diagnostic> diagnostics;
+        const bool songRead = Song::read(songStore, cueSong, diagnostics);
+        assert(songRead);
+        assert(sectionKind("drop1") == "drop" && sectionKind("build-2") == "build" && sectionKind("intro") == "intro"
+               && sectionKind("42") == "42");
+
+        const auto readCues = [&](const std::string& cues, Score& out, std::string& message) {
+            rdf::TurtleStore store;
+            std::vector<rdf::ParseError> errs;
+            const bool ok = store.parse("@prefix val: <http://purl.org/stuff/valis/> .\n@prefix : <urn:test:cuescore#> .\n"
+                                            + cues, "urn:test:cuescore", errs);
+            assert(ok);
+            std::vector<Diagnostic> found;
+            const bool read = Score::read(store, cueSong, out, found);
+            message = found.empty() ? std::string() : found.front().message;
+            return read;
+        };
+        Score cued;
+        std::string message;
+        const bool cuesRead = readCues(R"(
+:score a val:Score ; val:hasCue :rise , :hit , :early .
+:rise a val:Cue ; val:part "riser" ; val:before "drop" ; val:beats 8 ; val:key 62 .
+:hit a val:Cue ; val:part "impact" ; val:at "drop" ; val:beats 2 ; val:velocity 120 .
+:early a val:Cue ; val:part "riser" ; val:before "intro" .
+)", cued, message);
+        if (! cuesRead) std::fprintf(stderr, "  %s\n", message.c_str());
+        assert(cuesRead);
+        std::vector<ScoreNote> rises, hits;
+        std::string why;
+        assert(expandScorePart(cueSong, cued, "riser", rises, why));
+        assert(expandScorePart(cueSong, cued, "impact", hits, why));
+        // drop1 starts on bar 8 (beat 32) and drop2 on bar 18 (beat 72); nothing fits before the intro
+        assert(rises.size() == 2 && rises[0].beat == 24.0 && rises[0].beats == 8.0 && rises[1].beat == 64.0);
+        assert(rises[0].key == 62 && rises[0].velocity == 100);
+        assert(hits.size() == 2 && hits[0].beat == 32.0 && hits[1].beat == 72.0 && hits[1].beats == 2.0 && hits[0].velocity == 120);
+        const auto written = writeScoreMidi(cueSong, cued, root);
+        assert(written.ok && written.parts.size() == 2);
+
+        Score bad;
+        assert(! readCues(":score a val:Score ; val:hasCue :c .\n:c a val:Cue ; val:part \"riser\" ; val:at \"chorus\" .\n", bad, message));
+        assert(message.find("no section is one; the song has intro, build, drop") != std::string::npos);
+        assert(! readCues(":score a val:Score ; val:hasCue :c .\n:c a val:Cue ; val:part \"riser\" ; val:at \"drop\" ; val:before \"drop\" .\n", bad, message));
+        assert(message.find("needs one of val:before or val:at") != std::string::npos);
+        assert(! readCues(":score a val:Score ; val:hasCue :c .\n:c a val:Cue ; val:part \"nobody\" ; val:at \"drop\" .\n", bad, message));
+        assert(message.find("not a part of the song") != std::string::npos);
+    }
+
     directory.deleteRecursively();
     std::puts("ScoreWriteTest passed");
     return 0;

@@ -1797,7 +1797,7 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
 }
 
 OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vector<std::string>& only,
-                                         const std::string& wavDirectory, bool render) const
+                                         const std::string& wavDirectory, bool render, int takes) const
 {
     Song song;
     juce::File file;
@@ -1807,6 +1807,7 @@ OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vec
     TransmissionOptions options;
     options.only = only;
     options.render = render;
+    options.takes = takes;
     const auto result = renderPluginParts(song, file.getParentDirectory().getFullPathName().toStdString(),
                                           inSongDirectory(file, wavDirectory, "wavs").toStdString(), options);
     if (! result.ok)
@@ -1827,6 +1828,21 @@ OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vec
         {
             o->setProperty("wav", juce::String(p.wavPath));
             o->setProperty("peak", p.peak);
+        }
+        if (p.take > 0)
+        {
+            o->setProperty("take", p.take);
+            o->setProperty("setting", juce::String(p.setting));
+            const auto& m = p.measures;
+            o->setProperty("playedNotes", m.notes);
+            o->setProperty("notesPerBar", std::round(m.notesPerBar * 100.0) / 100.0);
+            if (m.notes > 0)
+            {
+                o->setProperty("lowest", m.lowest);
+                o->setProperty("highest", m.highest);
+                o->setProperty("meanVelocity", std::round(m.meanVelocity * 10.0) / 10.0);
+            }
+            o->setProperty("sharedOnsets", std::round(m.sharedOnsets * 1000.0) / 1000.0);
         }
         parts.add(juce::var(o));
     }

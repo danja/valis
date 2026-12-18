@@ -162,12 +162,17 @@ namespace score {
   inline const std::string Chord   = std::string(VAL) + "Chord";
   inline const std::string Feel    = std::string(VAL) + "Feel";
   inline const std::string Play    = std::string(VAL) + "Play";
+  inline const std::string Cue     = std::string(VAL) + "Cue";
 
   inline const std::string hasPattern    = std::string(VAL) + "hasPattern";
   inline const std::string hasLane       = std::string(VAL) + "hasLane";
   inline const std::string hasChord      = std::string(VAL) + "hasChord";
   inline const std::string hasFeel       = std::string(VAL) + "hasFeel";
   inline const std::string hasPlay       = std::string(VAL) + "hasPlay";
+  inline const std::string hasCue        = std::string(VAL) + "hasCue";
+  inline const std::string before        = std::string(VAL) + "before";
+  inline const std::string at            = std::string(VAL) + "at";
+  inline const std::string beats         = std::string(VAL) + "beats";
   inline const std::string seed          = std::string(VAL) + "seed";
   inline const std::string progression   = std::string(VAL) + "progression";
   inline const std::string barsPerChord  = std::string(VAL) + "barsPerChord";

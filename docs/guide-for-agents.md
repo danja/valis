@@ -84,7 +84,7 @@ asking the running program:
 | `render_song` | render the stems of a song file: each part is its circuit played by its MIDI file at the song's tempo, each return is its source stem through the return's circuit; writes `wavs/<stem>.wav`. Private copies of the circuits, so the live one is untouched |
 | `score_song` | play a song's score (patterns of steps, chords, a feel per part, a plan) into a MIDI file for each part it plays; the same score gives the same notes every time |
 | `check_stems` | compare a song's rendered stems with its MIDI files bar by bar: silence where there are notes, clipping, non-finite samples, an empty MIDI file; run it before `mix_song` |
-| `transmission_parts` | render the parts a Downspout plugin plays (`val:plugin`) to their stems with Transmission, an offline VST3 host; `mix_song` then levels them with the rest |
+| `transmission_parts` | render the parts a Downspout plugin plays (`val:plugin`) to their stems with Transmission, an offline VST3 host; `mix_song` then levels them with the rest. `takes` renders several versions of a part, each with another seed, and measures their notes, so one can be chosen without listening |
 | `reaper_project` | write a Reaper project from a song file: a track per rendered stem with the mix's volume and pan, and the song's tempo and meter; never replaces one that exists |
 | `mix_song` | mix a song's stems to `mixes/<title>-<version>.wav`: levelled, panned, optional per-section levels, fade, room, soft clip, and the song's loudness target. Never replaces an existing version |
 | `freesound_download` | fetch a sound by id into `audio/freesound/` as an Ogg preview with a `.json` naming author and licence; returns the path for a `val:Sampler` |
