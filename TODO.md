@@ -40,7 +40,7 @@
   listening tests are theirs). The project `all-fall-down-midi.rpp` has been opened and plays, with the instruments at ports 7677 to 7685.
   Looked at: the lead stem peaks at its -1 dBFS ceiling but only 3 samples in 10 million are above 0.85, so it is not leaning on the limiter.
   The bass sounds an octave under the note below MIDI 69 (measured 55 Hz for note 45, 110 Hz for 57, 440 Hz for 69): its strongest
-  partial is the added sine, and the score is written for that. Mix v6 is -10.6 LUFS: the voice is a `val:recorded` part in `song.ttl` (v6), but its WAV is rendered by hand in Reaper and its track is not written by `--midi`.
+  partial is the added sine, and the score is written for that. Mix v7 is -10.6 LUFS, with the voice a SAM plugin part rendered by Transmission (`valis-song transmission`).
 * **A speech track in a song** (found making All Fall Down, 2 November 2026). The voice is SAM (`~/github/downspout/plugins/sam`) into
   `circuits/nursery-voice-vocoder.ttl`, added to the Reaper project by hand and rendered to `wavs/voice.wav` by hand. Open:
   * The vocoder's carrier is a fixed A, E, A chord, so the voice does not follow the chord loop. Giving the carrier notes (a MIDI input
@@ -48,7 +48,7 @@
   * Done (17 December 2026): `valis-song reaper --midi` writes a `val:plugin "sam"` part's track itself, SAM set up from its
     `val:pluginSetting`/`val:pluginSettingFile` settings and the vocoder as its circuit after it. Names, ids, parameters and state keys
     come from downspout's generated `docs/catalog.json`. The state was loaded into the real SAM in Carla and read back; a project written
-    this way has not yet been opened in Reaper. `all-fall-down/song.ttl` still lists the voice as `val:recorded` and could move to it.
+    this way has not yet been opened in Reaper. Done (18 December 2026): `all-fall-down/song.ttl` has the voice as a SAM plugin part, rendered by `valis-song transmission`; mix v7 (-10.6 LUFS, as v6).
   * Done (17 December 2026): `valis-song transmission` (MCP `transmission_parts`) renders plugin parts with Transmission, the
     circuit after the plugin as the Valis VST3 loaded from its saved state. Tried on a two-bar song in the scratchpad: SAM speaking
     words from a file through `dub-delay.ttl`, and DrumKit playing a MIDI file (hits on every beat, silent after the 2 bars); the stems
