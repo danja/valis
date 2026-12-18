@@ -43,7 +43,8 @@ written to a new version each time and never replaces one.
    `fetch_sound`) or Valis's `freesound_search` and `freesound_download`; CC0 or CC BY only, unless the user says otherwise.
    Fetch into `artifacts/<track>/samples/`, keep the `.json` beside each file, put `sha256=` on the sampler zone, render
    from the track's folder, and credit every sound in the track's README. For a bred or played-sounding lead, a Genie part
-   (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`.
+   (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`;
+   breed its preset with Downspout's `genie_breed` (`starter`, then `breed --seed N --distance D`).
    Details: `docs/song-workflow.md`, step 4.
 8. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
    half level before writing the file, so the sum cannot clip.

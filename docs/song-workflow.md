@@ -145,8 +145,18 @@ panel. Its sound is a `.genie` preset, which a part loads into the plugin's `sou
     val:pluginSettingFile "sound=genie/lead.genie" ; val:pluginSetting "voices=1" .
 ```
 
-The smallest preset names only the model: `{"format":"downspout.genie","version":1,"base":{"model":"flute"}}`. A
-bred sound comes from the user's Save in the plugin. Keep presets in the track's `genie/` folder. `valis-song
+The smallest preset names only the model: `{"format":"downspout.genie","version":1,"base":{"model":"flute"}}`. To
+breed one without a host, use Downspout's `genie_breed` (built in Downspout's `build/plugins/genie/`):
+
+```sh
+genie_breed starter flute --out genie/                       # genie/flute.genie and a WAV of a short phrase
+genie_breed breed genie/flute.genie --out genie/ --seed 5 --distance 0.6
+```
+
+`breed` writes four variants, each a preset with a WAV of the same phrase, and prints how far each is from the parent,
+its brightness and noisiness, and what changed. Listen or measure (`valis-shot is genie/<variant>.wav "a breathy
+flute"`), keep one, and breed again from it with another seed. The same seed gives the same variants. A sound bred in
+the plugin's panel comes from the user's Save. Keep presets in the track's `genie/` folder. `valis-song
 transmission` renders the part (step 7). The envelope drives the network's loudness, so velocity changes the timbre
 as well as the level, and a held note needs a gate shorter than its slot, as for any mono part. Genie takes about a
 quarter of a core for eight voices.
