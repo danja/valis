@@ -50,6 +50,14 @@ struct SongStem
     double highpass = 0.0;      ///< Hz, 0 for none
 };
 
+/// A scale's canonical name (docs/songs.md: "major", "minor", "dorian", "pentMinor", ...) for that name or one of
+/// the spellings plugins show ("Nat Min", "Pent Minor", "minor pentatonic", "Phryg Dom"); empty if it is none.
+std::string canonicalScale(const std::string& name);
+
+/// Reads a key such as "D minor", "F# dorian" or "Bb harmonic minor": a note name, then a scale. False, with a
+/// message, if either part is not one.
+bool parseTonality(const std::string& text, int& tonic, std::string& scale, std::string& error);
+
 struct Song
 {
     std::string id, title;
@@ -63,6 +71,8 @@ struct Song
     double drive = 1.3;                 ///< gain into the final tanh soft clip
     double roomDecay = 0.4;             ///< time constant of the synthetic room, seconds
     double roomLowpass = 4500.0;        ///< Hz above which the room is rolled off
+    int tonic = -1;                     ///< the key's pitch class, 0 (C) to 11, from val:tonality; -1 with none
+    std::string scale;                  ///< the key's scale, as canonicalScale() names it; empty with no val:tonality
     std::vector<SongSection> sections;  ///< in order
     std::vector<SongStem> stems;        ///< parts first, then returns; each group in index order, then by name
 

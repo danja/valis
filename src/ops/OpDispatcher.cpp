@@ -1846,6 +1846,10 @@ OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vec
             o->setProperty("wav", juce::String(p.wavPath));
             o->setProperty("peak", p.peak);
         }
+        if (! p.key.empty())
+            o->setProperty("key", juce::String(p.key));
+        if (! p.keyMissing.empty())
+            o->setProperty("keyMissing", juce::String(p.keyMissing));
         if (p.take > 0)
         {
             o->setProperty("take", p.take);

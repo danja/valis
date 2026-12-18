@@ -97,6 +97,46 @@ bool parameterValue(const juce::var& p, const std::string& given, std::string& o
 
 } // namespace
 
+std::vector<PluginSetting> keySettings(const DownspoutFx& fx, int tonic, const std::string& scale, std::string& missing)
+{
+    std::vector<PluginSetting> out;
+    std::vector<std::string> unset;
+    const auto number = [](double v) { return std::to_string(static_cast<long>(std::lround(v))); };
+    if (fx.rootParameter.empty())
+        unset.push_back("it has no root parameter");
+    else if (fx.rootMaximum <= 11.0)
+        out.push_back({ fx.rootParameter, number(tonic), false });
+    else
+    {
+        // The note of that pitch class at or below the default, and the one above; the nearer, the lower on a tie.
+        const long def = std::lround(fx.rootDefault);
+        const long below = def - ((def % 12 - tonic + 12) % 12);
+        long root = (def - below <= below + 12 - def) ? below : below + 12;
+        if (root < fx.rootMinimum) root += 12;
+        if (root > fx.rootMaximum) root -= 12;
+        out.push_back({ fx.rootParameter, std::to_string(root), false });
+    }
+    if (fx.scaleParameter.empty())
+        unset.push_back("the catalog names none of its scales");
+    else
+    {
+        bool found = false;
+        for (const auto& [value, label] : fx.scaleValues)
+            if (canonicalScale(label) == scale)
+            {
+                out.push_back({ fx.scaleParameter, number(value), false });
+                found = true;
+                break;
+            }
+        if (! found)
+            unset.push_back("it has no " + scale + " scale");
+    }
+    missing.clear();
+    for (const auto& u : unset)
+        missing += (missing.empty() ? "" : "; ") + u;
+    return out;
+}
+
 std::string defaultDownspoutCatalog()
 {
     if (const char* env = std::getenv("DOWNSPOUT_CATALOG"); env != nullptr && *env != '\0')
@@ -217,12 +257,30 @@ DownspoutFx downspoutFx(const std::string& catalogPath, const std::string& id, c
         for (const auto& p : *list)
         {
             const auto symbol = p["symbol"].toString().toStdString();
-            if ((symbol == "seed" || symbol == "random_seed") && ! static_cast<bool>(p["output"]))
+            if (static_cast<bool>(p["output"]))
+                continue;
+            if (symbol == "seed" || symbol == "random_seed")
             {
                 fx.seedParameter = symbol;
                 fx.seedDefault = static_cast<double>(p["default"]);
                 fx.seedMaximum = static_cast<double>(p["maximum"]);
             }
+            // The first of these names is the root; a plugin with `root_note` and `key` (none yet) keeps root_note.
+            if ((symbol == "root_note" || symbol == "root" || symbol == "key") && static_cast<bool>(p["integer"])
+                && (fx.rootParameter.empty() || symbol == "root_note"))
+            {
+                fx.rootParameter = symbol;
+                fx.rootMinimum = static_cast<double>(p["minimum"]);
+                fx.rootMaximum = static_cast<double>(p["maximum"]);
+                fx.rootDefault = static_cast<double>(p["default"]);
+            }
+            if (symbol == "scale")
+                if (const auto* labels = p["values"].getArray(); labels != nullptr && ! labels->isEmpty())
+                {
+                    fx.scaleParameter = symbol;
+                    for (const auto& v : *labels)
+                        fx.scaleValues.emplace_back(static_cast<double>(v["value"]), v["label"].toString().toStdString());
+                }
         }
     if (const auto* roles = plugin["roles"].getArray())
         fx.generator = roles->contains("MidiGenerator") && ! roles->contains("Instrument") && static_cast<bool>(ports["midi_out"]);

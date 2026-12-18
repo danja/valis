@@ -55,6 +55,106 @@ struct Reader
 
 } // namespace
 
+namespace {
+
+// Spellings, with no spaces, punctuation or case and with '#' as "sharp", for each canonical scale name. The canonical
+// names and their order are Downspout's (docs/scales.md there).
+const std::vector<std::pair<std::string, std::vector<std::string>>>& scaleSpellings()
+{
+    static const std::vector<std::pair<std::string, std::vector<std::string>>> table = {
+        { "chromatic",           { "chromatic", "chrom" } },
+        { "major",               { "major", "ionian", "maj" } },
+        { "ionianSharp5",        { "ioniansharp5" } },
+        { "minor",               { "minor", "naturalminor", "natminor", "natmin", "aeolian", "min" } },
+        { "harmonicMinor",       { "harmonicminor", "harmminor", "harmmin" } },
+        { "melodicMinor",        { "melodicminor", "melminor", "melmin" } },
+        { "dorian",              { "dorian" } },
+        { "phrygian",            { "phrygian", "phryg" } },
+        { "lydian",              { "lydian" } },
+        { "mixolydian",          { "mixolydian", "mixolyd" } },
+        { "locrian",             { "locrian" } },
+        { "phrygianDominant",    { "phrygiandominant", "phrygdom" } },
+        { "neapolitanMajor",     { "neapolitanmajor", "neomajor", "neomaj" } },
+        { "neapolitanMinor",     { "neapolitanminor", "neominor", "neomin" } },
+        { "pentMajor",           { "pentmajor", "pentmaj", "pentatonicmajor", "majorpentatonic" } },
+        { "pentMinor",           { "pentminor", "pentmin", "pentatonicminor", "minorpentatonic" } },
+        { "pentatonic",          { "pentatonic" } },
+        { "blues",               { "blues" } },
+        { "wholeTone",           { "wholetone", "whole" } },
+        { "altered",             { "altered" } },
+        { "halfWholeDiminished", { "halfwholediminished", "halfwholedim", "hwdim" } },
+        { "wholeHalfDiminished", { "wholehalfdiminished", "wholehalfdim", "whdim" } },
+        { "bebopDominant",       { "bebopdominant", "bebopdom" } },
+        { "bebopMajor",          { "bebopmajor", "bebopmaj" } },
+        { "bebopMinor",          { "bebopminor", "bebopmin" } },
+        { "hirajoshi",           { "hirajoshi" } },
+        { "insen",               { "insen" } },
+        { "iwato",               { "iwato" } },
+        { "minyo",               { "minyo" } },
+        { "triadMajor",          { "triadmajor", "majortriad" } },
+        { "triadMinor",          { "triadminor", "minortriad" } },
+        { "fifths",              { "fifths" } },
+        { "romanian",            { "romanian" } },
+    };
+    return table;
+}
+
+std::string squeeze(const std::string& name)
+{
+    std::string out;
+    for (const char c : name)
+        if (c == '#')
+            out += "sharp";
+        else if (std::isalnum(static_cast<unsigned char>(c)))
+            out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+} // namespace
+
+std::string canonicalScale(const std::string& name)
+{
+    const auto wanted = squeeze(name);
+    for (const auto& [canonical, spellings] : scaleSpellings())
+        if (squeeze(canonical) == wanted || std::find(spellings.begin(), spellings.end(), wanted) != spellings.end())
+            return canonical;
+    return {};
+}
+
+bool parseTonality(const std::string& text, int& tonic, std::string& scale, std::string& error)
+{
+    std::size_t at = text.find_first_not_of(' ');
+    static const int letters[] = { 9, 11, 0, 2, 4, 5, 7 };     // A to G
+    if (at == std::string::npos || std::toupper(static_cast<unsigned char>(text[at])) < 'A'
+        || std::toupper(static_cast<unsigned char>(text[at])) > 'G')
+    {
+        error = "val:tonality \"" + text + "\" must start with a note name, as in \"D minor\" or \"F# dorian\"";
+        return false;
+    }
+    int pc = letters[std::toupper(static_cast<unsigned char>(text[at])) - 'A'];
+    ++at;
+    if (at < text.size() && text[at] == '#') { pc += 1; ++at; }
+    else if (at < text.size() && text[at] == 'b') { pc += 11; ++at; }
+    if (at < text.size() && text[at] != ' ')
+    {
+        error = "val:tonality \"" + text + "\" needs a space between the note and the scale";
+        return false;
+    }
+    const auto rest = text.substr(at);
+    scale = canonicalScale(rest);
+    if (scale.empty())
+    {
+        std::string known;
+        for (const auto& [canonical, spellings] : scaleSpellings())
+            known += (known.empty() ? "" : ", ") + canonical;
+        error = "val:tonality \"" + text + "\": \"" + rest.substr(rest.find_first_not_of(' ') == std::string::npos ? 0 : rest.find_first_not_of(' '))
+              + "\" is not a scale; the scales are " + known;
+        return false;
+    }
+    tonic = pc % 12;
+    return true;
+}
+
 int Song::totalBars() const
 {
     int total = 0;
@@ -170,6 +270,12 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
         song.roomLowpass = *lowpass;
         if (*lowpass < 200.0 || *lowpass > 20000.0)
             r.fail("val:roomLowpass must be between 200 and 20000 Hz", song.id);
+    }
+    if (const auto tonality = r.text(node, vocab::song::tonality); ! tonality.empty())
+    {
+        std::string error;
+        if (! parseTonality(tonality, song.tonic, song.scale, error))
+            r.fail(error, song.id);
     }
     if (const auto drive = r.number(node, vocab::song::drive, "val:drive"))
     {

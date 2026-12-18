@@ -74,3 +74,6 @@ Testing/
 .claude/settings.local.json
 /deps/
 __pycache__/
+
+# Renders for listening (not committed)
+/listen/

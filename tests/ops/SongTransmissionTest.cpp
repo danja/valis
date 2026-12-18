@@ -4,6 +4,7 @@
 // the part's notes in beats, the part's circuit after it as the Valis plugin with the circuit in its saved state, and
 // the refusals. Rendering needs Transmission and the plugins, so it is not run here: these tests write projects only.
 
+#include "valis/DownspoutPlugin.h"
 #include "valis/PluginState.h"
 #include "valis/Song.h"
 #include "valis/SongTransmission.h"
@@ -36,7 +37,12 @@ const char* kCatalog = R"json({"plugins": [{
   "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 2, "midi_in": false, "midi_out": true},
   "parameters": [
     {"index": 0, "symbol": "seed", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0,
-     "maximum": 65535, "default": 7}]
+     "maximum": 65535, "default": 7},
+    {"index": 1, "symbol": "root_note", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0,
+     "maximum": 127, "default": 36},
+    {"index": 2, "symbol": "scale", "output": false, "trigger": false, "integer": true, "toggle": false, "minimum": 0,
+     "maximum": 3, "default": 0, "values": [{"value": 0, "label": "Major"}, {"value": 1, "label": "Ionian #5"},
+     {"value": 2, "label": "Minor"}, {"value": 3, "label": "Dorian"}]}]
 }]})json";
 
 std::string decode(const juce::var& text)
@@ -255,6 +261,67 @@ int main()
     samTakes.only = { "voice" };
     samTakes.takes = 2;
     assert(fails(samTakes, song, "has no seed parameter"));
+
+    // The song's key. Scale names as plugins spell them come to one canonical name each.
+    assert(canonicalScale("Nat Min") == "minor" && canonicalScale("Minor") == "minor" && canonicalScale("aeolian") == "minor");
+    assert(canonicalScale("Pent Minor") == "pentMinor" && canonicalScale("minor pentatonic") == "pentMinor");
+    assert(canonicalScale("Ionian #5") == "ionianSharp5" && canonicalScale("Ionian") == "major");
+    assert(canonicalScale("Half-Whole Dim") == "halfWholeDiminished" && canonicalScale("W-H Dim") == "wholeHalfDiminished");
+    assert(canonicalScale("Phryg Dom") == "phrygianDominant" && canonicalScale("Pentatonic") == "pentatonic");
+    assert(canonicalScale("Lydian Augmented").empty());
+    int tonic = -1;
+    std::string scale, why;
+    assert(parseTonality("D minor", tonic, scale, why) && tonic == 2 && scale == "minor");
+    assert(parseTonality("F# dorian", tonic, scale, why) && tonic == 6 && scale == "dorian");
+    assert(parseTonality("Bb harmonic minor", tonic, scale, why) && tonic == 10 && scale == "harmonicMinor");
+    assert(parseTonality("Cb major", tonic, scale, why) && tonic == 11);
+    assert(! parseTonality("H minor", tonic, scale, why) && why.find("note name") != std::string::npos);
+    assert(! parseTonality("D weird", tonic, scale, why) && why.find("\"weird\" is not a scale") != std::string::npos);
+
+    // A MIDI-note root moves to the nearest note of the tonic (the lower on a tie), a pitch-class root takes it, and the
+    // scale is the value whose label names it.
+    DownspoutFx bass;
+    bass.rootParameter = "root_note"; bass.rootMinimum = 0; bass.rootMaximum = 127; bass.rootDefault = 36;
+    bass.scaleParameter = "scale";
+    bass.scaleValues = { { 0, "Chrom" }, { 1, "Major" }, { 2, "Nat Min" }, { 3, "Dorian" } };
+    std::string missing;
+    auto set = keySettings(bass, 2, "minor", missing);
+    assert(missing.empty() && set.size() == 2 && set[0].value == "38" && set[1].name == "scale" && set[1].value == "2");
+    assert(keySettings(bass, 10, "major", missing)[0].value == "34");    // B flat: 34 is 2 below 36, 46 is 10 above
+    assert(keySettings(bass, 6, "major", missing)[0].value == "30");     // F#: 30 and 42 are both 6 away
+    bass.rootDefault = 126;
+    assert(keySettings(bass, 11, "major", missing)[0].value == "119");   // 131 is out of range
+    set = keySettings(bass, 2, "blues", missing);
+    assert(set.size() == 1 && missing == "it has no blues scale");
+    DownspoutFx atlas;
+    atlas.rootParameter = "root"; atlas.rootMaximum = 11;
+    set = keySettings(atlas, 9, "minor", missing);
+    assert(set.size() == 1 && set[0].value == "9" && missing == "the catalog names none of its scales");
+
+    // In a song: each plugin part is set to the key, except what the part sets itself.
+    const auto keyed = readSong(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:transmission#> .
+:s a val:Song ; val:title "Gen" ; val:tempo 120 ; val:tonality "D minor" ; val:hasSection :a ; val:hasPart :h , :k .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:h a val:Part ; val:index 1 ; val:plugin "spray" ; val:circuit "x.ttl" .
+:k a val:Part ; val:index 2 ; val:plugin "spray" ; val:circuit "x.ttl" ; val:pluginSetting "scale=Dorian" .
+)");
+    auto both = options;
+    both.only = {};
+    const auto inKey = renderPluginParts(keyed, root, root + "/wavs", both);
+    if (! inKey.ok) std::printf("  %s\n", inKey.error.c_str());
+    assert(inKey.ok && inKey.parts.size() == 2);
+    assert(inKey.parts[0].key == "root_note=38 scale=2" && inKey.parts[0].keyMissing.empty());
+    assert(inKey.parts[1].key == "root_note=38");
+    const auto keyState = [&](std::size_t i) {
+        return decode(node(juce::JSON::parse(juce::File(juce::String(inKey.parts[i].projectPath))), "plugin")["state"]["component"]);
+    };
+    assert(keyState(0).find(std::string("root_note") + '\0' + "38" + '\0' + "scale" + '\0' + "2" + '\0') != std::string::npos);
+    assert(keyState(1).find(std::string("scale") + '\0' + "3" + '\0') != std::string::npos);
+    // With no val:tonality nothing is added.
+    const auto unkeyed = renderPluginParts(seeded, root, root + "/wavs", options);
+    assert(unkeyed.ok && unkeyed.parts.size() == 1 && unkeyed.parts[0].key.empty());
 
     directory.deleteRecursively();
     std::puts("SongTransmissionTest passed");

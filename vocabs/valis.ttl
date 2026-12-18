@@ -380,6 +380,8 @@ val:drive       a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:roomDecay   a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:roomLowpass a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:follows     a rdf:Property ; rdfs:domain val:Part ; rdfs:range val:Part .
+val:tonality    a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:string ;
+    rdfs:comment "The song's key, a note name then a scale (\"D minor\"); plugin parts are set to it." .
 val:silent      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:recorded    a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:plugin      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;

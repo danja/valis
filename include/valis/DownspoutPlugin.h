@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace valis {
@@ -35,7 +36,16 @@ struct DownspoutFx
     bool generator = false;     ///< plays MIDI, not sound: its roles include MidiGenerator and not Instrument
     std::string seedParameter;  ///< its random seed's symbol (`seed`, `random_seed`), empty when it has none
     double seedDefault = 0.0, seedMaximum = 0.0;
+    std::string rootParameter;  ///< its key's root (`root_note`, `root`, `key`), empty when it has none
+    double rootMinimum = 0.0, rootMaximum = 0.0, rootDefault = 0.0;
+    std::string scaleParameter; ///< its `scale`, when the catalog names each value
+    std::vector<std::pair<double, std::string>> scaleValues;   ///< each value of it and its label
 };
+
+/// The settings that put `fx` in a key (Song::tonic and Song::scale): its root, a pitch class when its range is 0 to
+/// 11, else the MIDI note of that pitch class nearest its default (the lower when two are as near), and its scale,
+/// the value whose label canonicalScale() reads as `scale`. What cannot be set is said in `missing`, empty if all was.
+std::vector<PluginSetting> keySettings(const DownspoutFx& fx, int tonic, const std::string& scale, std::string& missing);
 
 /// Builds plugin `id` from the catalog at `catalogPath` with `settings`, each a state key or a parameter symbol of
 /// the plugin. A parameter's value is a number in its range, one of its value labels, or true/false; it is written

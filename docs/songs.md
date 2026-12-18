@@ -40,6 +40,7 @@ the command line tool `valis-song` all use. A score script reads it from Python 
 | `val:fadeSeconds` | Song | Length of the fade at the end of the mix | 4 |
 | `val:roomAmount` | Song | A synthetic room added to the mix, as a fraction of it, 0 to 1 | 0.10 |
 | `val:roomDecay` | Song | Seconds the room takes to fall by 60 dB, 0.02 to 5 | 0.4 |
+| `val:tonality` | Song | The key, such as `"D minor"`, `"F# dorian"` or `"Bb harmonic minor"`: a note name, then a scale. Plugin parts are set to it (see Transmission below) | none |
 | `val:roomLowpass` | Song | Corner in Hz of the low-pass that darkens the room's tail, 200 to 20000 | 4500 |
 | `val:drive` | Song | Gain into the final soft clip (a hyperbolic tangent): 1 is nearly clean, higher is harder | 1.3 |
 | `val:index` | Section, Part, Return | Position in order. Sections must be numbered 1, 2, 3 and so on | order of the name |
@@ -211,6 +212,19 @@ alone. The reply measures each take's notes: `notesPerBar`, `lowest` and `highes
 the fraction of its onsets (to the nearest 16th) that another part's MIDI file also plays, which is high when a bass
 doubles the kick. To keep a take, add its `setting` (such as `seed=3`) as a `val:pluginSetting` of the part and run
 `transmission` again. A plugin with no seed parameter is refused, since every take would be the same.
+
+A song with a `val:tonality` puts every plugin part in that key, so the generators agree. A plugin's root parameter
+(`root_note`, `root` or `key`) is set to the tonic: as a pitch class when its range is 0 to 11, else as the note of that
+pitch class nearest its default, so a bass generator stays low and a melody generator stays in the middle. Its `scale`
+is set to the value whose label in the Downspout catalog names the scale; plugins spell scales differently ("Nat Min",
+"Minor", "Natural Minor"), and each spelling is matched to one name: chromatic, major, ionianSharp5, minor,
+harmonicMinor, melodicMinor, dorian, phrygian, lydian, mixolydian, locrian, phrygianDominant, neapolitanMajor,
+neapolitanMinor, pentMajor, pentMinor, pentatonic, blues, wholeTone, altered, halfWholeDiminished, wholeHalfDiminished,
+bebopDominant, bebopMajor, bebopMinor, hirajoshi, insen, iwato, minyo, triadMajor, triadMinor, fifths, romanian
+(Downspout's `docs/scales.md`). A root or scale the part sets in `val:pluginSetting` is kept. The reply gives each
+part's `key` (the settings made, such as `root_note=38 scale=2`) and `keyMissing` (what could not be set: a plugin
+whose catalog entry does not name its scales, or that has no such scale). Some generators play a few notes outside
+the scale on purpose: Melgen's Color makes chromatic approach notes, so set `color=0` to keep it strictly in key.
 
 ```turtle
 :voice a val:Part ; val:plugin "sam" ; val:circuit "circuits/voice-vocoder.ttl" ; val:level -22 ;

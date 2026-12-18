@@ -323,7 +323,11 @@ In the order to do them:
   of a fixed Wind time, echo throws at the end of a phrase (a send, not a note), and trying cues in a finished song.
 * **MIDI for every part: already so,** except recorded parts. A circuit part plays its `val:midi` file, a generator part writes
   the notes it played, and another plugin part plays its file. A recorded part (a voice) has no notes to write.
-* **One key and chord progression per song,** which every pitched part follows (drums need only tempo and metre).
+* **One key per song: done** (`val:tonality`, `docs/songs.md`): plugin parts get the song's root and scale. Checked with
+  Bassgen and Melgen rendered in D minor and E dorian: Bassgen plays only notes of the key, Melgen adds its chromatic
+  approach notes (Color). Not yet: a key change by section; the chord progression for generators (the score's
+  `val:progression` as MIDI into a generator that follows input, such as Bassgen's Key Follow or Melgen's Follow);
+  plugins whose catalog entry does not name their scales (Downspout TODO).
 * **Clashes between parts: done** (`stems` lists them, `docs/songs.md`). On All Fall Down it finds the pad with most of its
   energy at 70-160 Hz for 44 bars beside the kick and bass. Not yet: a suggestion with each (a high-pass, a level), and
   masking measured with a finer filter bank than four bands.

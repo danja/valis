@@ -50,6 +50,8 @@ struct TransmissionPart
     int take = 0;                   ///< 1 to TransmissionOptions::takes when taking several, else 0
     std::string setting;            ///< a take's seed, as `symbol=value`: add it as the part's val:pluginSetting to keep it
     TakeMeasures measures;          ///< a take's, from its notes
+    std::string key;                ///< the settings that put it in the song's key (val:tonality), as `symbol=value ...`
+    std::string keyMissing;         ///< what of the key could not be set, and why; empty if all was or the song has none
 };
 
 struct TransmissionResult

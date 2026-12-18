@@ -160,6 +160,29 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
         auto fx = downspoutFx(catalog, part.plugin, settings);
         if (! fx.ok)
             return fail(fx.error);
+        // The song's key, where the part does not set its own root or scale.
+        std::string key, keyMissing;
+        if (song.tonic >= 0)
+        {
+            bool added = false;
+            for (const auto& k : keySettings(fx, song.tonic, song.scale, keyMissing))
+            {
+                if (std::any_of(settings.begin(), settings.end(), [&](const PluginSetting& s) { return s.name == k.name; }))
+                    continue;
+                settings.push_back(k);
+                key += (key.empty() ? "" : " ") + k.name + "=" + k.value;
+                added = true;
+            }
+            // A plugin with neither (a drum generator, an effect) has no key to follow: nothing to say.
+            if (fx.rootParameter.empty() && fx.scaleParameter.empty())
+                keyMissing.clear();
+            if (added)
+            {
+                fx = downspoutFx(catalog, part.plugin, settings);
+                if (! fx.ok)
+                    return fail(fx.error);
+            }
+        }
         // A generator plays MIDI, not sound: the part's circuit is then the instrument it plays.
         if (fx.generator && part.circuit.empty())
             return fail(part.plugin + " plays MIDI, not sound: give the part a val:circuit for it to play");
@@ -206,6 +229,8 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
         {
             TransmissionPart done;
             done.name = part.name;
+            done.key = key;
+            done.keyMissing = keyMissing;
             const auto stem = takes > 1 ? songDirectory + "/takes/" + part.name + "-" + std::to_string(take) : std::string();
             if (takes > 1)
             {
