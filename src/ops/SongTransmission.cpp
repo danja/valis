@@ -124,8 +124,11 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
         const auto fx = downspoutFx(catalog, part.plugin, settings);
         if (! fx.ok)
             return fail(fx.error);
-        if (fx.audioOutputs == 0)
-            return fail(part.plugin + " plays no audio (a generator's MIDI is captured, not rendered)");
+        // A generator plays MIDI, not sound: the part's circuit is then the instrument it plays.
+        if (fx.generator && part.circuit.empty())
+            return fail(part.plugin + " plays MIDI, not sound: give the part a val:circuit for it to play");
+        if (! fx.generator && fx.audioOutputs == 0)
+            return fail(part.plugin + " plays no audio");
 
         TransmissionPart done;
         done.name = part.name;
@@ -135,7 +138,8 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
             return fail(fx.bundle + " is not installed in " + vst3);
         nodes.add(object({ { "id", "plugin" }, { "type", "VST3Plugin" },
                            { "ports", object({ { "audioInputs", fx.audioInputs }, { "audioOutputs", fx.audioOutputs },
-                                               { "midiInputs", fx.midiInput ? 1 : 0 } }) },
+                                               { "midiInputs", fx.midiInput ? 1 : 0 },
+                                               { "midiOutputs", fx.generator ? 1 : 0 } }) },
                            { "settings", object({ { "pluginPath", bundle } }) },
                            { "state", object({ { "component", juce::String(base64(fx.state)) } }) } }));
         nodes.add(object({ { "id", "output" }, { "type", "AudioOutput" }, { "ports", object({ { "audioInputs", 2 } }) } }));
@@ -154,8 +158,12 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
                                { "ports", object({ { "audioInputs", 2 }, { "audioOutputs", 2 }, { "midiInputs", 1 } }) },
                                { "settings", object({ { "pluginPath", valis } }) },
                                { "state", object({ { "component", juce::String(base64(valisComponentState(turtle, 0))) } }) } }));
-            for (int side = 0; side < 2; ++side)
-                connections.add(audioLink("plugin", "circuit", std::min(side, fx.audioOutputs - 1), side));
+            if (fx.generator)
+                connections.add(object({ { "from", "plugin" }, { "to", "circuit" }, { "kind", "midi" },
+                                         { "fromPort", 0 }, { "toPort", 0 } }));
+            else
+                for (int side = 0; side < 2; ++side)
+                    connections.add(audioLink("plugin", "circuit", std::min(side, fx.audioOutputs - 1), side));
             last = "circuit";
         }
         for (int side = 0; side < 2; ++side)

@@ -173,8 +173,9 @@ as a Valis effect after it. `valis-song transmission` renders it without Reaper:
 plugin after it, and has Transmission render that to `wavs/<part>.wav`, the length of the song with its tail. `mix` then levels it
 with the rest. It needs Transmission's checkout (`$TRANSMISSION_DIR`, else `~/github/transmission`) with its native addon built
 (`$TRANSMISSION_NATIVE_ADDON` names one built elsewhere), and the plugins installed in `~/.vst3`. The project stays in
-`transmission/<part>.json`, so the part can be opened in Transmission to listen to or change. A generator plugin, which plays
-MIDI and no audio, is refused. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
+`transmission/<part>.json`, so the part can be opened in Transmission to listen to or change. A generator plugin (its catalog
+roles include `MidiGenerator`, such as `drumgen`) plays MIDI and no sound, so its part's `val:circuit` is the instrument
+it plays, fed from the generator's MIDI output; a generator part with no circuit is refused. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
 keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
 
 ```turtle

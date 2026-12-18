@@ -32,7 +32,8 @@ const char* kCatalog = R"json({"plugins": [{
 }, {
   "id": "spray", "bundle": "spray.vst3",
   "reaper": {"fx_name": "VST3i: Spray (danja)", "vst3_class_id": "2046504473616C63766D615370536E45", "reaper_plugin_id": "1013446259"},
-  "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 0, "midi_in": false, "midi_out": true},
+  "roles": ["MidiGenerator"],
+  "ports": {"audio_in": 0, "sidechain_in": 0, "audio_out": 2, "midi_in": false, "midi_out": true},
   "parameters": []
 }]})json";
 
@@ -191,11 +192,26 @@ int main()
     const auto generator = readSong(R"(
 @prefix val: <http://purl.org/stuff/valis/> .
 @prefix : <urn:test:transmission#> .
-:s a val:Song ; val:title "Gen" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :g .
+:s a val:Song ; val:title "Gen" ; val:tempo 120 ; val:hasSection :a ; val:hasPart :g , :h .
 :a a val:Section ; val:index 1 ; val:bars 2 .
 :g a val:Part ; val:index 1 ; val:plugin "spray" .
+:h a val:Part ; val:index 2 ; val:plugin "spray" ; val:circuit "x.ttl" .
 )");
-    assert(fails(options, generator, "plays no audio"));
+    // A generator plays MIDI, not sound: alone it is refused, and with a circuit the circuit plays its MIDI.
+    auto onlyG = options;
+    onlyG.only = { "g" };
+    assert(fails(onlyG, generator, "give the part a val:circuit"));
+    auto onlyH = options;
+    onlyH.only = { "h" };
+    const auto played = renderPluginParts(generator, root, root + "/wavs", onlyH);
+    if (! played.ok) std::printf("  %s\n", played.error.c_str());
+    assert(played.ok && played.parts.size() == 1);
+    const auto gen = juce::JSON::parse(juce::File(juce::String(played.parts[0].projectPath)));
+    assert(static_cast<int>(node(gen, "plugin")["ports"]["midiOutputs"]) == 1);
+    juce::StringArray genLinks;
+    for (const auto& c : *gen["connections"].getArray())
+        genLinks.add(c["from"].toString() + ">" + c["to"].toString() + ":" + c["kind"].toString());
+    assert(genLinks.joinIntoString(" ") == "plugin>circuit:midi circuit>output:audio circuit>output:audio");
 
     directory.deleteRecursively();
     std::puts("SongTransmissionTest passed");

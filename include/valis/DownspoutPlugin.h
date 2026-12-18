@@ -32,6 +32,7 @@ struct DownspoutFx
     std::string state;          ///< the plugin's own state, as a host hands it to the plugin (DPF's text)
     int audioInputs = 0, audioOutputs = 0;  ///< main and sidechain inputs together
     bool midiInput = false;
+    bool generator = false;     ///< plays MIDI, not sound: its roles include MidiGenerator and not Instrument
 };
 
 /// Builds plugin `id` from the catalog at `catalogPath` with `settings`, each a state key or a parameter symbol of
