@@ -318,13 +318,15 @@ In the order to do them:
   parameters the Downspout catalog marks with a musical aspect (`raises`, `lowers`) instead of the seed; a way to keep a
   take that writes the `val:pluginSetting` itself; and a measure of the audio (brightness, loudness), not only the notes.
 * **FX placed by section: done as score cues** (`val:Cue`, `docs/songs.md`): one note on a part before or at every section of
-  a kind (drop1 and drop2 are both drop). Still to do: circuits made for the job (a riser that sweeps over the note's length,
-  an impact, a sub drop) in `circuits/`, echo throws at the end of a phrase (a send, not a note), and trying it in a song.
-* **MIDI for every part.** Every rendered part writes `midi/<part>.mid` beside its WAV, so any part can be played by
-  another instrument or checked against its notes with `stems`.
+  a kind (drop1 and drop2 are both drop). `circuits/impact.ttl` and `circuits/sub-drop.ttl` added (measured with
+  `valis-render`, not heard), beside the wind-up riser. Still to do: a riser whose climb follows the note's length instead
+  of a fixed Wind time, echo throws at the end of a phrase (a send, not a note), and trying cues in a finished song.
+* **MIDI for every part: already so,** except recorded parts. A circuit part plays its `val:midi` file, a generator part writes
+  the notes it played, and another plugin part plays its file. A recorded part (a voice) has no notes to write.
 * **One key and chord progression per song,** which every pitched part follows (drums need only tempo and metre).
-* **Clashes between parts.** `stems` checks one part at a time; a second pass could flag two parts that fill the same
-  band at once (bass and kick, pad and voice) or hit the same beats.
+* **Clashes between parts: done** (`stems` lists them, `docs/songs.md`). On All Fall Down it finds the pad with most of its
+  energy at 70-160 Hz for 44 bars beside the kick and bass. Not yet: a suggestion with each (a high-pass, a level), and
+  masking measured with a finer filter bank than four bands.
 * **Timed lyrics.** Write a voice part's words as SMF lyric events on its notes, for SAM to speak a syllable per note.
 
 ## From the Cathode review

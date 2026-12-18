@@ -1,0 +1,160 @@
+# circuits/impact.ttl
+#
+# An impact for the first beat of a drop or a new section: a burst of noise through a ladder filter whose cutoff
+# falls from 8 kHz to 300 Hz, over a low boom (a sine falling from 90 Hz to 45 Hz), both into a large room that rings
+# on after them. Any note plays it; the hit lasts about a second and the room about three. Play it from a val:Cue
+# with val:at "drop".
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:impact#> .
+
+:impact a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "FX", "Impact", "Dance", "Cinematic" ;
+    rdfs:label "Impact" ;
+    val:element :hit , :body , :noise , :sweep , :crack , :crackVca , :crackLvl , :drop , :boom , :boomVca , :mix , :grit , :room , :dc , :limit , :out ;
+    val:arc :a_hit_out__sweep_in ,
+        :a_sweep_out__crack_cutoff ,
+        :a_noise_out__crack_in ,
+        :a_crack_out__crackVca_in ,
+        :a_hit_out__crackVca_cv ,
+        :a_crackVca_out__crackLvl_in ,
+        :a_crackLvl_out__mix_in ,
+        :a_body_out__drop_in ,
+        :a_drop_out__boom_frequency ,
+        :a_boom_out__boomVca_in ,
+        :a_body_out__boomVca_cv ,
+        :a_boomVca_out__mix_in ,
+        :a_mix_out__grit_in ,
+        :a_grit_out__room_in ,
+        :a_room_out__dc_in ,
+        :a_dc_out__limit_in ,
+        :a_limit_out__out_in .
+
+:hit a val:Envelope ;
+    val:attack 1.0 ;
+    val:decay 450.0 ;
+    val:sustain 0.0 ;
+    val:release 200.0 .
+
+:body a val:Envelope ;
+    val:attack 1.0 ;
+    val:decay 1100.0 ;
+    val:sustain 0.0 ;
+    val:release 300.0 .
+
+:noise a val:Noise ;
+    val:colour 0.3 .
+
+:sweep a val:Scale ;
+    val:min 300.0 ;
+    val:max 8000.0 .
+
+:crack a val:Ladder ;
+    val:resonance 0.3 ;
+    val:drive 1.5 .
+
+:crackVca a val:VCA .
+
+:crackLvl a val:Gain ;
+    val:gain 9.0 .
+
+:drop a val:Scale ;
+    val:min 45.0 ;
+    val:max 90.0 .
+
+:boom a val:Oscillator ;
+    val:shape 0 .
+
+:boomVca a val:VCA .
+
+:mix a val:Mixer .
+
+:grit a val:Tanh ;
+    val:gain 1.4 .
+
+:room a val:Reverb ;
+    val:size 1.6 ;
+    val:decay 3.0 ;
+    val:damping 0.45 ;
+    val:mix 0.35 .
+
+:dc a val:OnePole ;
+    val:mode 1 ;
+    val:cutoff 25.0 .
+
+:limit a val:Limiter ;
+    val:ceiling -1.0 .
+
+:out a val:Output .
+
+:a_hit_out__sweep_in a val:Arc ;
+    val:from [ val:node :hit ; val:port "out" ] ;
+    val:to   [ val:node :sweep ; val:port "in" ] .
+
+:a_sweep_out__crack_cutoff a val:Arc ;
+    val:from [ val:node :sweep ; val:port "out" ] ;
+    val:to   [ val:node :crack ; val:port "cutoff" ] .
+
+:a_noise_out__crack_in a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :crack ; val:port "in" ] .
+
+:a_crack_out__crackVca_in a val:Arc ;
+    val:from [ val:node :crack ; val:port "out" ] ;
+    val:to   [ val:node :crackVca ; val:port "in" ] .
+
+:a_hit_out__crackVca_cv a val:Arc ;
+    val:from [ val:node :hit ; val:port "out" ] ;
+    val:to   [ val:node :crackVca ; val:port "cv" ] .
+
+:a_crackVca_out__crackLvl_in a val:Arc ;
+    val:from [ val:node :crackVca ; val:port "out" ] ;
+    val:to   [ val:node :crackLvl ; val:port "in" ] .
+
+:a_crackLvl_out__mix_in a val:Arc ;
+    val:from [ val:node :crackLvl ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+
+:a_body_out__drop_in a val:Arc ;
+    val:from [ val:node :body ; val:port "out" ] ;
+    val:to   [ val:node :drop ; val:port "in" ] .
+
+:a_drop_out__boom_frequency a val:Arc ;
+    val:from [ val:node :drop ; val:port "out" ] ;
+    val:to   [ val:node :boom ; val:port "frequency" ] .
+
+:a_boom_out__boomVca_in a val:Arc ;
+    val:from [ val:node :boom ; val:port "out" ] ;
+    val:to   [ val:node :boomVca ; val:port "in" ] .
+
+:a_body_out__boomVca_cv a val:Arc ;
+    val:from [ val:node :body ; val:port "out" ] ;
+    val:to   [ val:node :boomVca ; val:port "cv" ] .
+
+:a_boomVca_out__mix_in a val:Arc ;
+    val:from [ val:node :boomVca ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+
+:a_mix_out__grit_in a val:Arc ;
+    val:from [ val:node :mix ; val:port "out" ] ;
+    val:to   [ val:node :grit ; val:port "in" ] .
+
+:a_grit_out__room_in a val:Arc ;
+    val:from [ val:node :grit ; val:port "out" ] ;
+    val:to   [ val:node :room ; val:port "in" ] .
+
+:a_room_out__dc_in a val:Arc ;
+    val:from [ val:node :room ; val:port "out" ] ;
+    val:to   [ val:node :dc ; val:port "in" ] .
+
+:a_dc_out__limit_in a val:Arc ;
+    val:from [ val:node :dc ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+
+:a_limit_out__out_in a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .

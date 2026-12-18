@@ -1759,9 +1759,26 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
         stems.add(juce::var(o));
     }
 
+    juce::Array<juce::var> clashes;
+    for (const auto& c : result.clashes)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty("parts", juce::Array<juce::var>{ juce::String(c.first), juce::String(c.second) });
+        o->setProperty("band", juce::String(c.band));
+        o->setProperty("bars", c.bars);
+        juce::Array<juce::var> sections;
+        for (const auto& name : c.sections)
+            sections.add(juce::String(name));
+        o->setProperty("sections", sections);
+        if (c.sharedOnsets >= 0.0)
+            o->setProperty("sharedOnsets", std::round(c.sharedOnsets * 1000.0) / 1000.0);
+        clashes.add(juce::var(o));
+    }
+
     auto* root = new juce::DynamicObject();
     root->setProperty("ok", result.ok);
     root->setProperty("stems", stems);
+    root->setProperty("clashes", clashes);
     const auto json = juce::JSON::toString(juce::var(root)).toStdString();
     if (! result.ok)
         return OpResult::failure("the stems have problems:" + failures + "\n" + json);

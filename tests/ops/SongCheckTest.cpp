@@ -54,6 +54,22 @@ StereoAudio tone(double seconds, double soundUntil)
     return audio;
 }
 
+StereoAudio sine(double seconds, double hz, double from, double until)
+{
+    StereoAudio audio;
+    audio.sampleRate = kRate;
+    const auto n = static_cast<std::size_t>(seconds * kRate);
+    audio.left.assign(n, 0.0f);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const double t = static_cast<double>(i) / kRate;
+        if (t >= from && t < until)
+            audio.left[i] = 0.3f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * hz * t));
+    }
+    audio.right = audio.left;
+    return audio;
+}
+
 const StemReport* find(const SongCheckResult& r, const std::string& name)
 {
     for (const auto& s : r.stems)
@@ -165,6 +181,46 @@ int main()
         for (const auto& bar : p->bars)
             assert(bar.notes == 1);
         assert(p->problems.empty());
+    }
+
+    // Clashes: two parts with most of their energy in the same band in the same bars. A part in another band, and one
+    // whose high-pass in the mix takes it out of the band, are not counted.
+    {
+        rdf::TurtleStore clashStore;
+        std::vector<rdf::ParseError> clashErrors;
+        const bool clashParsed = clashStore.parse(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:clash#> .
+:s a val:Song ; val:tempo 120 ; val:hasSection :a , :b ; val:hasPart :low , :late , :mid , :cut .
+:a a val:Section ; val:index 1 ; val:bars 2 .
+:b a val:Section ; val:index 2 ; val:bars 2 .
+:low  a val:Part ; val:index 1 ; val:circuit "x.ttl" .
+:late a val:Part ; val:index 2 ; val:circuit "x.ttl" .
+:mid  a val:Part ; val:index 3 ; val:circuit "x.ttl" .
+:cut  a val:Part ; val:index 4 ; val:circuit "x.ttl" ; val:highpass 1000 .
+)", "urn:test:clash", clashErrors);
+        assert(clashParsed);
+        Song clashSong;
+        const bool clashRead = Song::read(clashStore, clashSong, diagnostics);
+        assert(clashRead);
+        writeMidi(directory.getChildFile("midi/low.mid"), {0, 1, 2, 3});
+        writeMidi(directory.getChildFile("midi/late.mid"), {2, 3});
+        writeMidi(directory.getChildFile("midi/mid.mid"), {0, 1, 2, 3});
+        writeMidi(directory.getChildFile("midi/cut.mid"), {0, 1, 2, 3});
+        written = writeWavFile(root + "/wavs/low.wav", sine(8.0, 100.0, 0.0, 8.0), error);
+        assert(written);
+        written = writeWavFile(root + "/wavs/late.wav", sine(8.0, 100.0, 4.0, 8.0), error);     // bars 3 and 4
+        assert(written);
+        written = writeWavFile(root + "/wavs/mid.wav", sine(8.0, 1200.0, 0.0, 8.0), error);
+        assert(written);
+        written = writeWavFile(root + "/wavs/cut.wav", sine(8.0, 100.0, 0.0, 8.0), error);
+        assert(written);
+        const auto clashed = checkSongStems(clashSong, root, root + "/wavs");
+        assert(clashed.clashes.size() == 1);
+        const auto& c = clashed.clashes.front();
+        assert(c.first == "low" && c.second == "late" && c.band == "40-160 Hz" && c.bars == 2);
+        assert(c.sections == std::vector<std::string>{ "b" } && c.sharedOnsets == 1.0);
+        assert(clashed.ok);     // a clash is not a problem
     }
 
     directory.deleteRecursively();

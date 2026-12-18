@@ -35,10 +35,24 @@ struct StemReport
     std::vector<BarCheck> bars;
 };
 
+/// Two parts that fill the same band at the same time: in each bar counted, that band holds at least half of each part's
+/// energy, after the part's val:highpass as in the mix, and both are well above silence. Not a problem in itself (a bass and a kick share the low band on purpose),
+/// but where to look when a mix sounds crowded.
+struct Clash
+{
+    std::string first, second;  ///< part names, in the song's order
+    std::string band;           ///< e.g. "40-160 Hz"
+    int    bars = 0;
+    std::vector<std::string> sections;  ///< where those bars are, in order
+    double sharedOnsets = -1.0; ///< of the onsets of the part with fewer, the fraction the other also plays (to the nearest
+                                ///< 16th); -1 when either has no MIDI file
+};
+
 struct SongCheckResult
 {
     bool ok = false;            ///< no stem has a problem
     std::vector<StemReport> stems;
+    std::vector<Clash> clashes; ///< most bars first
 };
 
 /// `silenceDb` is the level under which a bar counts as silent (-70 dBFS rms by default).

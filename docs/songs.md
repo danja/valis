@@ -125,6 +125,9 @@ less a trailing number and hyphen, so `drop1` and `drop-2` are both `drop`, and 
 added, moved or lengthened. A note before the first section is cut at the start of the song. A score may hold cues and no
 plays.
 
+`circuits/nursery-wind-up-riser.ttl`, `circuits/impact.ttl` and `circuits/sub-drop.ttl` are made for these cues; any
+note plays them.
+
 ```turtle
 :score val:hasCue :rise , :hit .
 :rise a val:Cue ; val:part "riser" ; val:before "drop" ; val:beats 16 .
@@ -150,7 +153,7 @@ code:
 | `read_song` | `valis-song check song.ttl` | Reads the file, lists the layout and any circuit or MIDI file it names that is missing |
 | `render_song` | `valis-song render song.ttl [--only a,b]` | Writes `wavs/<stem>.wav` for each stem |
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
-| `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples |
+| `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples. Also lists clashes (see below), which are not problems |
 | `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
 | `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only] [--takes N]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |
@@ -179,6 +182,13 @@ circuit as well as the source stem; a rotating speaker whose speed is a MIDI not
 A part made outside Valis, such as a speech synthesizer rendered in a host, takes `val:recorded true` in place of `val:circuit`. It is not scored,
 rendered or written as a track by `reaper --midi`. Its `wavs/NAME.wav` must already exist; `check` reads it (with no notes to compare) and `mix`
 levels it like any other stem, by `val:level`, or as an offset if it `val:follows` a part.
+
+`stems` also lists clashes: two parts that fill the same band in the same bars, measured as the mix hears them (after
+each part's `val:highpass`). The bands are 40-160 Hz, 160-640 Hz, 640 Hz-2.5 kHz and 2.5-10 kHz; a bar counts when that
+band holds at least half of each part's energy and both are 40 dB above silence. Each clash gives the two parts, the
+band, how many bars and in which sections, and `sharedOnsets`: of the onsets of the part with fewer, the fraction the
+other also plays (to the nearest 16th), when both have MIDI files. A kick and bass clash on purpose; a pad that clashes
+with both in the low band for most of the song wants a higher `val:highpass`. Clashes do not fail the check.
 
 A part played by a [Downspout](https://danja.github.io/downspout/) plugin names it with `val:plugin`. `render` does not render it,
 so it is a recorded part, but `reaper --midi` writes its track: the plugin already set up, then the part's circuit, if it has one,

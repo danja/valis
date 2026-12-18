@@ -1,0 +1,85 @@
+# circuits/sub-drop.ttl
+#
+# A sub drop for the first beat of a drop: a sine that falls from 110 Hz to 30 Hz as it fades, with a little
+# saturation so it is heard on small speakers. One envelope drives both the pitch and the level. Any note plays it: it
+# is at half its starting pitch about two seconds in and near 30 Hz after three, by then 30 dB down. Hold the note that
+# long, or play it from a val:Cue with val:at "drop" and val:beats long enough.
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:subdrop#> .
+
+:subdrop a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "FX", "Sub drop", "Dance" ;
+    rdfs:label "Sub Drop" ;
+    val:element :fall , :pitch , :tone , :warm , :vca , :dc , :limit , :out ;
+    val:arc :a_fall_out__pitch_in ,
+        :a_pitch_out__tone_frequency ,
+        :a_tone_out__warm_in ,
+        :a_warm_out__vca_in ,
+        :a_fall_out__vca_cv ,
+        :a_vca_out__dc_in ,
+        :a_dc_out__limit_in ,
+        :a_limit_out__out_in .
+
+:fall a val:Envelope ;
+    val:attack 2.0 ;
+    val:decay 1800.0 ;
+    val:sustain 0.0 ;
+    val:release 300.0 .
+
+:pitch a val:Scale ;
+    val:min 30.0 ;
+    val:max 110.0 .
+
+:tone a val:Oscillator ;
+    val:shape 0 .
+
+:warm a val:Tanh ;
+    val:gain 1.8 .
+
+:vca a val:VCA .
+
+:dc a val:OnePole ;
+    val:mode 1 ;
+    val:cutoff 20.0 .
+
+:limit a val:Limiter ;
+    val:ceiling -1.0 .
+
+:out a val:Output .
+
+:a_fall_out__pitch_in a val:Arc ;
+    val:from [ val:node :fall ; val:port "out" ] ;
+    val:to   [ val:node :pitch ; val:port "in" ] .
+
+:a_pitch_out__tone_frequency a val:Arc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :tone ; val:port "frequency" ] .
+
+:a_tone_out__warm_in a val:Arc ;
+    val:from [ val:node :tone ; val:port "out" ] ;
+    val:to   [ val:node :warm ; val:port "in" ] .
+
+:a_warm_out__vca_in a val:Arc ;
+    val:from [ val:node :warm ; val:port "out" ] ;
+    val:to   [ val:node :vca ; val:port "in" ] .
+
+:a_fall_out__vca_cv a val:Arc ;
+    val:from [ val:node :fall ; val:port "out" ] ;
+    val:to   [ val:node :vca ; val:port "cv" ] .
+
+:a_vca_out__dc_in a val:Arc ;
+    val:from [ val:node :vca ; val:port "out" ] ;
+    val:to   [ val:node :dc ; val:port "in" ] .
+
+:a_dc_out__limit_in a val:Arc ;
+    val:from [ val:node :dc ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+
+:a_limit_out__out_in a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
