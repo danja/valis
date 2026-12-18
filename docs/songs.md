@@ -221,7 +221,8 @@ is set to the value whose label in the Downspout catalog names the scale; plugin
 harmonicMinor, melodicMinor, dorian, phrygian, lydian, mixolydian, locrian, phrygianDominant, neapolitanMajor,
 neapolitanMinor, pentMajor, pentMinor, pentatonic, blues, wholeTone, altered, halfWholeDiminished, wholeHalfDiminished,
 bebopDominant, bebopMajor, bebopMinor, hirajoshi, insen, iwato, minyo, triadMajor, triadMinor, fifths, romanian
-(Downspout's `docs/scales.md`). A root or scale the part sets in `val:pluginSetting` is kept. The reply gives each
+(Downspout's `docs/scales.md`). A plugin with an on/off `quantize` (Worms) has it switched on, since its scale does
+nothing otherwise. A root, scale or quantize the part sets in `val:pluginSetting` is kept. The reply gives each
 part's `key` (the settings made, such as `root_note=38 scale=2`) and `keyMissing` (what could not be set: a plugin
 whose catalog entry does not name its scales, or that has no such scale). Some generators play a few notes outside
 the scale on purpose: Melgen's Color makes chromatic approach notes, so set `color=0` to keep it strictly in key.

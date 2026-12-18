@@ -40,11 +40,13 @@ struct DownspoutFx
     double rootMinimum = 0.0, rootMaximum = 0.0, rootDefault = 0.0;
     std::string scaleParameter; ///< its `scale`, when the catalog names each value
     std::vector<std::pair<double, std::string>> scaleValues;   ///< each value of it and its label
+    std::string quantizeParameter;  ///< an on/off `quantize` (Worms) without which its scale does nothing; else empty
 };
 
 /// The settings that put `fx` in a key (Song::tonic and Song::scale): its root, a pitch class when its range is 0 to
 /// 11, else the MIDI note of that pitch class nearest its default (the lower when two are as near), and its scale,
-/// the value whose label canonicalScale() reads as `scale`. What cannot be set is said in `missing`, empty if all was.
+/// the value whose label canonicalScale() reads as `scale`, and its quantize switch on if it has one (a scale it does
+/// not snap to does nothing). What cannot be set is said in `missing`, empty if all was.
 std::vector<PluginSetting> keySettings(const DownspoutFx& fx, int tonic, const std::string& scale, std::string& missing);
 
 /// Builds plugin `id` from the catalog at `catalogPath` with `settings`, each a state key or a parameter symbol of

@@ -268,6 +268,9 @@ int main()
     assert(canonicalScale("Ionian #5") == "ionianSharp5" && canonicalScale("Ionian") == "major");
     assert(canonicalScale("Half-Whole Dim") == "halfWholeDiminished" && canonicalScale("W-H Dim") == "wholeHalfDiminished");
     assert(canonicalScale("Phryg Dom") == "phrygianDominant" && canonicalScale("Pentatonic") == "pentatonic");
+    assert(canonicalScale("Penta Min") == "pentMinor" && canonicalScale("Half-Wh Dim") == "halfWholeDiminished");
+    assert(canonicalScale("Wh-Half Dim") == "wholeHalfDiminished" && canonicalScale("Triad Maj") == "triadMajor");
+    assert(canonicalScale("Neapolitan Min") == "neapolitanMinor");
     assert(canonicalScale("Lydian Augmented").empty());
     int tonic = -1;
     std::string scale, why;
@@ -293,6 +296,10 @@ int main()
     assert(keySettings(bass, 11, "major", missing)[0].value == "119");   // 131 is out of range
     set = keySettings(bass, 2, "blues", missing);
     assert(set.size() == 1 && missing == "it has no blues scale");
+    bass.quantizeParameter = "quantize";
+    set = keySettings(bass, 2, "minor", missing);
+    assert(set.size() == 3 && set[2].name == "quantize" && set[2].value == "1");
+    assert(keySettings(bass, 2, "blues", missing).size() == 1);     // no scale set, so nothing to snap to
     DownspoutFx atlas;
     atlas.rootParameter = "root"; atlas.rootMaximum = 11;
     set = keySettings(atlas, 9, "minor", missing);

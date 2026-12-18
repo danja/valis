@@ -130,6 +130,8 @@ std::vector<PluginSetting> keySettings(const DownspoutFx& fx, int tonic, const s
             }
         if (! found)
             unset.push_back("it has no " + scale + " scale");
+        else if (! fx.quantizeParameter.empty())
+            out.push_back({ fx.quantizeParameter, "1", false });
     }
     missing.clear();
     for (const auto& u : unset)
@@ -274,6 +276,9 @@ DownspoutFx downspoutFx(const std::string& catalogPath, const std::string& id, c
                 fx.rootMaximum = static_cast<double>(p["maximum"]);
                 fx.rootDefault = static_cast<double>(p["default"]);
             }
+            if ((symbol == "quantize" || symbol == "quantise") && static_cast<bool>(p["integer"])
+                && static_cast<double>(p["minimum"]) == 0.0 && static_cast<double>(p["maximum"]) == 1.0)
+                fx.quantizeParameter = symbol;
             if (symbol == "scale")
                 if (const auto* labels = p["values"].getArray(); labels != nullptr && ! labels->isEmpty())
                 {
