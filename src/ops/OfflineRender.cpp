@@ -8,6 +8,8 @@
 #include "valis/TurtleStore.h"
 #include "valis/ValisEngine.h"
 
+#include "dsp/ResolveFile.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -72,6 +74,14 @@ OfflineRenderResult renderCircuitFile(const Ontology& ontology, const ElementReg
     const double rate = std::clamp(request.sampleRate, 8000.0, 192000.0);
     const double tempo = std::clamp(request.tempo, 20.0, 400.0);
     const int block = std::clamp(request.blockSize, 16, 4096);
+
+    // A file the circuit names is found beside the circuit first, then in the folders the request adds. The circuit is
+    // loaded and played on this thread, so the search holds for exactly this render.
+    std::vector<juce::File> folders{juce::File::getCurrentWorkingDirectory()
+                                        .getChildFile(juce::String(request.circuitPath)).getParentDirectory()};
+    for (const auto& f : request.searchFolders)
+        folders.push_back(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(f)));
+    const dsp::ScopedFileSearch search(std::move(folders));
 
     // -- the circuit, on a private copy of everything
     rdf::TurtleStore store;

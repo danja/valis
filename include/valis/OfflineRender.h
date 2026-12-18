@@ -48,6 +48,9 @@ struct OfflineRenderRequest
     bool   rolling = false;     ///< report the transport as playing from zero
     int    blockSize = 512;
     std::string midiOutPath;    ///< the notes a val:NoteOut sends are written here as a MIDI file; empty for none
+    /// Folders searched for a file the circuit names by a relative path after the circuit file's own folder (which is
+    /// always searched first) and before the working directory: a song's folder, for its parts.
+    std::vector<std::string> searchFolders;
 };
 
 struct OfflineRenderResult

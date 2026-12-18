@@ -15,6 +15,8 @@
 #include "valis/ValisEngine.h"
 #include "valis/Vocabulary.h"
 
+#include "../dsp/ResolveFile.h"
+
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <algorithm>
@@ -281,6 +283,9 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "warning: %s\n", d.toString().c_str());
 
     // -- render ------------------------------------------------------------
+    // A file the circuit names by a relative path is found beside the circuit first.
+    const valis::dsp::ScopedFileSearch search({juce::File::getCurrentWorkingDirectory()
+                                                   .getChildFile(juce::String(options.circuitPath)).getParentDirectory()});
     const auto registry = valis::makeDefaultRegistry();
     valis::ValisEngine engine;
     engine.prepare(options.sampleRate, options.blockSize);

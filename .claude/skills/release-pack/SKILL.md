@@ -39,3 +39,4 @@ Every recorded sound in the track has a `.json` beside it in `samples/` (from `f
 naming the sound, its author, its page and its licence. List each one under **Credits** in the track's README and on the
 back of the sleeve: the `attribution` line where the record has one, otherwise "name" by author (page), licence. CC BY
 requires the credit; give it for CC0 too. A CC BY-NC sound cannot go on a release that is sold: say so to the user.
+`valis-song check song.ttl` lists the sounds and their credits under `samples` and must give no `warnings`.

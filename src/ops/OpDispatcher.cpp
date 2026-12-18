@@ -1564,6 +1564,57 @@ juce::String inSongDirectory(const juce::File& songFile, const std::string& give
     return juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(given)).getFullPathName();
 }
 
+/// The sound files in a song's samples/ folder, each with the credit record beside it (the same name with .json, as
+/// Valis's freesound_download and the freesound MCP server's fetch_sound write it), and what stands in the way of a
+/// release: a file with no record, a record with no licence, a CC BY sound with no author to credit, and a licence that
+/// forbids commercial use (CC BY-NC) or allows only sampling (Sampling+).
+void sampleCredits(const juce::File& songDirectory, juce::Array<juce::var>& credits, juce::Array<juce::var>& warnings)
+{
+    const auto folder = songDirectory.getChildFile("samples");
+    if (! folder.isDirectory())
+        return;
+    auto files = folder.findChildFiles(juce::File::findFiles, true, "*.wav;*.flac;*.ogg;*.aif;*.aiff;*.mp3");
+    files.sort();
+    for (const auto& file : files)
+    {
+        const auto name = file.getRelativePathFrom(songDirectory);
+        const auto record = file.withFileExtension("json");
+        auto* o = new juce::DynamicObject();
+        o->setProperty("file", name);
+        credits.add(juce::var(o));
+        if (! record.existsAsFile())
+        {
+            warnings.add(name + ": no credit record (" + record.getFileName()
+                         + ") beside it, so nothing says where it came from or under what licence");
+            continue;
+        }
+        const auto json = juce::JSON::parse(record.loadFileAsString());
+        if (! json.isObject())
+        {
+            warnings.add(name + ": its credit record " + record.getFileName() + " is not a JSON object");
+            continue;
+        }
+        const auto text = [&](const char* key) { return json.getProperty(key, {}).toString().trim(); };
+        const auto licence = text("license"), author = text("author"), page = text("page");
+        o->setProperty("record", record.getRelativePathFrom(songDirectory));
+        for (const auto* key : {"name", "author", "license", "page", "attribution"})
+            if (text(key).isNotEmpty())
+                o->setProperty(key, text(key));
+
+        const auto lower = (licence + " " + text("license_name")).toLowerCase();
+        if (licence.isEmpty())
+            warnings.add(name + ": its credit record names no licence");
+        else if (lower.contains("by-nc") || lower.contains("noncommercial") || lower.contains("non-commercial"))
+            warnings.add(name + ": licensed " + licence + ", which forbids commercial use; replace it before a release "
+                         "that is sold or earns money");
+        else if (lower.contains("sampling+") || lower.contains("sampling-plus") || lower.contains("sampling plus"))
+            warnings.add(name + ": licensed " + licence + " (Sampling+), which allows a sound only as part of a new work "
+                         "and not for advertising; check it before a release");
+        if (author.isEmpty() && licence.isNotEmpty() && ! lower.contains("zero") && ! lower.contains("cc0"))
+            warnings.add(name + ": its licence needs the author credited, and its record names none");
+    }
+}
+
 } // namespace
 
 OpResult OpDispatcher::readSong(const std::string& path) const
@@ -1656,6 +1707,11 @@ OpResult OpDispatcher::readSong(const std::string& path) const
     }
     root->setProperty("stems", stems);
     root->setProperty("problems", problems);
+
+    juce::Array<juce::var> credits, warnings;
+    sampleCredits(file.getParentDirectory(), credits, warnings);
+    root->setProperty("samples", credits);
+    root->setProperty("warnings", warnings);
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
 }
 

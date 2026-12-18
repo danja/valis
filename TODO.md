@@ -150,11 +150,9 @@ The instruments that are done are described in `docs/examples.md`. What is open:
   now depends on libssl at run time when it is on. Search results are not paged (first page of up to 50).
   The standalone `freesound` MCP server (github.com/danja/freesound-mcp-server) writes the same `.json` beside each file,
   with more fields (licence terms, credit line, sha256, analysis), and a 16-bit WAV; `docs/song-workflow.md` step 4 uses
-  both. Left for songs:
-  * `valis-song check` could warn about a file under a song's `samples/` with no `.json` credit beside it, and about a
-    CC BY-NC sound.
-  * Sound files named by a relative path are found from the working directory, so a song with its own `samples/` must be
-    rendered from its folder. Resolving such a path against the circuit file's folder first would remove that rule.
+  both. `valis-song check` lists a song's samples with their credits and warns about any not cleared for a release, and
+  a circuit's relative paths are found beside the circuit and the song from any directory ("Skylight" in the artifacts
+  repository uses both). Left for songs:
   * Valis's own tools could add Freesound's analysis fields (`note_name`, `bpm`, `tonality`, `loopable`) to search.
 * **`val:Sampler`: what is left.** The first version is in (`src/dsp/elements/Sampler.cpp`, `src/dsp/SampleMap.h`,
   `circuits/sampler-percussion.ttl`): a table in the circuit (`val:samples`) of zones with key and velocity ranges, root, gain,

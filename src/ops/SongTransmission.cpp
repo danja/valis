@@ -210,8 +210,11 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
             }
 
         std::string turtle;
+        juce::String fileFolders{songDirectory};
         if (! part.circuit.empty())
         {
+            fileFolders = juce::File(juce::String(inSong(part.circuit))).getParentDirectory().getFullPathName() + ":"
+                        + juce::String(songDirectory);
             turtle = juce::File(juce::String(inSong(part.circuit))).loadFileAsString().toStdString();
             if (turtle.empty())
                 return fail("could not read its circuit " + inSong(part.circuit));
@@ -312,7 +315,10 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
             {
                 const auto wav = takes > 1 ? stem + ".wav" : wavDirectory + "/" + part.name + ".wav";
                 juce::File(juce::String(wav)).getParentDirectory().createDirectory();
-                juce::StringArray command{ "node", juce::String(renderer), juce::String(done.projectPath), juce::String(wav),
+                // The Valis plugin is handed the circuit as text, so it is told where the circuit and the song are: a file
+                // the circuit names is then found there, wherever valis-song was run from.
+                juce::StringArray command{ "env", "VALIS_FILE_DIRS=" + fileFolders,
+                                           "node", juce::String(renderer), juce::String(done.projectPath), juce::String(wav),
                                            "--beats", juce::String(lengthBeats, 6) };
                 if (! addon.empty())
                     command.addArray({ "--native-addon", juce::String(addon) });

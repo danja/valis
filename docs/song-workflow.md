@@ -130,9 +130,14 @@ Both need `FREESOUND_API_KEY`, in the environment or in the tool's `.env`. Never
    * a Mosaic part (`val:plugin "mosaic"`), with `val:pluginSetting "sample_1=<absolute path>"`. Mosaic needs a WAV and an
      absolute path; it is silent if the file does not load;
    * a whole recording as a `val:recorded` part: put it in `wavs/<part>.wav`, the length of the song.
-5. **Run valis-song from the track's folder.** A relative path in a circuit is resolved against the working
-   directory, then Valis's own `circuits/` and repository root, so `samples/<file>` is found only when the command runs
-   in `artifacts/<track>/`. From anywhere else the load fails with "no such file".
+5. **Check the credits.** `valis-song check song.ttl` (or `read_song`) lists every sound in `samples/` with its credit
+   and warns about one with no `.json`, with no licence, with CC BY and no author, or under CC BY-NC or Sampling+.
+   Clear every warning before a release.
+
+A relative path in a circuit is looked for in the circuit file's folder, then the song's folder, then the working
+directory, then Valis's own `circuits/` and repository root. So `samples/<file>` in a circuit under the track's
+`circuits/` is found by `valis-song` from any directory. `valis_render` on one circuit alone does not know the song: run
+it from the track's folder, set `VALIS_FILE_DIRS=<track folder>`, or name the file `../samples/<file>`.
 
 ### Genie, a bred neural instrument
 
@@ -207,7 +212,7 @@ This writes `wavs/<part>.wav` for each part and return. Each stem is a private c
 render at once and the live circuit in a running Valis is not touched. A stem that will not load, or that holds
 a NaN, is named and not written; the others still are.
 
-A song that plays files from its own `samples/` folder must be rendered from the track's folder (step 4).
+A file the circuits name from the song's folder (`samples/<file>`) is found wherever the command runs (step 4).
 
 Use the Release tool for the long render, and rebuild it after a code change or it is stale:
 
@@ -269,6 +274,7 @@ Listen to the result if you can, and report what you measured if you cannot.
   measured and not heard, what to listen for, and the notes from making it.
 * A **Credits** section in that README for every recorded sound, copied from the `.json` beside each file in
   `samples/`: the sound, its author, its page and its licence. CC BY requires it; give it for CC0 sounds too.
+  `valis-song check song.ttl` lists them (`samples`) and must report no `warnings`.
 * A row in the artifacts repository's `README.md`.
 * Anything that went wrong in `MISTAKES.md`, and a `TODO.md` entry for what needs a listener.
 

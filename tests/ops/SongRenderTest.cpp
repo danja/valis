@@ -293,6 +293,129 @@ void testTheMixIsWrittenOnceAndEveryVersionKept()
     assert(! rig.ops().mixSong(rig.song(), "///", false, std::nullopt).ok);
 }
 
+/// A one second 440 Hz tone, as a sample a circuit can name.
+void writeTone(const juce::File& file)
+{
+    StereoAudio tone;
+    tone.sampleRate = kRate;
+    tone.left.resize(static_cast<std::size_t>(kRate));
+    for (std::size_t i = 0; i < tone.left.size(); ++i)
+        tone.left[i] = 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 440.0 * static_cast<double>(i) / kRate));
+    tone.right = tone.left;
+    file.getParentDirectory().createDirectory();
+    std::string error;
+    const bool written = writeWavFile(file.getFullPathName().toStdString(), tone, error);
+    assert(written);
+}
+
+std::string samplerCircuit(const std::string& sample)
+{
+    return R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:sampleplayer#> .
+:circuit a val:Circuit ; val:element :sampler , :out ; val:arc :a .
+:sampler a val:Sampler ; val:oneshot 1.0 ; val:samples "file=)" + sample + R"( root=60 keys=0-127" .
+:out a val:Output .
+:a a val:Arc ; val:from [ val:node :sampler ; val:port "out" ] ; val:to [ val:node :out ; val:port "in" ] .
+)";
+}
+
+std::string samplerSong()
+{
+    return R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:samplesong#> .
+:s a val:Song ; val:title "Sample Test" ; val:tempo 120 ; val:tailSeconds 1 ; val:roomAmount 0 ;
+    val:hasSection :a ; val:hasPart :fromsong , :beside .
+:a a val:Section ; val:index 1 ; val:bars 1 .
+:fromsong a val:Part ; val:index 1 ; val:circuit "circuits/fromsong.ttl" ; val:midi "midi/lead.mid" .
+:beside a val:Part ; val:index 2 ; val:circuit "circuits/beside.ttl" ; val:midi "midi/lead.mid" .
+)";
+}
+
+/// A song keeps its sounds in its own folder, and its circuits name them by a relative path: from the song's folder
+/// (samples/tone.wav) or from the circuit's (beside.wav). Both are found wherever the render is run from; the
+/// working directory here is the build folder, where neither is.
+void testASongsSamplesAreFoundFromAnyWorkingDirectory()
+{
+    Rig rig;
+    assert(! juce::File::getCurrentWorkingDirectory().getChildFile("samples/tone.wav").existsAsFile());
+    writeMidi(rig.directory.getChildFile("midi/lead.mid"), {{0.0, 1.0, 60}});
+    writeTone(rig.directory.getChildFile("samples/tone.wav"));
+    writeTone(rig.directory.getChildFile("circuits/beside.wav"));
+    writeText(rig.directory.getChildFile("circuits/fromsong.ttl"), samplerCircuit("samples/tone.wav"));
+    writeText(rig.directory.getChildFile("circuits/beside.ttl"), samplerCircuit("beside.wav"));
+    writeText(rig.directory.getChildFile("song.ttl"), samplerSong());
+
+    const auto result = rig.ops().renderSong(rig.song(), {}, 2);
+    if (! result.ok)
+        for (const auto& d : result.diagnostics) std::printf("  %s\n", d.message.c_str());
+    assert(result.ok);
+    StereoAudio fromSong, beside;
+    assert(read(rig.wav("fromsong"), fromSong) && read(rig.wav("beside"), beside));
+    assert(rms(fromSong, 0.05, 0.4) > 0.01 && rms(beside, 0.05, 0.4) > 0.01);
+
+    // A file that is in neither folder still fails the part, and the failure names it.
+    writeText(rig.directory.getChildFile("circuits/beside.ttl"), samplerCircuit("nowhere.wav"));
+    const auto missing = rig.ops().renderSong(rig.song(), {"beside"}, 1);
+    assert(! missing.ok && missing.diagnostics.front().message.find("nowhere.wav") != std::string::npos);
+}
+
+/// valis-song check lists the sounds in the song's samples/ folder with their credits, and warns about each one that
+/// is not ready for a release: no record, CC BY with no author, CC BY-NC, Sampling+. A CC0 sound with a record has none.
+void testCheckWarnsAboutSamplesThatAreNotCleared()
+{
+    Rig rig;
+    writeMidi(rig.directory.getChildFile("midi/lead.mid"), {{0.0, 1.0, 60}});
+    writeText(rig.directory.getChildFile("circuits/fromsong.ttl"), samplerCircuit("samples/tone.wav"));
+    writeText(rig.directory.getChildFile("circuits/beside.ttl"), samplerCircuit("samples/tone.wav"));
+    writeText(rig.directory.getChildFile("song.ttl"), samplerSong());
+
+    const auto samples = rig.directory.getChildFile("samples");
+    const auto record = [&](const char* stem, const std::string& json)
+    {
+        writeTone(samples.getChildFile(juce::String(stem) + ".wav"));
+        if (! json.empty())
+            writeText(samples.getChildFile(juce::String(stem) + ".json"), json);
+    };
+    record("clear", R"({"id":1,"name":"clear","author":"someone","license":"http://creativecommons.org/publicdomain/zero/1.0/","page":"https://freesound.org/s/1/"})");
+    record("uncredited", "");
+    record("noncommercial", R"({"id":2,"author":"someone","license":"https://creativecommons.org/licenses/by-nc/4.0/"})");
+    record("anonymous", R"({"id":3,"license":"https://creativecommons.org/licenses/by/4.0/"})");
+    record("sampling", R"({"id":4,"author":"someone","license":"http://creativecommons.org/licenses/sampling+/1.0/"})");
+    record("credited", R"({"id":5,"author":"someone","license":"https://creativecommons.org/licenses/by/4.0/"})");
+
+    const auto result = rig.ops().readSong(rig.song());
+    assert(result.ok);
+    const auto json = juce::JSON::parse(juce::String(result.value));
+    const auto* listed = json.getProperty("samples", {}).getArray();
+    const auto* warnings = json.getProperty("warnings", {}).getArray();
+    assert(listed != nullptr && warnings != nullptr);
+    assert(listed->size() == 6);
+
+    const auto warned = [&](const char* stem)
+    {
+        int n = 0;
+        for (const auto& w : *warnings)
+            if (w.toString().startsWith("samples/" + juce::String(stem) + ".wav"))
+                ++n;
+        return n;
+    };
+    for (const auto& w : *warnings)
+        std::printf("  warning: %s\n", w.toString().toRawUTF8());
+    assert(warned("clear") == 0 && warned("credited") == 0);
+    assert(warned("uncredited") == 1 && warned("noncommercial") == 1 && warned("anonymous") == 1 && warned("sampling") == 1);
+    assert(warnings->size() == 4);
+
+    // The credit is carried through for the release notes.
+    bool found = false;
+    for (const auto& s : *listed)
+        if (s.getProperty("file", {}).toString() == "samples/clear.wav")
+            found = s.getProperty("author", {}).toString() == "someone"
+                 && s.getProperty("page", {}).toString() == "https://freesound.org/s/1/";
+    assert(found);
+}
+
 } // namespace
 
 int main()
@@ -302,6 +425,8 @@ int main()
     testOnlyRedoesThePartsNamedAndTheirReturns();
     testAStemThatCannotBeRenderedIsNamedAndTheOthersStillAre();
     testTheMixIsWrittenOnceAndEveryVersionKept();
+    testASongsSamplesAreFoundFromAnyWorkingDirectory();
+    testCheckWarnsAboutSamplesThatAreNotCleared();
     std::printf("SongRenderTest: passed\n");
     return 0;
 }

@@ -34,15 +34,15 @@ written to a new version each time and never replaces one.
    only. Triplets are written in beats and are not shifted.
 6. **Build everything, then render.** `cmake --build build` with no target (CLAUDE.md, step 6), then per part:
    `valis_render <circuit> --midi midi/<part>.mid --tempo <bpm> --rolling --seconds <song + 8> -o <part>.wav`.
-   Run from the track's folder, so its own `samples/` resolve; Valis's `audio/` and `circuits/` are found from anywhere. Four renders in parallel is fine. A Debug build takes
+   `valis_render` on one circuit alone finds the song's `samples/` only from the track's folder (or with `VALIS_FILE_DIRS=<track folder>`); `valis-song` finds them from anywhere. Valis's `audio/` and `circuits/` are found from anywhere. Four renders in parallel is fine. A Debug build takes
    about a quarter of the song's length per part for a polyphonic circuit; the Release build is about five times
    faster and renders the same samples (checked with `cmp` on a violins note), so the song scripts prefer
    `build-release/valis_render_artefacts/Release/valis_render`. Rebuild it with
    `cmake --build build-release --target valis_render valis_shot` after any change to the code, or it is stale.
 7. **Recorded sounds and Genie.** Take recordings from Freesound with the `freesound` MCP server (`search_sounds`,
    `fetch_sound`) or Valis's `freesound_search` and `freesound_download`; CC0 or CC BY only, unless the user says otherwise.
-   Fetch into `artifacts/<track>/samples/`, keep the `.json` beside each file, put `sha256=` on the sampler zone, render
-   from the track's folder, and credit every sound in the track's README. For a bred or played-sounding lead, a Genie part
+   Fetch into `artifacts/<track>/samples/`, keep the `.json` beside each file, put `sha256=` on the sampler zone, credit every
+   sound in the track's README, and run `valis-song check song.ttl` until it gives no `warnings`. For a bred or played-sounding lead, a Genie part
    (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`;
    breed its preset with Downspout's `genie_breed` (`starter`, then `breed --seed N --distance D`).
    Details: `docs/song-workflow.md`, step 4.

@@ -361,9 +361,12 @@ the host.
 
 ### Sound files
 
-`val:file` names a sound file for `val:SampleLoad` or `val:Granulator`. Relative
-paths resolve against the working directory, then `circuits/`, then the
-repository root.
+`val:file` names a sound file for `val:SampleLoad` or `val:Granulator`. A
+relative path is looked for beside the circuit file when it was loaded from one
+(by `valis-render` or a song), then in the song's folder for a song's part,
+then the working directory, then `circuits/`, then the repository root.
+`VALIS_FILE_DIRS` (folders separated by `:`) adds folders to search before the
+working directory.
 
 A file is a resource with an identity, not just a path, so a circuit may state
 what it expects the file to be. Each of these is optional and checked on the

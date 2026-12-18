@@ -151,7 +151,7 @@ code:
 
 | MCP tool | `valis-song` | What it does |
 | --- | --- | --- |
-| `read_song` | `valis-song check song.ttl` | Reads the file, lists the layout and any circuit or MIDI file it names that is missing |
+| `read_song` | `valis-song check song.ttl` | Reads the file, lists the layout and any circuit or MIDI file it names that is missing (`problems`). Lists the sound files in the song's `samples/` folder with the credit from the `.json` beside each (`samples`), and warns (`warnings`) about a file with no record, a record with no licence, a licence that needs a credit and names no author, CC BY-NC (no commercial use) and Sampling+ |
 | `render_song` | `valis-song render song.ttl [--only a,b]` | Writes `wavs/<stem>.wav` for each stem |
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples. Also lists clashes (see below), which are not problems |
@@ -164,8 +164,9 @@ the song plus its tail. A return is its source part's wav played through the ret
 the circuit (a model, a compiler and an engine of its own), so the live circuit in a running Valis is not touched and stems
 render several at a time. A stem that will not load, or that holds a NaN, is named in the failure and not written; the others
 still are. `--only` redoes the named parts and their returns. A sound file a circuit names by a relative path (`file=samples/hit.wav` in a
-`val:Sampler`) is looked for in the working directory first, so render a song that keeps sounds in its own `samples/`
-folder from the song's folder.
+`val:Sampler`) is looked for in the circuit file's folder, then the song's folder, then the working directory, then Valis's
+`circuits/` and repository root. A song that keeps sounds in its own `samples/` folder therefore renders from any directory,
+and so does a part played through Transmission, whose Valis plugin is told both folders in `VALIS_FILE_DIRS`.
 
 **Mix.** Each stem is high-passed, levelled so its playing RMS is its `val:level`, and panned with a constant-power law (a
 stereo stem keeps its image and takes the pan as a balance). The stems are summed, then the sections' levels are applied if

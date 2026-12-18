@@ -65,8 +65,8 @@ project reopens with the sample it was using. Over MCP the same thing is
 
 **A sound file.** `val:file` names one, loaded on the message thread when the
 circuit is installed, summed to mono and resampled to the engine's rate. A
-relative path resolves against the working directory first, then `circuits/`,
-then the repository root. A path that does not resolve fails the load with a
+relative path resolves beside the circuit file first (when it was loaded from
+one), then the working directory, then `circuits/`, then the repository root. A path that does not resolve fails the load with a
 located error rather than leaving the element silent.
 
 ```turtle
