@@ -163,7 +163,9 @@ code:
 the song plus its tail. A return is its source part's wav played through the return's circuit. Each stem is a private copy of
 the circuit (a model, a compiler and an engine of its own), so the live circuit in a running Valis is not touched and stems
 render several at a time. A stem that will not load, or that holds a NaN, is named in the failure and not written; the others
-still are. `--only` redoes the named parts and their returns.
+still are. `--only` redoes the named parts and their returns. A sound file a circuit names by a relative path (`file=samples/hit.wav` in a
+`val:Sampler`) is looked for in the working directory first, so render a song that keeps sounds in its own `samples/`
+folder from the song's folder.
 
 **Mix.** Each stem is high-passed, levelled so its playing RMS is its `val:level`, and panned with a constant-power law (a
 stereo stem keeps its image and takes the pan as a balance). The stems are summed, then the sections' levels are applied if
@@ -204,6 +206,12 @@ it plays, fed from the generator's MIDI output; a generator part with no circuit
 played are written to the part's `val:midi` file (`midi/<part>.mid` if it names none), from a second run that gives the
 same notes for a deterministic generator; name the file with `val:midi` so `stems` compares the stem with it. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
 keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
+
+Two plugins take files. Genie's sound is a `.genie` preset, loaded with `val:pluginSettingFile "sound=genie/lead.genie"`
+(the file's text becomes the plugin's `sound` state). Mosaic plays up to four WAV files, set with
+`val:pluginSetting "sample_1=/absolute/path.wav"`: Mosaic needs 16-bit or float WAV and an absolute path, and is silent
+when the file does not load. [The song workflow](song-workflow.md) (step 4) covers both, and fetching sounds from Freesound
+with their credits.
 
 `--takes N` renders N versions of each plugin part instead, to compare before keeping one: take 1 is the part as written,
 and take n uses the plugin's seed parameter (`seed` or `random_seed`) plus n - 1. Each goes to `takes/<part>-<n>.wav`,

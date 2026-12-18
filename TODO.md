@@ -148,6 +148,18 @@ The instruments that are done are described in `docs/examples.md`. What is open:
   The original needs OAuth2 (the client id and redirect URL are in `.env`; the flow is a browser login and a code
   exchange, not yet written). The fetch is HTTPS through cpp-httplib and OpenSSL, behind `VALIS_WITH_FREESOUND`; the plugin
   now depends on libssl at run time when it is on. Search results are not paged (first page of up to 50).
+  The standalone `freesound` MCP server (github.com/danja/freesound-mcp-server) writes the same `.json` beside each file,
+  with more fields (licence terms, credit line, sha256, analysis), and a 16-bit WAV; `docs/song-workflow.md` step 4 uses
+  both. Left for songs:
+  * `valis-song check` could warn about a file under a song's `samples/` with no `.json` credit beside it, and about a
+    CC BY-NC sound.
+  * Sound files named by a relative path are found from the working directory, so a song with its own `samples/` must be
+    rendered from its folder. Resolving such a path against the circuit file's folder first would remove that rule.
+  * Valis's own tools could add Freesound's analysis fields (`note_name`, `bpm`, `tonality`, `loopable`) to search.
+* **Genie in songs.** A Genie part works today through `valis-song transmission` with a `.genie` preset (checked
+  18 December 2026: a flute preset changes the stem's spectrum from the default violin). Breeding a sound still needs the
+  plugin's panel. A command-line breeder in Downspout's `plugins/genie` (render the starters or four seeded variants of a
+  preset, measure them with valis-shot, save one) would let an agent choose a sound for a part.
 * **`val:Sampler`: what is left.** The first version is in (`src/dsp/elements/Sampler.cpp`, `src/dsp/SampleMap.h`,
   `circuits/sampler-percussion.ttl`): a table in the circuit (`val:samples`) of zones with key and velocity ranges, root, gain,
   tune, start and end, sustain loop with crossfade, reverse, choke groups and round robin; sixteen voices of its own; pitched by

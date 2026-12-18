@@ -97,6 +97,60 @@ After changing anything under `circuits/`, run the whole suite. Tests pin counts
 files that have nothing to do with the circuit changed, and a targeted build can leave a tool linked against old
 code. Build everything with `cmake --build build` before measuring.
 
+### Recorded sounds from Freesound
+
+A part can play recordings: a field recording under the intro, a hit for a cue, a loop, or a one-shot instrument
+that no circuit models well. Take them from [Freesound](https://freesound.org), never from someone else's record.
+Two sets of tools fetch them, and both write the same credit beside each file:
+
+* Valis's own `freesound_search` and `freesound_download` MCP tools, when a Valis instance is running
+  (`docs/manual/mcp.md`). They keep the Ogg preview.
+* The `freesound` MCP server ([freesound-mcp-server](https://github.com/danja/freesound-mcp-server)), which runs
+  without Valis. Its `search_sounds` can return Freesound's analysis (tempo, note, key, loudness, whether the sound
+  loops), and its `fetch_sound` writes a 16-bit WAV, which the Downspout samplers need.
+
+Both need `FREESOUND_API_KEY`, in the environment or in the tool's `.env`. Never print or copy the key.
+
+1. **Search with the brief in hand.** Keep to the licences a release can use: CC0, which needs nothing, and CC BY,
+   which needs a credit. Both tools default to these. Do not use a CC BY-NC sound unless the user says the track will
+   never be sold. Filter by length, and for a pitched or rhythmic sound by the song's key and tempo, for example
+   `filter: "note_name:A"`, `"bpm:[118 TO 122]"`, `"single_event:true"` or `"loopable:true"`. The analysis is an
+   estimate: measure the fetched file before trusting its pitch or tempo.
+2. **Fetch into the track.** Pass the track's `samples/` folder as the directory: `artifacts/<track>/samples/`. Each
+   sound arrives as `<name>-<id>.wav` (or `.ogg`) with `<name>-<id>.json` beside it naming the sound, its author, its
+   licence and page, and, from `fetch_sound`, the file's SHA-256 and a credit line ready to copy. Commit both: the
+   samples are small, and the record is what the licence asks to be kept.
+3. **Measure it** like a stem: `valis-shot measure samples/<file>` for length, pitch, loudness and clipping. A
+   preview is a 128 to 192 kbps lossy file. For a sound that carries the top of the spectrum, download the original
+   from its page by hand.
+4. **Play it from a part**, in one of three ways:
+   * a `val:Sampler` in the part's circuit, with `file=samples/<file>` and `sha256=<hash>` in its `val:samples` table
+     (`circuits/sampler-percussion.ttl` is the pattern). A file that has changed since then fails the load and names
+     both hashes;
+   * a Mosaic part (`val:plugin "mosaic"`), with `val:pluginSetting "sample_1=<absolute path>"`. Mosaic needs a WAV and an
+     absolute path; it is silent if the file does not load;
+   * a whole recording as a `val:recorded` part: put it in `wavs/<part>.wav`, the length of the song.
+5. **Run valis-song from the track's folder.** A relative path in a circuit is resolved against the working
+   directory, then Valis's own `circuits/` and repository root, so `samples/<file>` is found only when the command runs
+   in `artifacts/<track>/`. From anywhere else the load fails with "no such file".
+
+### Genie, a bred neural instrument
+
+The Downspout plugin Genie plays a part as one of eleven instruments learnt from real players (violin, flute,
+trumpet, saxophone, voice, bassoon, clarinet, trombone, tuba, melodica, sitar), or as a sound bred from them in its
+panel. Its sound is a `.genie` preset, which a part loads into the plugin's `sound` state:
+
+```turtle
+:lead a val:Part ; val:plugin "genie" ; val:midi "midi/lead.mid" ;
+    val:pluginSettingFile "sound=genie/lead.genie" ; val:pluginSetting "voices=1" .
+```
+
+The smallest preset names only the model: `{"format":"downspout.genie","version":1,"base":{"model":"flute"}}`. A
+bred sound comes from the user's Save in the plugin. Keep presets in the track's `genie/` folder. `valis-song
+transmission` renders the part (step 7). The envelope drives the network's loudness, so velocity changes the timbre
+as well as the level, and a held note needs a gate shorter than its slot, as for any mono part. Genie takes about a
+quarter of a core for eight voices.
+
 ## 5. Write the score and the song
 
 Put the track in the artifacts repository, not in the Valis repository. Its `docs/dir-layout.md` fixes the shape:
@@ -142,6 +196,8 @@ valis-song render artifacts/<track>/song.ttl
 This writes `wavs/<part>.wav` for each part and return. Each stem is a private copy of its circuit, so several
 render at once and the live circuit in a running Valis is not touched. A stem that will not load, or that holds
 a NaN, is named and not written; the others still are.
+
+A song that plays files from its own `samples/` folder must be rendered from the track's folder (step 4).
 
 Use the Release tool for the long render, and rebuild it after a code change or it is stale:
 
@@ -201,6 +257,8 @@ Listen to the result if you can, and report what you measured if you cannot.
   ignored by git.
 * A `README.md` for the track: what it is, its structure, the tunes and their sources, the mix numbers, what was
   measured and not heard, what to listen for, and the notes from making it.
+* A **Credits** section in that README for every recorded sound, copied from the `.json` beside each file in
+  `samples/`: the sound, its author, its page and its licence. CC BY requires it; give it for CC0 sounds too.
 * A row in the artifacts repository's `README.md`.
 * Anything that went wrong in `MISTAKES.md`, and a `TODO.md` entry for what needs a listener.
 
@@ -244,6 +302,7 @@ drop its connection; retry once, then ask the user to open the file by hand.
 ## Checklist
 
 * Brief fixed, references researched, what is borrowed and what is not written down.
+* Recorded sounds: CC0 or CC BY, fetched into `samples/` with their `.json`, hashed in the circuit, credited in the README.
 * The plan is one table: tempo, key, sections, chords, parts and who plays when.
 * Circuits: lint and stability pass, silent with no note, tuned across the range, engine tests added.
 * Score and song: one generator, seeded, gates under the note length, levels and followers set on purpose.

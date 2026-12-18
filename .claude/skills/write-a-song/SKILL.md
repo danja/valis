@@ -34,24 +34,30 @@ written to a new version each time and never replaces one.
    only. Triplets are written in beats and are not shifted.
 6. **Build everything, then render.** `cmake --build build` with no target (CLAUDE.md, step 6), then per part:
    `valis_render <circuit> --midi midi/<part>.mid --tempo <bpm> --rolling --seconds <song + 8> -o <part>.wav`.
-   Run from the repository root so sample paths resolve. Four renders in parallel is fine. A Debug build takes
+   Run from the track's folder, so its own `samples/` resolve; Valis's `audio/` and `circuits/` are found from anywhere. Four renders in parallel is fine. A Debug build takes
    about a quarter of the song's length per part for a polyphonic circuit; the Release build is about five times
    faster and renders the same samples (checked with `cmp` on a violins note), so the song scripts prefer
    `build-release/valis_render_artefacts/Release/valis_render`. Rebuild it with
    `cmake --build build-release --target valis_render valis_shot` after any change to the code, or it is stale.
-7. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
+7. **Recorded sounds and Genie.** Take recordings from Freesound with the `freesound` MCP server (`search_sounds`,
+   `fetch_sound`) or Valis's `freesound_search` and `freesound_download`; CC0 or CC BY only, unless the user says otherwise.
+   Fetch into `artifacts/<track>/samples/`, keep the `.json` beside each file, put `sha256=` on the sampler zone, render
+   from the track's folder, and credit every sound in the track's README. For a bred or played-sounding lead, a Genie part
+   (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`.
+   Details: `docs/song-workflow.md`, step 4.
+8. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
    half level before writing the file, so the sum cannot clip.
-8. **Check every stem before mixing.** Run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.
+9. **Check every stem before mixing.** Run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.
    Then ask `valis_shot is stem.wav "a harp"` (the `hear-a-sound` skill) for each pitched or struck part: a stem that comes
    out as a synthesizer preset, or as the wrong instrument, is worth fixing before the mix.
    Check tuning of any pitched part (see the `test-an-instrument` skill). Check `isnan`.
-9. **Mix with `valis-song mix` (or `mix_song`), not by ear.** It normalises each stem to a target rms measured over the
+10. **Mix with `valis-song mix` (or `mix_song`), not by ear.** It normalises each stem to a target rms measured over the
    stretches where it plays (windows above -60 dB), so a part that rarely plays sits as loud as one that always does,
    pans with a constant-power law, high-passes, applies the sections' levels with `--arc`, adds a fade and a room, soft-clips
    with `tanh`, sets the peak to -1 dB and aims at the song's loudness. The levels, pans, high-passes, fade, room and drive
    are in `song.ttl`. Sparse effect stems (percussion, reverb returns) take an offset from the kit's level, to keep the balance
    they were played at. Each mix is a new version; one is never replaced.
-10. **Trim and fade** a short edit to its exact length, with the last seconds faded.
+11. **Trim and fade** a short edit to its exact length, with the last seconds faded.
 
 ## Notes
 

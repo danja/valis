@@ -32,3 +32,10 @@ leaning up at the end of a line. Render it with `circuits/emulator-choir.ttl`. I
    `google-chrome --headless --no-sandbox --screenshot=... --window-size=1840,960 file://...` for a PNG, and put
    both under `docs/` with a short description page. Read the PNG to check the layout.
 5. The artifact link is private until the owner shares it; say so.
+
+## Credits
+
+Every recorded sound in the track has a `.json` beside it in `samples/` (from `fetch_sound` or `freesound_download`)
+naming the sound, its author, its page and its licence. List each one under **Credits** in the track's README and on the
+back of the sleeve: the `attribution` line where the record has one, otherwise "name" by author (page), licence. CC BY
+requires the credit; give it for CC0 too. A CC BY-NC sound cannot go on a release that is sold: say so to the user.
