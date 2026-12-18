@@ -1819,6 +1819,10 @@ OpResult OpDispatcher::transmissionParts(const std::string& path, const std::vec
         o->setProperty("name", juce::String(p.name));
         o->setProperty("project", juce::String(p.projectPath));
         o->setProperty("notes", p.notes);
+        if (! p.midiPath.empty())
+            o->setProperty("midi", juce::String(p.midiPath));
+        if (! p.wavPath.empty() && ! p.midiPath.empty())
+            o->setProperty("midiEvents", p.midiEvents);
         if (! p.wavPath.empty())
         {
             o->setProperty("wav", juce::String(p.wavPath));

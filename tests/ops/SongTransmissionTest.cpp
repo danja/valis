@@ -208,6 +208,7 @@ int main()
     assert(played.ok && played.parts.size() == 1);
     const auto gen = juce::JSON::parse(juce::File(juce::String(played.parts[0].projectPath)));
     assert(static_cast<int>(node(gen, "plugin")["ports"]["midiOutputs"]) == 1);
+    assert(played.parts[0].midiPath == root + "/midi/h.mid" && gen["arrangement"]["midiClips"].size() == 0);
     juce::StringArray genLinks;
     for (const auto& c : *gen["connections"].getArray())
         genLinks.add(c["from"].toString() + ">" + c["to"].toString() + ":" + c["kind"].toString());

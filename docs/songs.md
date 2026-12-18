@@ -175,7 +175,9 @@ with the rest. It needs Transmission's checkout (`$TRANSMISSION_DIR`, else `~/gi
 (`$TRANSMISSION_NATIVE_ADDON` names one built elsewhere), and the plugins installed in `~/.vst3`. The project stays in
 `transmission/<part>.json`, so the part can be opened in Transmission to listen to or change. A generator plugin (its catalog
 roles include `MidiGenerator`, such as `drumgen`) plays MIDI and no sound, so its part's `val:circuit` is the instrument
-it plays, fed from the generator's MIDI output; a generator part with no circuit is refused. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
+it plays, fed from the generator's MIDI output; a generator part with no circuit is refused. The notes the generator
+played are written to the part's `val:midi` file (`midi/<part>.mid` if it names none), from a second run that gives the
+same notes for a deterministic generator; name the file with `val:midi` so `stems` compares the stem with it. The plugin's settings come from `val:pluginSetting` and `val:pluginSettingFile`; what they leave out
 keeps the plugin's default. A MIDI file goes on the track only if the part names one with `val:midi`.
 
 ```turtle

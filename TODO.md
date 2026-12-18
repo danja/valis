@@ -53,8 +53,9 @@
     circuit after the plugin as the Valis VST3 loaded from its saved state. Tried on a two-bar song in the scratchpad: SAM speaking
     words from a file through `dub-delay.ttl`, and DrumKit playing a MIDI file (hits on every beat, silent after the 2 bars); the stems
     mixed. Measured, not heard. Not tried on All Fall Down. A generator plugin (catalog role `MidiGenerator`) plays the part's circuit
-    as its instrument, by MIDI: DrumGen into `drum-machine.ttl` gave an eighth-note pattern repeating every two bars. Its MIDI is
-    not written to a file, so `stems` has none to compare (Transmission's `captureMidi` could write it).
+    as its instrument, by MIDI: DrumGen into `drum-machine.ttl` gave an eighth-note pattern repeating every two bars. Its notes
+    are written to the part's `val:midi` file from a second run (identical for DrumGen; every onset found in the audio is
+    a note time), and `stems` then compared 50 notes over the two bars with no problems.
   * The voice level (-22 dB in `make.py`) is a guess; v6 is not heard.
 * **Inferno Choir and MIDI controllers** (`circuits/inferno-choir.ttl`, `scripts/inferno/`, 2 November 2026): a scream and wail voice that
   answers notes and CC1 to CC4, through the new `val:MidiCC` and `ValisEngine::setController` (plugin, `valis-render --cc N=V` and CC in

@@ -5,7 +5,8 @@
 // the plugin with its settings, playing the part's MIDI file if it names one, then the part's circuit, if it names one,
 // as an effect after it (the Valis plugin, loaded with the circuit in its saved state). The project is kept beside the
 // song, so it can be opened in Transmission to listen or change it, and rendered to the part's stem, where render,
-// stems and mix find it.
+// stems and mix find it. A generator plugin (catalog role MidiGenerator) plays the part's circuit by MIDI instead, and
+// the notes it played are written to the part's val:midi file (midi/<part>.mid if it names none).
 
 #pragma once
 
@@ -32,7 +33,9 @@ struct TransmissionPart
     std::string projectPath;
     std::string wavPath;            ///< empty when not rendered
     double peak = 0.0;
-    int notes = 0;
+    int notes = 0;                  ///< notes played into the plugin from the part's MIDI file
+    std::string midiPath;           ///< a generator's: where its notes are written when rendered
+    int midiEvents = 0;             ///< the MIDI events written there
 };
 
 struct TransmissionResult

@@ -169,8 +169,11 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
         for (int side = 0; side < 2; ++side)
             connections.add(audioLink(last, "output", last == "plugin" ? std::min(side, fx.audioOutputs - 1) : side, side));
 
+        // A generator's notes are written to the part's MIDI file (midi/<part>.mid if it names none), not played into it.
         const auto midi = inSong(part.midi);
-        if (! part.midi.empty() && juce::File(juce::String(midi)).existsAsFile())
+        if (fx.generator)
+            done.midiPath = part.midi.empty() ? songDirectory + "/midi/" + part.name + ".mid" : midi;
+        else if (! part.midi.empty() && juce::File(juce::String(midi)).existsAsFile())
         {
             if (! fx.midiInput)
                 return fail(part.plugin + " takes no MIDI, but the part names " + midi);
@@ -204,6 +207,8 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
                                        "--beats", juce::String(lengthBeats, 6) };
             if (! addon.empty())
                 command.addArray({ "--native-addon", juce::String(addon) });
+            if (! done.midiPath.empty())
+                command.addArray({ "--midi-out", juce::String(done.midiPath), "--midi-node", "plugin" });
             juce::ChildProcess child;
             if (! child.start(command, juce::ChildProcess::wantStdOut | juce::ChildProcess::wantStdErr))
                 return fail("could not run node");
@@ -218,6 +223,8 @@ TransmissionResult renderPluginParts(const Song& song, const std::string& songDi
                     reply = juce::JSON::parse(line);
             done.wavPath = wav;
             done.peak = static_cast<double>(reply.getProperty("peak", 0.0));
+            if (! done.midiPath.empty())
+                done.midiEvents = static_cast<int>(reply.getProperty("midiEvents", 0));
         }
         result.parts.push_back(done);
     }
