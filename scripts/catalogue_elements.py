@@ -26,7 +26,7 @@ GROUPS = {
     "Pitch and spectrum": "PitchShift FreqShifter OctaveDivider PitchTracker TimeStretch SpectralGate SpectralDelay Codec RingModulator",
     "Samples and grains": "Sampler SampleLoad GrainBuffer GrainCloud Granulator NamModel",
     "MIDI and transport": "MidiPitch MidiVelocity MidiCC NoteGate NoteOut MidiInterval Transport Quantise",
-    "Mixing and routing": "Gain VCA Pan Mixer DryWet Select AudioSelect Choke Input Output",
+    "Mixing and routing": "Gain VCA BurstVCA Pan Mixer DryWet Select AudioSelect Choke Input Output",
     "Control maths": "Scale ControlAdd ControlMultiply ControlMax",
     "Monitors": "Oscilloscope FreqAnalyzer",
 }

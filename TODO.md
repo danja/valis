@@ -1,5 +1,12 @@
 ## Misc
 
+* **TR-808 kit** (`circuits/808.ttl`, 19 December 2026): sixteen voices from linux-808's MECHANICS.md and synth.rs, with the
+  new element `val:BurstVCA` for the clap. `tests/engine/Tr808Test.cpp` holds every voice to the service manual's frequency,
+  decay and relative level. Measured, not heard. Needs a listener: whether the bass drum's 2x start reads as the 808 click,
+  whether the cymbal and hats (shared metal bank, filters estimated in linux-808, not from the manual) sound metallic
+  enough, and whether the clap's strikes are too even. Not done: the 808's accent as a per-voice ratio (velocity
+  scales every voice linearly; the manual's accent ratios run from 1.7x for the maracas to 3.7x for the mid tom); the
+  open hat is choked only when its note has ended before the closed hat (a note held over a closed hat is not cut).
 * **Cumbia Cuántica** (avant-garde cumbia; `valis-artifacts/artifacts/cumbia-cuantica/`, built by `scripts/cumbia-cuantica/make.py`): built, rendered and
   mixed (v3, -11.2 LUFS, true peak -1 dBTP, loudness range 3.3 LU; measured, not heard). It uses all five circuits from `scripts/elements-demo/`. Needs a
   listener: whether the surf guitar (`bassman-amp`) sounds like a guitar (`valis-shot is` reads it as a synthesizer preset, 0.63; an electric guitar scores

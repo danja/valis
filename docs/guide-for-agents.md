@@ -530,6 +530,7 @@ This table is a start for common jobs. Each port named in it exists; the test
 | `val:StateVariable` | 12 dB filter with all three responses at once | `in`, `cutoff`, `resonance`, `drive`, `lp`, `bp`, `hp` |
 | `val:Biquad` | shelves, bell, notch, low and high cut | `in`, `mode`, `frequency`, `q`, `out` |
 | `val:OnePole` | 6 dB low-pass or high-pass | `in`, `cutoff`, `mode`, `out` |
+| `val:BurstVCA` | amplifier with an audio-rate train of strikes and a tail (the TR-808 hand clap) | `in`, `trigger`, `count`, `spacing`, `curve`, `tail`, `decay`, `out` |
 | `val:VCA` | voltage-controlled amplifier | `in`, `cv`, `out` |
 | `val:Gain` | fixed gain in decibels | `in`, `gain`, `out` |
 | `val:Mixer` | audio sum | `in`, `left`, `right`, `out` |

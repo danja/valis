@@ -57,6 +57,7 @@ set(VALIS_TESTS
   dsp/MidiCCTest.cpp
   dsp/GlottalTest.cpp
   dsp/SampleHoldTest.cpp
+  dsp/BurstVCATest.cpp
   dsp/StepSequencerTest.cpp
   dsp/WavetableTest.cpp
   dsp/StateVariableDriveTest.cpp
@@ -70,6 +71,7 @@ set(VALIS_TESTS
   engine/ArpQuantiserTest.cpp
   engine/VocoderSpeakTest.cpp
   engine/Tr909VelocityTest.cpp
+  engine/Tr808Test.cpp
   engine/UnitDelayLoopTest.cpp
   engine/FmExamplesTest.cpp
   engine/SampledStringsTest.cpp

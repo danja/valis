@@ -1,0 +1,1786 @@
+# circuits/808.ttl
+#
+# TR-808 drum voices: bass drum, snare, three toms, three congas, rim shot,
+# claves, hand clap, maracas, cowbell, cymbal and open and closed hi-hats, each
+# on its own MIDI note, panned into one stereo mix. The analogue rhythm
+# machine of early hip hop, electro, Miami bass and trap: a long sine kick,
+# a thin ringing snare, a hissing clap and a cowbell of two square waves.
+#
+# Built from the structure and numbers in ~/github/linux-808 (MECHANICS.md
+# and src/synth.rs), which take frequencies, amplitudes and decay times from
+# the TR-808 service manual (page 14, "Checking voices") and the voice
+# circuits from pages 5 and 6 (https://en.wikipedia.org/wiki/Roland_TR-808).
+#
+# What the 808 shares, this circuit shares: one white-noise source for the
+# snare, toms, clap and maracas, and one bank of six square oscillators for
+# the cymbal, the hats and the cowbell. The tuned drums are val:TwinTBridge
+# resonators; the clap's three strikes are a val:BurstVCA.
+#
+# A decay time is given as the service manual gives it, the time for the
+# sound to fall to a tenth, and written in the circuit as the time constant
+# (2.3 times shorter) that val:Envelope and val:TwinTBridge take.
+#
+# Velocity scales every voice; the 808's accent is a louder hit. Each drum
+# holds the velocity of its strike, so it rings on after a short note.
+# Envelopes release as slowly as they decay, so a note's length changes
+# nothing.
+#
+# MIDI note map (General MIDI where the 808 has the sound; the toms on the
+# same notes as 909.ttl, so one pattern plays both):
+#   36  Bass Drum      41  Low Tom        64  Low Conga      49  Cymbal
+#   37  Rim Shot       43  Mid Tom        63  Mid Conga      46  Open Hi-Hat
+#   38  Snare Drum     50  High Tom       62  High Conga     42  Closed Hi-Hat
+#   39  Hand Clap      75  Claves         70  Maracas        56  Cowbell
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:808#> .
+
+:tr808 a val:Circuit , trn:PluginProfile ;
+    trn:role trn:DrumInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "Hip Hop", "Electro", "Trap", "Miami Bass" ;
+    rdfs:label "TR-808" ;
+    val:element
+        # Shared sources
+        :noise , :tomNoise , :metal1 , :metal2 , :metal3 , :metal4 , :metal5 , :metal6 , :metalMix , :metal ,
+        :hiBand ,
+        # Bass Drum
+        :bdGate , :bdPitchEnv , :bdSweep , :bdPitch , :bdOsc , :bdTone , :bdSat , :bdLevel , :bdPan ,
+        # Snare Drum
+        :sdGate , :sdLow , :sdHigh , :sdTone , :sdHeads , :sdLowLevel , :sdWireHp , :sdWireLp , :sdFall1 ,
+        :sdFall1Level , :sdFall2 , :sdFall2Level , :sdFall3 , :sdFall3Level , :sdFall , :sdWireVca ,
+        :sdSnappy , :sdVelHold , :sdVelVca , :sdLevel , :sdPan ,
+        # Low, Mid and High Tom
+        :ltGate , :ltGlideEnv , :ltGlide , :ltPitch , :ltOsc , :ltSkinEnv , :ltSkinVca , :ltSkin , :ltSum ,
+        :ltVelHold , :ltVelVca , :ltLevel , :ltPan , :mtGate , :mtGlideEnv , :mtGlide , :mtPitch , :mtOsc ,
+        :mtSkinEnv , :mtSkinVca , :mtSkin , :mtSum , :mtVelHold , :mtVelVca , :mtLevel , :mtPan , :htGate ,
+        :htGlideEnv , :htGlide , :htPitch , :htOsc , :htSkinEnv , :htSkinVca , :htSkin , :htSum ,
+        :htVelHold , :htVelVca , :htLevel , :htPan ,
+        # Low, Mid and High Conga
+        :lcGate , :lcGlideEnv , :lcGlide , :lcPitch , :lcOsc , :lcLevel , :lcPan , :mcGate , :mcGlideEnv ,
+        :mcGlide , :mcPitch , :mcOsc , :mcLevel , :mcPan , :hcGate , :hcGlideEnv , :hcGlide , :hcPitch ,
+        :hcOsc , :hcLevel , :hcPan ,
+        # Rim Shot
+        :rsGate , :rsLow , :rsHigh , :rsLowLevel , :rsSum , :rsSwing , :rsHpf , :rsLevel , :rsPan ,
+        # Claves
+        :clGate , :clOsc , :clLevel , :clPan ,
+        # Hand Clap
+        :cpGate , :cpBpf , :cpBurst , :cpLpf , :cpVelHold , :cpVelVca , :cpLevel , :cpPan ,
+        # Maracas
+        :maGate , :maHpf , :maEnv , :maVca , :maVelHold , :maVelVca , :maLevel , :maPan ,
+        # Cowbell
+        :cbGate , :cbMix , :cbBpf , :cbLpf , :cbDrop , :cbRing , :cbDropLevel , :cbRingLevel , :cbEnv ,
+        :cbVca , :cbVelHold , :cbVelVca , :cbLevel , :cbPan ,
+        # Cymbal
+        :cyGate , :cyLowBand , :cyMidHp , :cyTopHp , :cyTone , :cyBody , :cyEnv , :cyBodyVca , :cyTopEnv ,
+        :cyTopVca , :cyTopLevel , :cySum , :cyVelHold , :cyVelVca , :cyLevel , :cyPan ,
+        # Open and Closed Hi-Hat
+        :hhHp , :chGate , :chEnv , :chVca , :chVelHold , :chVelVca , :chLevel , :chPan , :ohGate , :ohEnv ,
+        :ohVca , :ohStrike , :ohLatch , :ohFade , :ohChoke , :ohVelHold , :ohVelVca , :ohLevel , :ohPan ,
+        # Output stage
+        :mix , :out ;
+    val:arc
+        # Shared sources
+        :aNoiseTomNoise , :aMetal1MetalMix , :aMetal2MetalMix , :aMetal3MetalMix , :aMetal4MetalMix ,
+        :aMetal5MetalMix , :aMetal6MetalMix , :aMetalMixMetal , :aMetalHiBand ,
+        # Bass Drum
+        :aBdGateBdPitchEnvGate , :aBdPitchEnvBdSweep , :aBdSweepBdPitchA , :aBdPitchBdOscFrequency ,
+        :aBdGateBdOscTrigger , :aBdGateBdOscVelocity , :aBdOscBdTone , :aBdToneBdSat , :aBdSatBdLevel ,
+        :aBdLevelBdPan , :aBdPanMixL , :aBdPanMixR ,
+        # Snare Drum
+        :aSdGateSdLowTrigger , :aSdGateSdLowVelocity , :aSdGateSdHighTrigger , :aSdGateSdHighVelocity ,
+        :aSdLowSdLowLevel , :aSdLowLevelSdHeads , :aSdHighSdTone , :aSdToneSdHeads , :aNoiseSdWireHp ,
+        :aSdWireHpSdWireLp , :aSdGateSdFall1Gate , :aSdFall1SdFall1Level , :aSdGateSdFall2Gate ,
+        :aSdFall2SdFall2Level , :aSdGateSdFall3Gate , :aSdFall3SdFall3Level , :aSdFall1LevelSdFallA ,
+        :aSdFall2LevelSdFallB , :aSdFall3LevelSdFallC , :aSdWireLpSdWireVca , :aSdFallSdWireVcaCv ,
+        :aSdWireVcaSdSnappy , :aSdGateSdVelHold , :aSdGateSdVelHoldTrigger , :aSdVelHoldSdVelVcaCv ,
+        :aSdSnappySdVelVca , :aSdVelVcaSdHeads , :aSdHeadsSdLevel , :aSdLevelSdPan , :aSdPanMixL ,
+        :aSdPanMixR ,
+        # Low, Mid and High Tom
+        :aLtGateLtGlideEnvGate , :aLtGlideEnvLtGlide , :aLtGlideLtPitchA , :aLtPitchLtOscFrequency ,
+        :aLtGateLtOscTrigger , :aLtGateLtOscVelocity , :aTomNoiseLtSkinVca , :aLtGateLtSkinEnvGate ,
+        :aLtSkinEnvLtSkinVcaCv , :aLtSkinVcaLtSkin , :aLtGateLtVelHold , :aLtGateLtVelHoldTrigger ,
+        :aLtVelHoldLtVelVcaCv , :aLtSkinLtVelVca , :aLtOscLtSum , :aLtVelVcaLtSum , :aLtSumLtLevel ,
+        :aLtLevelLtPan , :aLtPanMixL , :aLtPanMixR , :aMtGateMtGlideEnvGate , :aMtGlideEnvMtGlide ,
+        :aMtGlideMtPitchA , :aMtPitchMtOscFrequency , :aMtGateMtOscTrigger , :aMtGateMtOscVelocity ,
+        :aTomNoiseMtSkinVca , :aMtGateMtSkinEnvGate , :aMtSkinEnvMtSkinVcaCv , :aMtSkinVcaMtSkin ,
+        :aMtGateMtVelHold , :aMtGateMtVelHoldTrigger , :aMtVelHoldMtVelVcaCv , :aMtSkinMtVelVca ,
+        :aMtOscMtSum , :aMtVelVcaMtSum , :aMtSumMtLevel , :aMtLevelMtPan , :aMtPanMixL , :aMtPanMixR ,
+        :aHtGateHtGlideEnvGate , :aHtGlideEnvHtGlide , :aHtGlideHtPitchA , :aHtPitchHtOscFrequency ,
+        :aHtGateHtOscTrigger , :aHtGateHtOscVelocity , :aTomNoiseHtSkinVca , :aHtGateHtSkinEnvGate ,
+        :aHtSkinEnvHtSkinVcaCv , :aHtSkinVcaHtSkin , :aHtGateHtVelHold , :aHtGateHtVelHoldTrigger ,
+        :aHtVelHoldHtVelVcaCv , :aHtSkinHtVelVca , :aHtOscHtSum , :aHtVelVcaHtSum , :aHtSumHtLevel ,
+        :aHtLevelHtPan , :aHtPanMixL , :aHtPanMixR ,
+        # Low, Mid and High Conga
+        :aLcGateLcGlideEnvGate , :aLcGlideEnvLcGlide , :aLcGlideLcPitchA , :aLcPitchLcOscFrequency ,
+        :aLcGateLcOscTrigger , :aLcGateLcOscVelocity , :aLcOscLcLevel , :aLcLevelLcPan , :aLcPanMixL ,
+        :aLcPanMixR , :aMcGateMcGlideEnvGate , :aMcGlideEnvMcGlide , :aMcGlideMcPitchA ,
+        :aMcPitchMcOscFrequency , :aMcGateMcOscTrigger , :aMcGateMcOscVelocity , :aMcOscMcLevel ,
+        :aMcLevelMcPan , :aMcPanMixL , :aMcPanMixR , :aHcGateHcGlideEnvGate , :aHcGlideEnvHcGlide ,
+        :aHcGlideHcPitchA , :aHcPitchHcOscFrequency , :aHcGateHcOscTrigger , :aHcGateHcOscVelocity ,
+        :aHcOscHcLevel , :aHcLevelHcPan , :aHcPanMixL , :aHcPanMixR ,
+        # Rim Shot
+        :aRsGateRsLowTrigger , :aRsGateRsLowVelocity , :aRsGateRsHighTrigger , :aRsGateRsHighVelocity ,
+        :aRsLowRsLowLevel , :aRsLowLevelRsSum , :aRsHighRsSum , :aRsSumRsSwing , :aRsSwingRsHpf ,
+        :aRsHpfRsLevel , :aRsLevelRsPan , :aRsPanMixL , :aRsPanMixR ,
+        # Claves
+        :aClGateClOscTrigger , :aClGateClOscVelocity , :aClOscClLevel , :aClLevelClPan , :aClPanMixL ,
+        :aClPanMixR ,
+        # Hand Clap
+        :aNoiseCpBpf , :aCpBpfCpBurst , :aCpGateCpBurstTrigger , :aCpBurstCpLpf , :aCpGateCpVelHold ,
+        :aCpGateCpVelHoldTrigger , :aCpVelHoldCpVelVcaCv , :aCpLpfCpVelVca , :aCpVelVcaCpLevel ,
+        :aCpLevelCpPan , :aCpPanMixL , :aCpPanMixR ,
+        # Maracas
+        :aNoiseMaHpf , :aMaHpfMaVca , :aMaGateMaEnvGate , :aMaEnvMaVcaCv , :aMaGateMaVelHold ,
+        :aMaGateMaVelHoldTrigger , :aMaVelHoldMaVelVcaCv , :aMaVcaMaVelVca , :aMaVelVcaMaLevel ,
+        :aMaLevelMaPan , :aMaPanMixL , :aMaPanMixR ,
+        # Cowbell
+        :aMetal5CbMix , :aMetal6CbMix , :aCbMixCbBpf , :aCbBpfCbLpf , :aCbGateCbDropGate ,
+        :aCbDropCbDropLevel , :aCbGateCbRingGate , :aCbRingCbRingLevel , :aCbDropLevelCbEnvA ,
+        :aCbRingLevelCbEnvB , :aCbLpfCbVca , :aCbEnvCbVcaCv , :aCbGateCbVelHold , :aCbGateCbVelHoldTrigger ,
+        :aCbVelHoldCbVelVcaCv , :aCbVcaCbVelVca , :aCbVelVcaCbLevel , :aCbLevelCbPan , :aCbPanMixL ,
+        :aCbPanMixR ,
+        # Cymbal
+        :aMetalCyLowBand , :aHiBandCyMidHp , :aHiBandCyTopHp , :aCyLowBandCyTone , :aCyToneCyBody ,
+        :aCyMidHpCyBody , :aCyBodyCyBodyVca , :aCyGateCyEnvGate , :aCyEnvCyBodyVcaCv , :aCyTopHpCyTopVca ,
+        :aCyGateCyTopEnvGate , :aCyTopEnvCyTopVcaCv , :aCyTopVcaCyTopLevel , :aCyBodyVcaCySum ,
+        :aCyTopLevelCySum , :aCyGateCyVelHold , :aCyGateCyVelHoldTrigger , :aCyVelHoldCyVelVcaCv ,
+        :aCySumCyVelVca , :aCyVelVcaCyLevel , :aCyLevelCyPan , :aCyPanMixL , :aCyPanMixR ,
+        # Open and Closed Hi-Hat
+        :aHiBandHhHp , :aHhHpChVca , :aChGateChEnvGate , :aChEnvChVcaCv , :aChGateChVelHold ,
+        :aChGateChVelHoldTrigger , :aChVelHoldChVelVcaCv , :aChVcaChVelVca , :aChVelVcaChLevel ,
+        :aChLevelChPan , :aChPanMixL , :aChPanMixR , :aHhHpOhVca , :aOhGateOhEnvGate , :aOhEnvOhVcaCv ,
+        :aOhGateOhStrikeA , :aChGateOhStrikeB , :aOhStrikeOhLatchTrigger , :aOhGateOhLatch ,
+        :aOhLatchOhFade , :aOhFadeOhChokeCv , :aOhVcaOhChoke , :aOhGateOhVelHold , :aOhGateOhVelHoldTrigger ,
+        :aOhVelHoldOhVelVcaCv , :aOhChokeOhVelVca , :aOhVelVcaOhLevel , :aOhLevelOhPan , :aOhPanMixL ,
+        :aOhPanMixR ,
+        # Output stage
+        :aMixOutLeft , :aMixOutRight .
+
+################################################################
+# Shared sources                                               #
+#                                                              #
+# The 808 has one white-noise transistor and one bank of six   #
+# square oscillators, shared by every voice that uses them. So #
+# does this: two voices that sound together take the same      #
+# noise. Metal frequencies 205.3, 304.4, 369.6, 522.7, 540 and #
+# 800 Hz; the cowbell takes the last two alone.                #
+################################################################
+
+:noise a val:Noise ; val:colour 0.0 .
+:tomNoise a val:StateVariable ; val:cutoff 1500.0 ; val:resonance 0.6 .   # low-passed noise for the toms' skin
+:metal1 a val:Oscillator ; val:shape 2 ; val:frequency 205.3 .   # square
+:metal2 a val:Oscillator ; val:shape 2 ; val:frequency 304.4 .
+:metal3 a val:Oscillator ; val:shape 2 ; val:frequency 369.6 .
+:metal4 a val:Oscillator ; val:shape 2 ; val:frequency 522.7 .
+:metal5 a val:Oscillator ; val:shape 2 ; val:frequency 540.0 .
+:metal6 a val:Oscillator ; val:shape 2 ; val:frequency 800.0 .
+:metalMix a val:Mixer .
+:metal a val:Gain ; val:gain -15.6 .   # the sum of six squares, back to the level of one
+:hiBand a val:StateVariable ; val:cutoff 7100.0 ; val:resonance 2.0 .   # the high range of the metal, for the hats and the cymbal
+
+
+:aNoiseTomNoise a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :tomNoise ; val:port "in" ] .
+
+:aMetal1MetalMix a val:Arc ;
+    val:from [ val:node :metal1 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetal2MetalMix a val:Arc ;
+    val:from [ val:node :metal2 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetal3MetalMix a val:Arc ;
+    val:from [ val:node :metal3 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetal4MetalMix a val:Arc ;
+    val:from [ val:node :metal4 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetal5MetalMix a val:Arc ;
+    val:from [ val:node :metal5 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetal6MetalMix a val:Arc ;
+    val:from [ val:node :metal6 ; val:port "out" ] ;
+    val:to   [ val:node :metalMix ; val:port "in" ] .
+
+:aMetalMixMetal a val:Arc ;
+    val:from [ val:node :metalMix ; val:port "out" ] ;
+    val:to   [ val:node :metal ; val:port "in" ] .
+
+:aMetalHiBand a val:Arc ;
+    val:from [ val:node :metal ; val:port "out" ] ;
+    val:to   [ val:node :hiBand ; val:port "in" ] .
+
+################################################################
+# Bass Drum  (MIDI note 36)                                    #
+#                                                              #
+# A 56 Hz bridged-T. For about a quarter of a cycle after the  #
+# trigger its time constant is halved, so it starts at twice   #
+# the pitch: a fast pitch envelope from 2x down to 1x. TONE is #
+# a low-pass on the output, from a dull thump to a click; a    #
+# little saturation follows. Decay is the ring's time          #
+# constant: the manual's 50 / 300 / 800 ms to a tenth is 2.3   #
+# times it.                                                    #
+################################################################
+
+:bdGate a val:NoteGate ; val:note 36 .
+:bdPitchEnv a val:Envelope ; val:attack 0.1 ; val:decay 3.0 ; val:sustain 0.0 ; val:release 3.0 .
+:bdSweep a val:Scale ; val:min 1.0 ; val:max 2.0 .   # pitch ratio: 2 at the strike, 1 once it settles
+:bdPitch a val:ControlMultiply ; val:b 56.0 .   # b is the tuning
+:bdOsc a val:TwinTBridge ; val:decay 109.5 .   # 0.84 of the manual's time: the tone filter and saturation lengthen the tail
+:bdTone a val:Biquad ; val:mode 5 ; val:frequency 1000.0 ; val:q 0.6 .   # TONE
+:bdSat a val:Tanh ; val:gain 1.4 .
+:bdLevel a val:Gain ; val:gain -1.9 .
+:bdPan a val:Pan ; val:pan 0.0 .
+
+
+:aBdGateBdPitchEnvGate a val:ControlArc ;
+    val:from [ val:node :bdGate ; val:port "gate" ] ;
+    val:to   [ val:node :bdPitchEnv ; val:port "gate" ] .
+
+:aBdPitchEnvBdSweep a val:ControlArc ;
+    val:from [ val:node :bdPitchEnv ; val:port "out" ] ;
+    val:to   [ val:node :bdSweep ; val:port "in" ] .
+
+:aBdSweepBdPitchA a val:ControlArc ;
+    val:from [ val:node :bdSweep ; val:port "out" ] ;
+    val:to   [ val:node :bdPitch ; val:port "a" ] .
+
+:aBdPitchBdOscFrequency a val:ControlArc ;
+    val:from [ val:node :bdPitch ; val:port "out" ] ;
+    val:to   [ val:node :bdOsc ; val:port "frequency" ] .
+
+:aBdGateBdOscTrigger a val:ControlArc ;
+    val:from [ val:node :bdGate ; val:port "gate" ] ;
+    val:to   [ val:node :bdOsc ; val:port "trigger" ] .
+
+:aBdGateBdOscVelocity a val:ControlArc ;
+    val:from [ val:node :bdGate ; val:port "velocity" ] ;
+    val:to   [ val:node :bdOsc ; val:port "velocity" ] .
+
+:aBdOscBdTone a val:Arc ;
+    val:from [ val:node :bdOsc ; val:port "out" ] ;
+    val:to   [ val:node :bdTone ; val:port "in" ] .
+
+:aBdToneBdSat a val:Arc ;
+    val:from [ val:node :bdTone ; val:port "out" ] ;
+    val:to   [ val:node :bdSat ; val:port "in" ] .
+
+:aBdSatBdLevel a val:Arc ;
+    val:from [ val:node :bdSat ; val:port "out" ] ;
+    val:to   [ val:node :bdLevel ; val:port "in" ] .
+
+:aBdLevelBdPan a val:Arc ;
+    val:from [ val:node :bdLevel ; val:port "out" ] ;
+    val:to   [ val:node :bdPan ; val:port "in" ] .
+
+:aBdPanMixL a val:Arc ;
+    val:from [ val:node :bdPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aBdPanMixR a val:Arc ;
+    val:from [ val:node :bdPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Snare Drum  (MIDI note 38)                                   #
+#                                                              #
+# Two bridged-T networks, 238 Hz and 476 Hz, 60 ms to a tenth. #
+# TONE (VR8) is the level of the upper one against the lower.  #
+# SNAPPY (VR9) is the snare wires: noise, high-passed at 1.8   #
+# kHz, through an envelope that falls in three stages.         #
+################################################################
+
+:sdGate a val:NoteGate ; val:note 38 .
+:sdLow a val:TwinTBridge ; val:frequency 238.0 ; val:decay 26.1 .
+:sdHigh a val:TwinTBridge ; val:frequency 476.0 ; val:decay 20.9 .
+:sdTone a val:Gain ; val:gain -2.0 .   # TONE: the upper head against the lower
+:sdHeads a val:Mixer .
+:sdLowLevel a val:Gain ; val:gain -3.0 .
+:sdWireHp a val:StateVariable ; val:cutoff 1800.0 ; val:resonance 0.7 .
+:sdWireLp a val:StateVariable ; val:cutoff 8000.0 ; val:resonance 0.6 .
+:sdFall1 a val:Envelope ; val:attack 0.1 ; val:decay 6.0 ; val:sustain 0.0 ; val:release 6.0 .
+:sdFall1Level a val:Scale ; val:min 0.0 ; val:max 0.55 .
+:sdFall2 a val:Envelope ; val:attack 0.1 ; val:decay 35.0 ; val:sustain 0.0 ; val:release 35.0 .
+:sdFall2Level a val:Scale ; val:min 0.0 ; val:max 0.3 .
+:sdFall3 a val:Envelope ; val:attack 0.1 ; val:decay 130.0 ; val:sustain 0.0 ; val:release 130.0 .
+:sdFall3Level a val:Scale ; val:min 0.0 ; val:max 0.15 .
+:sdFall a val:ControlAdd .   # the three stages of the snappy envelope
+:sdWireVca a val:VCA .
+:sdSnappy a val:Gain ; val:gain -2.0 .   # SNAPPY
+:sdVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:sdVelVca a val:VCA .
+:sdLevel a val:Gain ; val:gain -7.5 .
+:sdPan a val:Pan ; val:pan 0.0 .
+
+
+:aSdGateSdLowTrigger a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdLow ; val:port "trigger" ] .
+
+:aSdGateSdLowVelocity a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "velocity" ] ;
+    val:to   [ val:node :sdLow ; val:port "velocity" ] .
+
+:aSdGateSdHighTrigger a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdHigh ; val:port "trigger" ] .
+
+:aSdGateSdHighVelocity a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "velocity" ] ;
+    val:to   [ val:node :sdHigh ; val:port "velocity" ] .
+
+:aSdLowSdLowLevel a val:Arc ;
+    val:from [ val:node :sdLow ; val:port "out" ] ;
+    val:to   [ val:node :sdLowLevel ; val:port "in" ] .
+
+:aSdLowLevelSdHeads a val:Arc ;
+    val:from [ val:node :sdLowLevel ; val:port "out" ] ;
+    val:to   [ val:node :sdHeads ; val:port "in" ] .
+
+:aSdHighSdTone a val:Arc ;
+    val:from [ val:node :sdHigh ; val:port "out" ] ;
+    val:to   [ val:node :sdTone ; val:port "in" ] .
+
+:aSdToneSdHeads a val:Arc ;
+    val:from [ val:node :sdTone ; val:port "out" ] ;
+    val:to   [ val:node :sdHeads ; val:port "in" ] .
+
+:aNoiseSdWireHp a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :sdWireHp ; val:port "in" ] .
+
+:aSdWireHpSdWireLp a val:Arc ;
+    val:from [ val:node :sdWireHp ; val:port "hp" ] ;
+    val:to   [ val:node :sdWireLp ; val:port "in" ] .
+
+:aSdGateSdFall1Gate a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdFall1 ; val:port "gate" ] .
+
+:aSdFall1SdFall1Level a val:ControlArc ;
+    val:from [ val:node :sdFall1 ; val:port "out" ] ;
+    val:to   [ val:node :sdFall1Level ; val:port "in" ] .
+
+:aSdGateSdFall2Gate a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdFall2 ; val:port "gate" ] .
+
+:aSdFall2SdFall2Level a val:ControlArc ;
+    val:from [ val:node :sdFall2 ; val:port "out" ] ;
+    val:to   [ val:node :sdFall2Level ; val:port "in" ] .
+
+:aSdGateSdFall3Gate a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdFall3 ; val:port "gate" ] .
+
+:aSdFall3SdFall3Level a val:ControlArc ;
+    val:from [ val:node :sdFall3 ; val:port "out" ] ;
+    val:to   [ val:node :sdFall3Level ; val:port "in" ] .
+
+:aSdFall1LevelSdFallA a val:ControlArc ;
+    val:from [ val:node :sdFall1Level ; val:port "out" ] ;
+    val:to   [ val:node :sdFall ; val:port "a" ] .
+
+:aSdFall2LevelSdFallB a val:ControlArc ;
+    val:from [ val:node :sdFall2Level ; val:port "out" ] ;
+    val:to   [ val:node :sdFall ; val:port "b" ] .
+
+:aSdFall3LevelSdFallC a val:ControlArc ;
+    val:from [ val:node :sdFall3Level ; val:port "out" ] ;
+    val:to   [ val:node :sdFall ; val:port "c" ] .
+
+:aSdWireLpSdWireVca a val:Arc ;
+    val:from [ val:node :sdWireLp ; val:port "lp" ] ;
+    val:to   [ val:node :sdWireVca ; val:port "in" ] .
+
+:aSdFallSdWireVcaCv a val:ControlArc ;
+    val:from [ val:node :sdFall ; val:port "out" ] ;
+    val:to   [ val:node :sdWireVca ; val:port "cv" ] .
+
+:aSdWireVcaSdSnappy a val:Arc ;
+    val:from [ val:node :sdWireVca ; val:port "out" ] ;
+    val:to   [ val:node :sdSnappy ; val:port "in" ] .
+
+:aSdGateSdVelHold a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "velocity" ] ;
+    val:to   [ val:node :sdVelHold ; val:port "in" ] .
+
+:aSdGateSdVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :sdGate ; val:port "gate" ] ;
+    val:to   [ val:node :sdVelHold ; val:port "trigger" ] .
+
+:aSdVelHoldSdVelVcaCv a val:ControlArc ;
+    val:from [ val:node :sdVelHold ; val:port "out" ] ;
+    val:to   [ val:node :sdVelVca ; val:port "cv" ] .
+
+:aSdSnappySdVelVca a val:Arc ;
+    val:from [ val:node :sdSnappy ; val:port "out" ] ;
+    val:to   [ val:node :sdVelVca ; val:port "in" ] .
+
+:aSdVelVcaSdHeads a val:Arc ;
+    val:from [ val:node :sdVelVca ; val:port "out" ] ;
+    val:to   [ val:node :sdHeads ; val:port "in" ] .
+
+:aSdHeadsSdLevel a val:Arc ;
+    val:from [ val:node :sdHeads ; val:port "out" ] ;
+    val:to   [ val:node :sdLevel ; val:port "in" ] .
+
+:aSdLevelSdPan a val:Arc ;
+    val:from [ val:node :sdLevel ; val:port "out" ] ;
+    val:to   [ val:node :sdPan ; val:port "in" ] .
+
+:aSdPanMixL a val:Arc ;
+    val:from [ val:node :sdPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aSdPanMixR a val:Arc ;
+    val:from [ val:node :sdPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Low, Mid and High Tom  (MIDI notes 41, 43, 50)               #
+#                                                              #
+# Bridged-T networks with diodes: the pitch is about 8 %       #
+# higher while the drum is loud and falls as it dies away. A   #
+# little low-passed noise, a little longer than the ring, is   #
+# mixed in. Tunings are the service manual's low / mid / high; #
+# the knob spans them. Decay to a tenth: 200, 130 and 100 ms.  #
+################################################################
+
+:ltGate a val:NoteGate ; val:note 41 .
+:ltGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 86.9 ; val:sustain 0.0 ; val:release 86.9 .   # follows the ring, for the diode pitch glide
+:ltGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:ltPitch a val:ControlMultiply ; val:b 90.0 .   # b is the tuning
+:ltOsc a val:TwinTBridge ; val:decay 86.9 .
+:ltSkinEnv a val:Envelope ; val:attack 0.1 ; val:decay 113.0 ; val:sustain 0.0 ; val:release 113.0 .
+:ltSkinVca a val:VCA .
+:ltSkin a val:Gain ; val:gain -24.0 .   # pink-ish noise, a little longer than the ring
+:ltSum a val:Mixer .
+:ltVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:ltVelVca a val:VCA .
+:ltLevel a val:Gain ; val:gain -3.2 .
+:ltPan a val:Pan ; val:pan -0.4 .
+:mtGate a val:NoteGate ; val:note 43 .
+:mtGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 56.5 ; val:sustain 0.0 ; val:release 56.5 .   # follows the ring, for the diode pitch glide
+:mtGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:mtPitch a val:ControlMultiply ; val:b 135.0 .   # b is the tuning
+:mtOsc a val:TwinTBridge ; val:decay 56.5 .
+:mtSkinEnv a val:Envelope ; val:attack 0.1 ; val:decay 73.5 ; val:sustain 0.0 ; val:release 73.5 .
+:mtSkinVca a val:VCA .
+:mtSkin a val:Gain ; val:gain -24.0 .   # pink-ish noise, a little longer than the ring
+:mtSum a val:Mixer .
+:mtVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:mtVelVca a val:VCA .
+:mtLevel a val:Gain ; val:gain -2.0 .
+:mtPan a val:Pan ; val:pan 0.0 .
+:htGate a val:NoteGate ; val:note 50 .
+:htGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 43.4 ; val:sustain 0.0 ; val:release 43.4 .   # follows the ring, for the diode pitch glide
+:htGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:htPitch a val:ControlMultiply ; val:b 185.0 .   # b is the tuning
+:htOsc a val:TwinTBridge ; val:decay 43.4 .
+:htSkinEnv a val:Envelope ; val:attack 0.1 ; val:decay 56.4 ; val:sustain 0.0 ; val:release 56.4 .
+:htSkinVca a val:VCA .
+:htSkin a val:Gain ; val:gain -24.0 .   # pink-ish noise, a little longer than the ring
+:htSum a val:Mixer .
+:htVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:htVelVca a val:VCA .
+:htLevel a val:Gain ; val:gain -3.3 .
+:htPan a val:Pan ; val:pan 0.4 .
+
+
+:aLtGateLtGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "gate" ] ;
+    val:to   [ val:node :ltGlideEnv ; val:port "gate" ] .
+
+:aLtGlideEnvLtGlide a val:ControlArc ;
+    val:from [ val:node :ltGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :ltGlide ; val:port "in" ] .
+
+:aLtGlideLtPitchA a val:ControlArc ;
+    val:from [ val:node :ltGlide ; val:port "out" ] ;
+    val:to   [ val:node :ltPitch ; val:port "a" ] .
+
+:aLtPitchLtOscFrequency a val:ControlArc ;
+    val:from [ val:node :ltPitch ; val:port "out" ] ;
+    val:to   [ val:node :ltOsc ; val:port "frequency" ] .
+
+:aLtGateLtOscTrigger a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "gate" ] ;
+    val:to   [ val:node :ltOsc ; val:port "trigger" ] .
+
+:aLtGateLtOscVelocity a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "velocity" ] ;
+    val:to   [ val:node :ltOsc ; val:port "velocity" ] .
+
+:aTomNoiseLtSkinVca a val:Arc ;
+    val:from [ val:node :tomNoise ; val:port "lp" ] ;
+    val:to   [ val:node :ltSkinVca ; val:port "in" ] .
+
+:aLtGateLtSkinEnvGate a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "gate" ] ;
+    val:to   [ val:node :ltSkinEnv ; val:port "gate" ] .
+
+:aLtSkinEnvLtSkinVcaCv a val:ControlArc ;
+    val:from [ val:node :ltSkinEnv ; val:port "out" ] ;
+    val:to   [ val:node :ltSkinVca ; val:port "cv" ] .
+
+:aLtSkinVcaLtSkin a val:Arc ;
+    val:from [ val:node :ltSkinVca ; val:port "out" ] ;
+    val:to   [ val:node :ltSkin ; val:port "in" ] .
+
+:aLtGateLtVelHold a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "velocity" ] ;
+    val:to   [ val:node :ltVelHold ; val:port "in" ] .
+
+:aLtGateLtVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :ltGate ; val:port "gate" ] ;
+    val:to   [ val:node :ltVelHold ; val:port "trigger" ] .
+
+:aLtVelHoldLtVelVcaCv a val:ControlArc ;
+    val:from [ val:node :ltVelHold ; val:port "out" ] ;
+    val:to   [ val:node :ltVelVca ; val:port "cv" ] .
+
+:aLtSkinLtVelVca a val:Arc ;
+    val:from [ val:node :ltSkin ; val:port "out" ] ;
+    val:to   [ val:node :ltVelVca ; val:port "in" ] .
+
+:aLtOscLtSum a val:Arc ;
+    val:from [ val:node :ltOsc ; val:port "out" ] ;
+    val:to   [ val:node :ltSum ; val:port "in" ] .
+
+:aLtVelVcaLtSum a val:Arc ;
+    val:from [ val:node :ltVelVca ; val:port "out" ] ;
+    val:to   [ val:node :ltSum ; val:port "in" ] .
+
+:aLtSumLtLevel a val:Arc ;
+    val:from [ val:node :ltSum ; val:port "out" ] ;
+    val:to   [ val:node :ltLevel ; val:port "in" ] .
+
+:aLtLevelLtPan a val:Arc ;
+    val:from [ val:node :ltLevel ; val:port "out" ] ;
+    val:to   [ val:node :ltPan ; val:port "in" ] .
+
+:aLtPanMixL a val:Arc ;
+    val:from [ val:node :ltPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aLtPanMixR a val:Arc ;
+    val:from [ val:node :ltPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+:aMtGateMtGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "gate" ] ;
+    val:to   [ val:node :mtGlideEnv ; val:port "gate" ] .
+
+:aMtGlideEnvMtGlide a val:ControlArc ;
+    val:from [ val:node :mtGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :mtGlide ; val:port "in" ] .
+
+:aMtGlideMtPitchA a val:ControlArc ;
+    val:from [ val:node :mtGlide ; val:port "out" ] ;
+    val:to   [ val:node :mtPitch ; val:port "a" ] .
+
+:aMtPitchMtOscFrequency a val:ControlArc ;
+    val:from [ val:node :mtPitch ; val:port "out" ] ;
+    val:to   [ val:node :mtOsc ; val:port "frequency" ] .
+
+:aMtGateMtOscTrigger a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "gate" ] ;
+    val:to   [ val:node :mtOsc ; val:port "trigger" ] .
+
+:aMtGateMtOscVelocity a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "velocity" ] ;
+    val:to   [ val:node :mtOsc ; val:port "velocity" ] .
+
+:aTomNoiseMtSkinVca a val:Arc ;
+    val:from [ val:node :tomNoise ; val:port "lp" ] ;
+    val:to   [ val:node :mtSkinVca ; val:port "in" ] .
+
+:aMtGateMtSkinEnvGate a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "gate" ] ;
+    val:to   [ val:node :mtSkinEnv ; val:port "gate" ] .
+
+:aMtSkinEnvMtSkinVcaCv a val:ControlArc ;
+    val:from [ val:node :mtSkinEnv ; val:port "out" ] ;
+    val:to   [ val:node :mtSkinVca ; val:port "cv" ] .
+
+:aMtSkinVcaMtSkin a val:Arc ;
+    val:from [ val:node :mtSkinVca ; val:port "out" ] ;
+    val:to   [ val:node :mtSkin ; val:port "in" ] .
+
+:aMtGateMtVelHold a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "velocity" ] ;
+    val:to   [ val:node :mtVelHold ; val:port "in" ] .
+
+:aMtGateMtVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :mtGate ; val:port "gate" ] ;
+    val:to   [ val:node :mtVelHold ; val:port "trigger" ] .
+
+:aMtVelHoldMtVelVcaCv a val:ControlArc ;
+    val:from [ val:node :mtVelHold ; val:port "out" ] ;
+    val:to   [ val:node :mtVelVca ; val:port "cv" ] .
+
+:aMtSkinMtVelVca a val:Arc ;
+    val:from [ val:node :mtSkin ; val:port "out" ] ;
+    val:to   [ val:node :mtVelVca ; val:port "in" ] .
+
+:aMtOscMtSum a val:Arc ;
+    val:from [ val:node :mtOsc ; val:port "out" ] ;
+    val:to   [ val:node :mtSum ; val:port "in" ] .
+
+:aMtVelVcaMtSum a val:Arc ;
+    val:from [ val:node :mtVelVca ; val:port "out" ] ;
+    val:to   [ val:node :mtSum ; val:port "in" ] .
+
+:aMtSumMtLevel a val:Arc ;
+    val:from [ val:node :mtSum ; val:port "out" ] ;
+    val:to   [ val:node :mtLevel ; val:port "in" ] .
+
+:aMtLevelMtPan a val:Arc ;
+    val:from [ val:node :mtLevel ; val:port "out" ] ;
+    val:to   [ val:node :mtPan ; val:port "in" ] .
+
+:aMtPanMixL a val:Arc ;
+    val:from [ val:node :mtPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aMtPanMixR a val:Arc ;
+    val:from [ val:node :mtPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+:aHtGateHtGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "gate" ] ;
+    val:to   [ val:node :htGlideEnv ; val:port "gate" ] .
+
+:aHtGlideEnvHtGlide a val:ControlArc ;
+    val:from [ val:node :htGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :htGlide ; val:port "in" ] .
+
+:aHtGlideHtPitchA a val:ControlArc ;
+    val:from [ val:node :htGlide ; val:port "out" ] ;
+    val:to   [ val:node :htPitch ; val:port "a" ] .
+
+:aHtPitchHtOscFrequency a val:ControlArc ;
+    val:from [ val:node :htPitch ; val:port "out" ] ;
+    val:to   [ val:node :htOsc ; val:port "frequency" ] .
+
+:aHtGateHtOscTrigger a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "gate" ] ;
+    val:to   [ val:node :htOsc ; val:port "trigger" ] .
+
+:aHtGateHtOscVelocity a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "velocity" ] ;
+    val:to   [ val:node :htOsc ; val:port "velocity" ] .
+
+:aTomNoiseHtSkinVca a val:Arc ;
+    val:from [ val:node :tomNoise ; val:port "lp" ] ;
+    val:to   [ val:node :htSkinVca ; val:port "in" ] .
+
+:aHtGateHtSkinEnvGate a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "gate" ] ;
+    val:to   [ val:node :htSkinEnv ; val:port "gate" ] .
+
+:aHtSkinEnvHtSkinVcaCv a val:ControlArc ;
+    val:from [ val:node :htSkinEnv ; val:port "out" ] ;
+    val:to   [ val:node :htSkinVca ; val:port "cv" ] .
+
+:aHtSkinVcaHtSkin a val:Arc ;
+    val:from [ val:node :htSkinVca ; val:port "out" ] ;
+    val:to   [ val:node :htSkin ; val:port "in" ] .
+
+:aHtGateHtVelHold a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "velocity" ] ;
+    val:to   [ val:node :htVelHold ; val:port "in" ] .
+
+:aHtGateHtVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :htGate ; val:port "gate" ] ;
+    val:to   [ val:node :htVelHold ; val:port "trigger" ] .
+
+:aHtVelHoldHtVelVcaCv a val:ControlArc ;
+    val:from [ val:node :htVelHold ; val:port "out" ] ;
+    val:to   [ val:node :htVelVca ; val:port "cv" ] .
+
+:aHtSkinHtVelVca a val:Arc ;
+    val:from [ val:node :htSkin ; val:port "out" ] ;
+    val:to   [ val:node :htVelVca ; val:port "in" ] .
+
+:aHtOscHtSum a val:Arc ;
+    val:from [ val:node :htOsc ; val:port "out" ] ;
+    val:to   [ val:node :htSum ; val:port "in" ] .
+
+:aHtVelVcaHtSum a val:Arc ;
+    val:from [ val:node :htVelVca ; val:port "out" ] ;
+    val:to   [ val:node :htSum ; val:port "in" ] .
+
+:aHtSumHtLevel a val:Arc ;
+    val:from [ val:node :htSum ; val:port "out" ] ;
+    val:to   [ val:node :htLevel ; val:port "in" ] .
+
+:aHtLevelHtPan a val:Arc ;
+    val:from [ val:node :htLevel ; val:port "out" ] ;
+    val:to   [ val:node :htPan ; val:port "in" ] .
+
+:aHtPanMixL a val:Arc ;
+    val:from [ val:node :htPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aHtPanMixR a val:Arc ;
+    val:from [ val:node :htPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Low, Mid and High Conga  (MIDI notes 64, 63, 62)             #
+#                                                              #
+# The toms' circuit with no noise, tuned higher and shorter:   #
+# decay to a tenth 180, 100 and 80 ms. On the 808 they replace #
+# the toms by a switch; here each has its own note.            #
+################################################################
+
+:lcGate a val:NoteGate ; val:note 64 .
+:lcGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 78.2 ; val:sustain 0.0 ; val:release 78.2 .   # follows the ring, for the diode pitch glide
+:lcGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:lcPitch a val:ControlMultiply ; val:b 185.0 .   # b is the tuning
+:lcOsc a val:TwinTBridge ; val:decay 78.2 .
+:lcLevel a val:Gain ; val:gain -2.9 .
+:lcPan a val:Pan ; val:pan -0.3 .
+:mcGate a val:NoteGate ; val:note 63 .
+:mcGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 43.4 ; val:sustain 0.0 ; val:release 43.4 .   # follows the ring, for the diode pitch glide
+:mcGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:mcPitch a val:ControlMultiply ; val:b 280.0 .   # b is the tuning
+:mcOsc a val:TwinTBridge ; val:decay 43.4 .
+:mcLevel a val:Gain ; val:gain -3.5 .
+:mcPan a val:Pan ; val:pan 0.1 .
+:hcGate a val:NoteGate ; val:note 62 .
+:hcGlideEnv a val:Envelope ; val:attack 0.1 ; val:decay 34.7 ; val:sustain 0.0 ; val:release 34.7 .   # follows the ring, for the diode pitch glide
+:hcGlide a val:Scale ; val:min 1.0 ; val:max 1.08 .   # pitch ratio: 8 % sharp at the strike, falling with the ring
+:hcPitch a val:ControlMultiply ; val:b 400.0 .   # b is the tuning
+:hcOsc a val:TwinTBridge ; val:decay 34.7 .
+:hcLevel a val:Gain ; val:gain -3.1 .
+:hcPan a val:Pan ; val:pan 0.35 .
+
+
+:aLcGateLcGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :lcGate ; val:port "gate" ] ;
+    val:to   [ val:node :lcGlideEnv ; val:port "gate" ] .
+
+:aLcGlideEnvLcGlide a val:ControlArc ;
+    val:from [ val:node :lcGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :lcGlide ; val:port "in" ] .
+
+:aLcGlideLcPitchA a val:ControlArc ;
+    val:from [ val:node :lcGlide ; val:port "out" ] ;
+    val:to   [ val:node :lcPitch ; val:port "a" ] .
+
+:aLcPitchLcOscFrequency a val:ControlArc ;
+    val:from [ val:node :lcPitch ; val:port "out" ] ;
+    val:to   [ val:node :lcOsc ; val:port "frequency" ] .
+
+:aLcGateLcOscTrigger a val:ControlArc ;
+    val:from [ val:node :lcGate ; val:port "gate" ] ;
+    val:to   [ val:node :lcOsc ; val:port "trigger" ] .
+
+:aLcGateLcOscVelocity a val:ControlArc ;
+    val:from [ val:node :lcGate ; val:port "velocity" ] ;
+    val:to   [ val:node :lcOsc ; val:port "velocity" ] .
+
+:aLcOscLcLevel a val:Arc ;
+    val:from [ val:node :lcOsc ; val:port "out" ] ;
+    val:to   [ val:node :lcLevel ; val:port "in" ] .
+
+:aLcLevelLcPan a val:Arc ;
+    val:from [ val:node :lcLevel ; val:port "out" ] ;
+    val:to   [ val:node :lcPan ; val:port "in" ] .
+
+:aLcPanMixL a val:Arc ;
+    val:from [ val:node :lcPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aLcPanMixR a val:Arc ;
+    val:from [ val:node :lcPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+:aMcGateMcGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :mcGate ; val:port "gate" ] ;
+    val:to   [ val:node :mcGlideEnv ; val:port "gate" ] .
+
+:aMcGlideEnvMcGlide a val:ControlArc ;
+    val:from [ val:node :mcGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :mcGlide ; val:port "in" ] .
+
+:aMcGlideMcPitchA a val:ControlArc ;
+    val:from [ val:node :mcGlide ; val:port "out" ] ;
+    val:to   [ val:node :mcPitch ; val:port "a" ] .
+
+:aMcPitchMcOscFrequency a val:ControlArc ;
+    val:from [ val:node :mcPitch ; val:port "out" ] ;
+    val:to   [ val:node :mcOsc ; val:port "frequency" ] .
+
+:aMcGateMcOscTrigger a val:ControlArc ;
+    val:from [ val:node :mcGate ; val:port "gate" ] ;
+    val:to   [ val:node :mcOsc ; val:port "trigger" ] .
+
+:aMcGateMcOscVelocity a val:ControlArc ;
+    val:from [ val:node :mcGate ; val:port "velocity" ] ;
+    val:to   [ val:node :mcOsc ; val:port "velocity" ] .
+
+:aMcOscMcLevel a val:Arc ;
+    val:from [ val:node :mcOsc ; val:port "out" ] ;
+    val:to   [ val:node :mcLevel ; val:port "in" ] .
+
+:aMcLevelMcPan a val:Arc ;
+    val:from [ val:node :mcLevel ; val:port "out" ] ;
+    val:to   [ val:node :mcPan ; val:port "in" ] .
+
+:aMcPanMixL a val:Arc ;
+    val:from [ val:node :mcPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aMcPanMixR a val:Arc ;
+    val:from [ val:node :mcPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+:aHcGateHcGlideEnvGate a val:ControlArc ;
+    val:from [ val:node :hcGate ; val:port "gate" ] ;
+    val:to   [ val:node :hcGlideEnv ; val:port "gate" ] .
+
+:aHcGlideEnvHcGlide a val:ControlArc ;
+    val:from [ val:node :hcGlideEnv ; val:port "out" ] ;
+    val:to   [ val:node :hcGlide ; val:port "in" ] .
+
+:aHcGlideHcPitchA a val:ControlArc ;
+    val:from [ val:node :hcGlide ; val:port "out" ] ;
+    val:to   [ val:node :hcPitch ; val:port "a" ] .
+
+:aHcPitchHcOscFrequency a val:ControlArc ;
+    val:from [ val:node :hcPitch ; val:port "out" ] ;
+    val:to   [ val:node :hcOsc ; val:port "frequency" ] .
+
+:aHcGateHcOscTrigger a val:ControlArc ;
+    val:from [ val:node :hcGate ; val:port "gate" ] ;
+    val:to   [ val:node :hcOsc ; val:port "trigger" ] .
+
+:aHcGateHcOscVelocity a val:ControlArc ;
+    val:from [ val:node :hcGate ; val:port "velocity" ] ;
+    val:to   [ val:node :hcOsc ; val:port "velocity" ] .
+
+:aHcOscHcLevel a val:Arc ;
+    val:from [ val:node :hcOsc ; val:port "out" ] ;
+    val:to   [ val:node :hcLevel ; val:port "in" ] .
+
+:aHcLevelHcPan a val:Arc ;
+    val:from [ val:node :hcLevel ; val:port "out" ] ;
+    val:to   [ val:node :hcPan ; val:port "in" ] .
+
+:aHcPanMixL a val:Arc ;
+    val:from [ val:node :hcPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aHcPanMixR a val:Arc ;
+    val:from [ val:node :hcPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Rim Shot  (MIDI note 37)                                     #
+#                                                              #
+# Two networks, 455 Hz and 1667 Hz, through the swing-type VCA #
+# (R107/C24), which passes mostly one side of the wave and so  #
+# adds many high harmonics. 10 ms to a tenth, high-passed.     #
+################################################################
+
+:rsGate a val:NoteGate ; val:note 37 .
+:rsLow a val:TwinTBridge ; val:frequency 455.0 ; val:decay 3.9 .
+:rsHigh a val:TwinTBridge ; val:frequency 1667.0 ; val:decay 3.7 .
+:rsLowLevel a val:Gain ; val:gain -3.0 .
+:rsSum a val:Mixer .
+:rsSwing a val:AsymClip ; val:drive 1.0 ; val:posVf 2.0 ; val:negVf 0.05 .   # one-sided: the negative half is cut almost to nothing
+:rsHpf a val:StateVariable ; val:cutoff 200.0 ; val:resonance 0.7 .
+:rsLevel a val:Gain ; val:gain -3.5 .
+:rsPan a val:Pan ; val:pan -0.2 .
+
+
+:aRsGateRsLowTrigger a val:ControlArc ;
+    val:from [ val:node :rsGate ; val:port "gate" ] ;
+    val:to   [ val:node :rsLow ; val:port "trigger" ] .
+
+:aRsGateRsLowVelocity a val:ControlArc ;
+    val:from [ val:node :rsGate ; val:port "velocity" ] ;
+    val:to   [ val:node :rsLow ; val:port "velocity" ] .
+
+:aRsGateRsHighTrigger a val:ControlArc ;
+    val:from [ val:node :rsGate ; val:port "gate" ] ;
+    val:to   [ val:node :rsHigh ; val:port "trigger" ] .
+
+:aRsGateRsHighVelocity a val:ControlArc ;
+    val:from [ val:node :rsGate ; val:port "velocity" ] ;
+    val:to   [ val:node :rsHigh ; val:port "velocity" ] .
+
+:aRsLowRsLowLevel a val:Arc ;
+    val:from [ val:node :rsLow ; val:port "out" ] ;
+    val:to   [ val:node :rsLowLevel ; val:port "in" ] .
+
+:aRsLowLevelRsSum a val:Arc ;
+    val:from [ val:node :rsLowLevel ; val:port "out" ] ;
+    val:to   [ val:node :rsSum ; val:port "in" ] .
+
+:aRsHighRsSum a val:Arc ;
+    val:from [ val:node :rsHigh ; val:port "out" ] ;
+    val:to   [ val:node :rsSum ; val:port "in" ] .
+
+:aRsSumRsSwing a val:Arc ;
+    val:from [ val:node :rsSum ; val:port "out" ] ;
+    val:to   [ val:node :rsSwing ; val:port "in" ] .
+
+:aRsSwingRsHpf a val:Arc ;
+    val:from [ val:node :rsSwing ; val:port "out" ] ;
+    val:to   [ val:node :rsHpf ; val:port "in" ] .
+
+:aRsHpfRsLevel a val:Arc ;
+    val:from [ val:node :rsHpf ; val:port "hp" ] ;
+    val:to   [ val:node :rsLevel ; val:port "in" ] .
+
+:aRsLevelRsPan a val:Arc ;
+    val:from [ val:node :rsLevel ; val:port "out" ] ;
+    val:to   [ val:node :rsPan ; val:port "in" ] .
+
+:aRsPanMixL a val:Arc ;
+    val:from [ val:node :rsPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aRsPanMixR a val:Arc ;
+    val:from [ val:node :rsPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Claves  (MIDI note 75)                                       #
+#                                                              #
+# One high-Q bridged-T at 2.5 kHz, 25 ms to a tenth.           #
+################################################################
+
+:clGate a val:NoteGate ; val:note 75 .
+:clOsc a val:TwinTBridge ; val:frequency 2500.0 ; val:decay 10.9 .
+:clLevel a val:Gain ; val:gain -6.5 .
+:clPan a val:Pan ; val:pan 0.3 .
+
+
+:aClGateClOscTrigger a val:ControlArc ;
+    val:from [ val:node :clGate ; val:port "gate" ] ;
+    val:to   [ val:node :clOsc ; val:port "trigger" ] .
+
+:aClGateClOscVelocity a val:ControlArc ;
+    val:from [ val:node :clGate ; val:port "velocity" ] ;
+    val:to   [ val:node :clOsc ; val:port "velocity" ] .
+
+:aClOscClLevel a val:Arc ;
+    val:from [ val:node :clOsc ; val:port "out" ] ;
+    val:to   [ val:node :clLevel ; val:port "in" ] .
+
+:aClLevelClPan a val:Arc ;
+    val:from [ val:node :clLevel ; val:port "out" ] ;
+    val:to   [ val:node :clPan ; val:port "in" ] .
+
+:aClPanMixL a val:Arc ;
+    val:from [ val:node :clPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aClPanMixR a val:Arc ;
+    val:from [ val:node :clPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Hand Clap  (MIDI note 39)                                    #
+#                                                              #
+# Noise through the band-pass IC21 into two VCAs: one opened   #
+# by a sawtooth that repeats three times in 30 ms (the hands), #
+# one by a 100 ms envelope (the reverb). val:BurstVCA does     #
+# both at audio rate.                                          #
+################################################################
+
+:cpGate a val:NoteGate ; val:note 39 .
+:cpBpf a val:StateVariable ; val:cutoff 1000.0 ; val:resonance 1.8 .
+:cpBurst a val:BurstVCA ; val:count 3 ; val:spacing 10.0 ; val:curve 3.0 ; val:tail 0.45 ; val:decay 43.4 .
+:cpLpf a val:StateVariable ; val:cutoff 5000.0 ; val:resonance 0.7 .
+:cpVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:cpVelVca a val:VCA .
+:cpLevel a val:Gain ; val:gain 4.0 .
+:cpPan a val:Pan ; val:pan 0.15 .
+
+
+:aNoiseCpBpf a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :cpBpf ; val:port "in" ] .
+
+:aCpBpfCpBurst a val:Arc ;
+    val:from [ val:node :cpBpf ; val:port "bp" ] ;
+    val:to   [ val:node :cpBurst ; val:port "in" ] .
+
+:aCpGateCpBurstTrigger a val:ControlArc ;
+    val:from [ val:node :cpGate ; val:port "gate" ] ;
+    val:to   [ val:node :cpBurst ; val:port "trigger" ] .
+
+:aCpBurstCpLpf a val:Arc ;
+    val:from [ val:node :cpBurst ; val:port "out" ] ;
+    val:to   [ val:node :cpLpf ; val:port "in" ] .
+
+:aCpGateCpVelHold a val:ControlArc ;
+    val:from [ val:node :cpGate ; val:port "velocity" ] ;
+    val:to   [ val:node :cpVelHold ; val:port "in" ] .
+
+:aCpGateCpVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :cpGate ; val:port "gate" ] ;
+    val:to   [ val:node :cpVelHold ; val:port "trigger" ] .
+
+:aCpVelHoldCpVelVcaCv a val:ControlArc ;
+    val:from [ val:node :cpVelHold ; val:port "out" ] ;
+    val:to   [ val:node :cpVelVca ; val:port "cv" ] .
+
+:aCpLpfCpVelVca a val:Arc ;
+    val:from [ val:node :cpLpf ; val:port "lp" ] ;
+    val:to   [ val:node :cpVelVca ; val:port "in" ] .
+
+:aCpVelVcaCpLevel a val:Arc ;
+    val:from [ val:node :cpVelVca ; val:port "out" ] ;
+    val:to   [ val:node :cpLevel ; val:port "in" ] .
+
+:aCpLevelCpPan a val:Arc ;
+    val:from [ val:node :cpLevel ; val:port "out" ] ;
+    val:to   [ val:node :cpPan ; val:port "in" ] .
+
+:aCpPanMixL a val:Arc ;
+    val:from [ val:node :cpPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aCpPanMixR a val:Arc ;
+    val:from [ val:node :cpPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Maracas  (MIDI note 70)                                      #
+#                                                              #
+# Gated noise through the high-pass Q68, 30 ms to a tenth.     #
+################################################################
+
+:maGate a val:NoteGate ; val:note 70 .
+:maHpf a val:StateVariable ; val:cutoff 5000.0 ; val:resonance 0.9 .
+:maEnv a val:Envelope ; val:attack 2.0 ; val:decay 13.0 ; val:sustain 0.0 ; val:release 13.0 .
+:maVca a val:VCA .
+:maVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:maVelVca a val:VCA .
+:maLevel a val:Gain ; val:gain -12.5 .
+:maPan a val:Pan ; val:pan 0.4 .
+
+
+:aNoiseMaHpf a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :maHpf ; val:port "in" ] .
+
+:aMaHpfMaVca a val:Arc ;
+    val:from [ val:node :maHpf ; val:port "hp" ] ;
+    val:to   [ val:node :maVca ; val:port "in" ] .
+
+:aMaGateMaEnvGate a val:ControlArc ;
+    val:from [ val:node :maGate ; val:port "gate" ] ;
+    val:to   [ val:node :maEnv ; val:port "gate" ] .
+
+:aMaEnvMaVcaCv a val:ControlArc ;
+    val:from [ val:node :maEnv ; val:port "out" ] ;
+    val:to   [ val:node :maVca ; val:port "cv" ] .
+
+:aMaGateMaVelHold a val:ControlArc ;
+    val:from [ val:node :maGate ; val:port "velocity" ] ;
+    val:to   [ val:node :maVelHold ; val:port "in" ] .
+
+:aMaGateMaVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :maGate ; val:port "gate" ] ;
+    val:to   [ val:node :maVelHold ; val:port "trigger" ] .
+
+:aMaVelHoldMaVelVcaCv a val:ControlArc ;
+    val:from [ val:node :maVelHold ; val:port "out" ] ;
+    val:to   [ val:node :maVelVca ; val:port "cv" ] .
+
+:aMaVcaMaVelVca a val:Arc ;
+    val:from [ val:node :maVca ; val:port "out" ] ;
+    val:to   [ val:node :maVelVca ; val:port "in" ] .
+
+:aMaVelVcaMaLevel a val:Arc ;
+    val:from [ val:node :maVelVca ; val:port "out" ] ;
+    val:to   [ val:node :maLevel ; val:port "in" ] .
+
+:aMaLevelMaPan a val:Arc ;
+    val:from [ val:node :maLevel ; val:port "out" ] ;
+    val:to   [ val:node :maPan ; val:port "in" ] .
+
+:aMaPanMixL a val:Arc ;
+    val:from [ val:node :maPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aMaPanMixR a val:Arc ;
+    val:from [ val:node :maPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Cowbell  (MIDI note 56)                                      #
+#                                                              #
+# The 540 Hz and 800 Hz squares, mixed by the filter IC2. The  #
+# envelope drops abruptly just after the attack (R82/C34 with  #
+# C9), then falls 50 ms to a tenth.                            #
+################################################################
+
+:cbGate a val:NoteGate ; val:note 56 .
+:cbMix a val:Mixer .
+:cbBpf a val:StateVariable ; val:cutoff 2640.0 ; val:resonance 1.4 .
+:cbLpf a val:StateVariable ; val:cutoff 5000.0 ; val:resonance 0.7 .
+:cbDrop a val:Envelope ; val:attack 0.1 ; val:decay 4.0 ; val:sustain 0.0 ; val:release 4.0 .
+:cbRing a val:Envelope ; val:attack 0.1 ; val:decay 36.0 ; val:sustain 0.0 ; val:release 36.0 .   # 0.4 of the strike falls to a tenth of the peak in 50 ms
+:cbDropLevel a val:Scale ; val:min 0.0 ; val:max 0.6 .
+:cbRingLevel a val:Scale ; val:min 0.0 ; val:max 0.4 .
+:cbEnv a val:ControlAdd .
+:cbVca a val:VCA .
+:cbVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:cbVelVca a val:VCA .
+:cbLevel a val:Gain ; val:gain -5.7 .
+:cbPan a val:Pan ; val:pan -0.3 .
+
+
+:aMetal5CbMix a val:Arc ;
+    val:from [ val:node :metal5 ; val:port "out" ] ;
+    val:to   [ val:node :cbMix ; val:port "in" ] .
+
+:aMetal6CbMix a val:Arc ;
+    val:from [ val:node :metal6 ; val:port "out" ] ;
+    val:to   [ val:node :cbMix ; val:port "in" ] .
+
+:aCbMixCbBpf a val:Arc ;
+    val:from [ val:node :cbMix ; val:port "out" ] ;
+    val:to   [ val:node :cbBpf ; val:port "in" ] .
+
+:aCbBpfCbLpf a val:Arc ;
+    val:from [ val:node :cbBpf ; val:port "bp" ] ;
+    val:to   [ val:node :cbLpf ; val:port "in" ] .
+
+:aCbGateCbDropGate a val:ControlArc ;
+    val:from [ val:node :cbGate ; val:port "gate" ] ;
+    val:to   [ val:node :cbDrop ; val:port "gate" ] .
+
+:aCbDropCbDropLevel a val:ControlArc ;
+    val:from [ val:node :cbDrop ; val:port "out" ] ;
+    val:to   [ val:node :cbDropLevel ; val:port "in" ] .
+
+:aCbGateCbRingGate a val:ControlArc ;
+    val:from [ val:node :cbGate ; val:port "gate" ] ;
+    val:to   [ val:node :cbRing ; val:port "gate" ] .
+
+:aCbRingCbRingLevel a val:ControlArc ;
+    val:from [ val:node :cbRing ; val:port "out" ] ;
+    val:to   [ val:node :cbRingLevel ; val:port "in" ] .
+
+:aCbDropLevelCbEnvA a val:ControlArc ;
+    val:from [ val:node :cbDropLevel ; val:port "out" ] ;
+    val:to   [ val:node :cbEnv ; val:port "a" ] .
+
+:aCbRingLevelCbEnvB a val:ControlArc ;
+    val:from [ val:node :cbRingLevel ; val:port "out" ] ;
+    val:to   [ val:node :cbEnv ; val:port "b" ] .
+
+:aCbLpfCbVca a val:Arc ;
+    val:from [ val:node :cbLpf ; val:port "lp" ] ;
+    val:to   [ val:node :cbVca ; val:port "in" ] .
+
+:aCbEnvCbVcaCv a val:ControlArc ;
+    val:from [ val:node :cbEnv ; val:port "out" ] ;
+    val:to   [ val:node :cbVca ; val:port "cv" ] .
+
+:aCbGateCbVelHold a val:ControlArc ;
+    val:from [ val:node :cbGate ; val:port "velocity" ] ;
+    val:to   [ val:node :cbVelHold ; val:port "in" ] .
+
+:aCbGateCbVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :cbGate ; val:port "gate" ] ;
+    val:to   [ val:node :cbVelHold ; val:port "trigger" ] .
+
+:aCbVelHoldCbVelVcaCv a val:ControlArc ;
+    val:from [ val:node :cbVelHold ; val:port "out" ] ;
+    val:to   [ val:node :cbVelVca ; val:port "cv" ] .
+
+:aCbVcaCbVelVca a val:Arc ;
+    val:from [ val:node :cbVca ; val:port "out" ] ;
+    val:to   [ val:node :cbVelVca ; val:port "in" ] .
+
+:aCbVelVcaCbLevel a val:Arc ;
+    val:from [ val:node :cbVelVca ; val:port "out" ] ;
+    val:to   [ val:node :cbLevel ; val:port "in" ] .
+
+:aCbLevelCbPan a val:Arc ;
+    val:from [ val:node :cbLevel ; val:port "out" ] ;
+    val:to   [ val:node :cbPan ; val:port "in" ] .
+
+:aCbPanMixL a val:Arc ;
+    val:from [ val:node :cbPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aCbPanMixR a val:Arc ;
+    val:from [ val:node :cbPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Cymbal  (MIDI note 49)                                       #
+#                                                              #
+# IC3 splits the metal into a low range (band-pass 3.44 kHz)   #
+# and a high range (7.1 kHz). The high range splits again:     #
+# Q16, the highest, is short; Q17, lower, has the controllable #
+# decay (350 / 800 / 1200 ms to a tenth). TONE (VR4) is the    #
+# level of the low range against the rest.                     #
+################################################################
+
+:cyGate a val:NoteGate ; val:note 49 .
+:cyLowBand a val:StateVariable ; val:cutoff 3440.0 ; val:resonance 2.0 .
+:cyMidHp a val:StateVariable ; val:cutoff 5000.0 ; val:resonance 0.7 .
+:cyTopHp a val:StateVariable ; val:cutoff 9000.0 ; val:resonance 0.7 .
+:cyTone a val:Gain ; val:gain -3.0 .   # TONE
+:cyBody a val:Mixer .   # the low range and Q17 share the long envelope
+:cyEnv a val:Envelope ; val:attack 0.5 ; val:decay 382.1 ; val:sustain 0.0 ; val:release 382.1 .
+:cyBodyVca a val:VCA .
+:cyTopEnv a val:Envelope ; val:attack 0.5 ; val:decay 65.1 ; val:sustain 0.0 ; val:release 65.1 .
+:cyTopVca a val:VCA .
+:cyTopLevel a val:Gain ; val:gain -4.0 .
+:cySum a val:Mixer .
+:cyVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:cyVelVca a val:VCA .
+:cyLevel a val:Gain ; val:gain -2.5 .
+:cyPan a val:Pan ; val:pan 0.25 .
+
+
+:aMetalCyLowBand a val:Arc ;
+    val:from [ val:node :metal ; val:port "out" ] ;
+    val:to   [ val:node :cyLowBand ; val:port "in" ] .
+
+:aHiBandCyMidHp a val:Arc ;
+    val:from [ val:node :hiBand ; val:port "bp" ] ;
+    val:to   [ val:node :cyMidHp ; val:port "in" ] .
+
+:aHiBandCyTopHp a val:Arc ;
+    val:from [ val:node :hiBand ; val:port "bp" ] ;
+    val:to   [ val:node :cyTopHp ; val:port "in" ] .
+
+:aCyLowBandCyTone a val:Arc ;
+    val:from [ val:node :cyLowBand ; val:port "bp" ] ;
+    val:to   [ val:node :cyTone ; val:port "in" ] .
+
+:aCyToneCyBody a val:Arc ;
+    val:from [ val:node :cyTone ; val:port "out" ] ;
+    val:to   [ val:node :cyBody ; val:port "in" ] .
+
+:aCyMidHpCyBody a val:Arc ;
+    val:from [ val:node :cyMidHp ; val:port "hp" ] ;
+    val:to   [ val:node :cyBody ; val:port "in" ] .
+
+:aCyBodyCyBodyVca a val:Arc ;
+    val:from [ val:node :cyBody ; val:port "out" ] ;
+    val:to   [ val:node :cyBodyVca ; val:port "in" ] .
+
+:aCyGateCyEnvGate a val:ControlArc ;
+    val:from [ val:node :cyGate ; val:port "gate" ] ;
+    val:to   [ val:node :cyEnv ; val:port "gate" ] .
+
+:aCyEnvCyBodyVcaCv a val:ControlArc ;
+    val:from [ val:node :cyEnv ; val:port "out" ] ;
+    val:to   [ val:node :cyBodyVca ; val:port "cv" ] .
+
+:aCyTopHpCyTopVca a val:Arc ;
+    val:from [ val:node :cyTopHp ; val:port "hp" ] ;
+    val:to   [ val:node :cyTopVca ; val:port "in" ] .
+
+:aCyGateCyTopEnvGate a val:ControlArc ;
+    val:from [ val:node :cyGate ; val:port "gate" ] ;
+    val:to   [ val:node :cyTopEnv ; val:port "gate" ] .
+
+:aCyTopEnvCyTopVcaCv a val:ControlArc ;
+    val:from [ val:node :cyTopEnv ; val:port "out" ] ;
+    val:to   [ val:node :cyTopVca ; val:port "cv" ] .
+
+:aCyTopVcaCyTopLevel a val:Arc ;
+    val:from [ val:node :cyTopVca ; val:port "out" ] ;
+    val:to   [ val:node :cyTopLevel ; val:port "in" ] .
+
+:aCyBodyVcaCySum a val:Arc ;
+    val:from [ val:node :cyBodyVca ; val:port "out" ] ;
+    val:to   [ val:node :cySum ; val:port "in" ] .
+
+:aCyTopLevelCySum a val:Arc ;
+    val:from [ val:node :cyTopLevel ; val:port "out" ] ;
+    val:to   [ val:node :cySum ; val:port "in" ] .
+
+:aCyGateCyVelHold a val:ControlArc ;
+    val:from [ val:node :cyGate ; val:port "velocity" ] ;
+    val:to   [ val:node :cyVelHold ; val:port "in" ] .
+
+:aCyGateCyVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :cyGate ; val:port "gate" ] ;
+    val:to   [ val:node :cyVelHold ; val:port "trigger" ] .
+
+:aCyVelHoldCyVelVcaCv a val:ControlArc ;
+    val:from [ val:node :cyVelHold ; val:port "out" ] ;
+    val:to   [ val:node :cyVelVca ; val:port "cv" ] .
+
+:aCySumCyVelVca a val:Arc ;
+    val:from [ val:node :cySum ; val:port "out" ] ;
+    val:to   [ val:node :cyVelVca ; val:port "in" ] .
+
+:aCyVelVcaCyLevel a val:Arc ;
+    val:from [ val:node :cyVelVca ; val:port "out" ] ;
+    val:to   [ val:node :cyLevel ; val:port "in" ] .
+
+:aCyLevelCyPan a val:Arc ;
+    val:from [ val:node :cyLevel ; val:port "out" ] ;
+    val:to   [ val:node :cyPan ; val:port "in" ] .
+
+:aCyPanMixL a val:Arc ;
+    val:from [ val:node :cyPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aCyPanMixR a val:Arc ;
+    val:from [ val:node :cyPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Open and Closed Hi-Hat  (MIDI notes 46, 42)                  #
+#                                                              #
+# The metal's high range through one more high-pass, shared by #
+# both hats, then a gate each (Q27, Q30). Decay to a tenth:    #
+# open 90 / 450 / 600 ms, closed 50 ms. A closed hat ends the  #
+# open hat (Q23 via R173): a latch holds 1 from the open hat's #
+# strike and drops to 0 at the next strike of either hat,      #
+# unless the open hat is still held, and that latch fades the  #
+# open hat out in 7 ms.                                        #
+################################################################
+
+:hhHp a val:StateVariable ; val:cutoff 6500.0 ; val:resonance 0.7 .
+:chGate a val:NoteGate ; val:note 42 .
+:chEnv a val:Envelope ; val:attack 0.5 ; val:decay 27.1 ; val:sustain 0.0 ; val:release 27.1 .
+:chVca a val:VCA .
+:chVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:chVelVca a val:VCA .
+:chLevel a val:Gain ; val:gain 1.7 .
+:chPan a val:Pan ; val:pan -0.15 .
+:ohGate a val:NoteGate ; val:note 46 .
+:ohEnv a val:Envelope ; val:attack 0.5 ; val:decay 195.4 ; val:sustain 0.0 ; val:release 195.4 .
+:ohVca a val:VCA .
+:ohStrike a val:ControlMax .   # a strike of either hat
+:ohLatch a val:SampleHold .   # 1 from an open strike, 0 from a closed one
+:ohFade a val:Slew ; val:rise 0.0 ; val:fall 7.0 .
+:ohChoke a val:VCA .
+:ohVelHold a val:SampleHold .   # the velocity of the last hit, kept while it rings
+:ohVelVca a val:VCA .
+:ohLevel a val:Gain ; val:gain 2.8 .
+:ohPan a val:Pan ; val:pan 0.2 .
+
+
+:aHiBandHhHp a val:Arc ;
+    val:from [ val:node :hiBand ; val:port "bp" ] ;
+    val:to   [ val:node :hhHp ; val:port "in" ] .
+
+:aHhHpChVca a val:Arc ;
+    val:from [ val:node :hhHp ; val:port "hp" ] ;
+    val:to   [ val:node :chVca ; val:port "in" ] .
+
+:aChGateChEnvGate a val:ControlArc ;
+    val:from [ val:node :chGate ; val:port "gate" ] ;
+    val:to   [ val:node :chEnv ; val:port "gate" ] .
+
+:aChEnvChVcaCv a val:ControlArc ;
+    val:from [ val:node :chEnv ; val:port "out" ] ;
+    val:to   [ val:node :chVca ; val:port "cv" ] .
+
+:aChGateChVelHold a val:ControlArc ;
+    val:from [ val:node :chGate ; val:port "velocity" ] ;
+    val:to   [ val:node :chVelHold ; val:port "in" ] .
+
+:aChGateChVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :chGate ; val:port "gate" ] ;
+    val:to   [ val:node :chVelHold ; val:port "trigger" ] .
+
+:aChVelHoldChVelVcaCv a val:ControlArc ;
+    val:from [ val:node :chVelHold ; val:port "out" ] ;
+    val:to   [ val:node :chVelVca ; val:port "cv" ] .
+
+:aChVcaChVelVca a val:Arc ;
+    val:from [ val:node :chVca ; val:port "out" ] ;
+    val:to   [ val:node :chVelVca ; val:port "in" ] .
+
+:aChVelVcaChLevel a val:Arc ;
+    val:from [ val:node :chVelVca ; val:port "out" ] ;
+    val:to   [ val:node :chLevel ; val:port "in" ] .
+
+:aChLevelChPan a val:Arc ;
+    val:from [ val:node :chLevel ; val:port "out" ] ;
+    val:to   [ val:node :chPan ; val:port "in" ] .
+
+:aChPanMixL a val:Arc ;
+    val:from [ val:node :chPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aChPanMixR a val:Arc ;
+    val:from [ val:node :chPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+:aHhHpOhVca a val:Arc ;
+    val:from [ val:node :hhHp ; val:port "hp" ] ;
+    val:to   [ val:node :ohVca ; val:port "in" ] .
+
+:aOhGateOhEnvGate a val:ControlArc ;
+    val:from [ val:node :ohGate ; val:port "gate" ] ;
+    val:to   [ val:node :ohEnv ; val:port "gate" ] .
+
+:aOhEnvOhVcaCv a val:ControlArc ;
+    val:from [ val:node :ohEnv ; val:port "out" ] ;
+    val:to   [ val:node :ohVca ; val:port "cv" ] .
+
+:aOhGateOhStrikeA a val:ControlArc ;
+    val:from [ val:node :ohGate ; val:port "gate" ] ;
+    val:to   [ val:node :ohStrike ; val:port "a" ] .
+
+:aChGateOhStrikeB a val:ControlArc ;
+    val:from [ val:node :chGate ; val:port "gate" ] ;
+    val:to   [ val:node :ohStrike ; val:port "b" ] .
+
+:aOhStrikeOhLatchTrigger a val:ControlArc ;
+    val:from [ val:node :ohStrike ; val:port "out" ] ;
+    val:to   [ val:node :ohLatch ; val:port "trigger" ] .
+
+:aOhGateOhLatch a val:ControlArc ;
+    val:from [ val:node :ohGate ; val:port "gate" ] ;
+    val:to   [ val:node :ohLatch ; val:port "in" ] .
+
+:aOhLatchOhFade a val:ControlArc ;
+    val:from [ val:node :ohLatch ; val:port "out" ] ;
+    val:to   [ val:node :ohFade ; val:port "in" ] .
+
+:aOhFadeOhChokeCv a val:ControlArc ;
+    val:from [ val:node :ohFade ; val:port "out" ] ;
+    val:to   [ val:node :ohChoke ; val:port "cv" ] .
+
+:aOhVcaOhChoke a val:Arc ;
+    val:from [ val:node :ohVca ; val:port "out" ] ;
+    val:to   [ val:node :ohChoke ; val:port "in" ] .
+
+:aOhGateOhVelHold a val:ControlArc ;
+    val:from [ val:node :ohGate ; val:port "velocity" ] ;
+    val:to   [ val:node :ohVelHold ; val:port "in" ] .
+
+:aOhGateOhVelHoldTrigger a val:ControlArc ;
+    val:from [ val:node :ohGate ; val:port "gate" ] ;
+    val:to   [ val:node :ohVelHold ; val:port "trigger" ] .
+
+:aOhVelHoldOhVelVcaCv a val:ControlArc ;
+    val:from [ val:node :ohVelHold ; val:port "out" ] ;
+    val:to   [ val:node :ohVelVca ; val:port "cv" ] .
+
+:aOhChokeOhVelVca a val:Arc ;
+    val:from [ val:node :ohChoke ; val:port "out" ] ;
+    val:to   [ val:node :ohVelVca ; val:port "in" ] .
+
+:aOhVelVcaOhLevel a val:Arc ;
+    val:from [ val:node :ohVelVca ; val:port "out" ] ;
+    val:to   [ val:node :ohLevel ; val:port "in" ] .
+
+:aOhLevelOhPan a val:Arc ;
+    val:from [ val:node :ohLevel ; val:port "out" ] ;
+    val:to   [ val:node :ohPan ; val:port "in" ] .
+
+:aOhPanMixL a val:Arc ;
+    val:from [ val:node :ohPan ; val:port "left" ] ;
+    val:to   [ val:node :mix ; val:port "left" ] .
+
+:aOhPanMixR a val:Arc ;
+    val:from [ val:node :ohPan ; val:port "right" ] ;
+    val:to   [ val:node :mix ; val:port "right" ] .
+
+################################################################
+# Output stage                                                 #
+################################################################
+
+:mix a val:Mixer .
+:out a val:Output .
+
+
+:aMixOutLeft a val:Arc ;
+    val:from [ val:node :mix ; val:port "left" ] ;
+    val:to   [ val:node :out ; val:port "left" ] .
+
+:aMixOutRight a val:Arc ;
+    val:from [ val:node :mix ; val:port "right" ] ;
+    val:to   [ val:node :out ; val:port "right" ] .
+
+################################################################
+# Host parameters                                              #
+################################################################
+
+:pBdLevel a val:Param ; val:slot 0 ;
+    val:target :bdLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "bd_level" ; val:section "Bass Drum" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pBdPan a val:Param ; val:slot 1 ;
+    val:target :bdPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "bd_pan" ; val:section "Bass Drum" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pBdDecay a val:Param ; val:slot 2 ;
+    val:target :bdOsc ; val:property val:decay ;
+    lv2:name "Decay" ; lv2:symbol "bd_decay" ; val:section "Bass Drum" ;
+    units:unit units:ms ;
+    lv2:minimum 22.0 ; lv2:maximum 350.0 .
+
+:pBdTune a val:Param ; val:slot 3 ;
+    val:target :bdPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "bd_tune" ; val:section "Bass Drum" ;
+    units:unit units:hz ;
+    lv2:minimum 45.0 ; lv2:maximum 70.0 .
+
+:pBdTone a val:Param ; val:slot 4 ;
+    val:target :bdTone ; val:property val:frequency ;
+    lv2:name "Tone" ; lv2:symbol "bd_tone" ; val:section "Bass Drum" ;
+    units:unit units:hz ;
+    lv2:minimum 200.0 ; lv2:maximum 5000.0 .
+
+:pSdLevel a val:Param ; val:slot 5 ;
+    val:target :sdLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "sd_level" ; val:section "Snare" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pSdPan a val:Param ; val:slot 6 ;
+    val:target :sdPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "sd_pan" ; val:section "Snare" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pSdTone a val:Param ; val:slot 7 ;
+    val:target :sdTone ; val:property val:gain ;
+    lv2:name "Tone" ; lv2:symbol "sd_tone" ; val:section "Snare" ;
+    units:unit units:db ;
+    lv2:minimum -18.0 ; lv2:maximum 6.0 .
+
+:pSdSnappy a val:Param ; val:slot 8 ;
+    val:target :sdSnappy ; val:property val:gain ;
+    lv2:name "Snappy" ; lv2:symbol "sd_snappy" ; val:section "Snare" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 6.0 .
+
+:pLtLevel a val:Param ; val:slot 9 ;
+    val:target :ltLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "lt_level" ; val:section "Low Tom" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pLtPan a val:Param ; val:slot 10 ;
+    val:target :ltPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "lt_pan" ; val:section "Low Tom" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pLtTune a val:Param ; val:slot 11 ;
+    val:target :ltPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "lt_tune" ; val:section "Low Tom" ;
+    units:unit units:hz ;
+    lv2:minimum 80.0 ; lv2:maximum 100.0 .
+
+:pMtLevel a val:Param ; val:slot 12 ;
+    val:target :mtLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "mt_level" ; val:section "Mid Tom" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pMtPan a val:Param ; val:slot 13 ;
+    val:target :mtPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "mt_pan" ; val:section "Mid Tom" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pMtTune a val:Param ; val:slot 14 ;
+    val:target :mtPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "mt_tune" ; val:section "Mid Tom" ;
+    units:unit units:hz ;
+    lv2:minimum 120.0 ; lv2:maximum 160.0 .
+
+:pHtLevel a val:Param ; val:slot 15 ;
+    val:target :htLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "ht_level" ; val:section "High Tom" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pHtPan a val:Param ; val:slot 16 ;
+    val:target :htPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "ht_pan" ; val:section "High Tom" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pHtTune a val:Param ; val:slot 17 ;
+    val:target :htPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "ht_tune" ; val:section "High Tom" ;
+    units:unit units:hz ;
+    lv2:minimum 165.0 ; lv2:maximum 220.0 .
+
+:pLcLevel a val:Param ; val:slot 18 ;
+    val:target :lcLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "lc_level" ; val:section "Low Conga" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pLcPan a val:Param ; val:slot 19 ;
+    val:target :lcPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "lc_pan" ; val:section "Low Conga" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pLcTune a val:Param ; val:slot 20 ;
+    val:target :lcPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "lc_tune" ; val:section "Low Conga" ;
+    units:unit units:hz ;
+    lv2:minimum 165.0 ; lv2:maximum 220.0 .
+
+:pMcLevel a val:Param ; val:slot 21 ;
+    val:target :mcLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "mc_level" ; val:section "Mid Conga" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pMcPan a val:Param ; val:slot 22 ;
+    val:target :mcPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "mc_pan" ; val:section "Mid Conga" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pMcTune a val:Param ; val:slot 23 ;
+    val:target :mcPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "mc_tune" ; val:section "Mid Conga" ;
+    units:unit units:hz ;
+    lv2:minimum 250.0 ; lv2:maximum 310.0 .
+
+:pHcLevel a val:Param ; val:slot 24 ;
+    val:target :hcLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "hc_level" ; val:section "High Conga" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pHcPan a val:Param ; val:slot 25 ;
+    val:target :hcPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "hc_pan" ; val:section "High Conga" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pHcTune a val:Param ; val:slot 26 ;
+    val:target :hcPitch ; val:property val:b ;
+    lv2:name "Tune" ; lv2:symbol "hc_tune" ; val:section "High Conga" ;
+    units:unit units:hz ;
+    lv2:minimum 370.0 ; lv2:maximum 455.0 .
+
+:pRsLevel a val:Param ; val:slot 27 ;
+    val:target :rsLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "rs_level" ; val:section "Rim Shot" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pRsPan a val:Param ; val:slot 28 ;
+    val:target :rsPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "rs_pan" ; val:section "Rim Shot" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pClLevel a val:Param ; val:slot 29 ;
+    val:target :clLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "cl_level" ; val:section "Claves" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pClPan a val:Param ; val:slot 30 ;
+    val:target :clPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "cl_pan" ; val:section "Claves" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pCpLevel a val:Param ; val:slot 31 ;
+    val:target :cpLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "cp_level" ; val:section "Hand Clap" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pCpPan a val:Param ; val:slot 32 ;
+    val:target :cpPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "cp_pan" ; val:section "Hand Clap" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pMaLevel a val:Param ; val:slot 33 ;
+    val:target :maLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "ma_level" ; val:section "Maracas" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pMaPan a val:Param ; val:slot 34 ;
+    val:target :maPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "ma_pan" ; val:section "Maracas" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pCbLevel a val:Param ; val:slot 35 ;
+    val:target :cbLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "cb_level" ; val:section "Cowbell" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pCbPan a val:Param ; val:slot 36 ;
+    val:target :cbPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "cb_pan" ; val:section "Cowbell" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pCyLevel a val:Param ; val:slot 37 ;
+    val:target :cyLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "cy_level" ; val:section "Cymbal" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pCyPan a val:Param ; val:slot 38 ;
+    val:target :cyPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "cy_pan" ; val:section "Cymbal" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pCyDecay a val:Param ; val:slot 39 ;
+    val:target :cyEnv ; val:property val:decay ;
+    lv2:name "Decay" ; lv2:symbol "cy_decay" ; val:section "Cymbal" ;
+    units:unit units:ms ;
+    lv2:minimum 150.0 ; lv2:maximum 520.0 .
+
+:pCyTone a val:Param ; val:slot 40 ;
+    val:target :cyTone ; val:property val:gain ;
+    lv2:name "Tone" ; lv2:symbol "cy_tone" ; val:section "Cymbal" ;
+    units:unit units:db ;
+    lv2:minimum -18.0 ; lv2:maximum 6.0 .
+
+:pChLevel a val:Param ; val:slot 41 ;
+    val:target :chLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "ch_level" ; val:section "Closed Hi-Hat" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pChPan a val:Param ; val:slot 42 ;
+    val:target :chPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "ch_pan" ; val:section "Closed Hi-Hat" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pOhLevel a val:Param ; val:slot 43 ;
+    val:target :ohLevel ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "oh_level" ; val:section "Open Hi-Hat" ;
+    units:unit units:db ;
+    lv2:minimum -60.0 ; lv2:maximum 12.0 .
+
+:pOhPan a val:Param ; val:slot 44 ;
+    val:target :ohPan ; val:property val:pan ;
+    lv2:name "Pan" ; lv2:symbol "oh_pan" ; val:section "Open Hi-Hat" ;
+    lv2:minimum -1.0 ; lv2:maximum 1.0 .
+
+:pOhDecay a val:Param ; val:slot 45 ;
+    val:target :ohEnv ; val:property val:decay ;
+    lv2:name "Decay" ; lv2:symbol "oh_decay" ; val:section "Open Hi-Hat" ;
+    units:unit units:ms ;
+    lv2:minimum 39.0 ; lv2:maximum 260.0 .

@@ -106,6 +106,25 @@ Nonlinear.
 | `compander` | Compander | 1 | 0 to 1 |  |
 | `seed` | Seed | 1 | 0 to 65535 |  |
 
+## val:BurstVCA
+
+Nonlinear.
+
+**Audio in**: `in`
+
+**Audio out**: `out`
+
+**Controls**
+
+| symbol | name | default | range | unit |
+|---|---|---|---|---|
+| `trigger` | Trigger | 0 | 0 to 1 |  |
+| `count` | Strikes | 3 | 1 to 8 |  |
+| `spacing` | Spacing | 10 | 1 to 50 | ms |
+| `curve` | Curve | 3 | 0 to 10 |  |
+| `tail` | Tail | 0.45 | 0 to 1 |  |
+| `decay` | Decay | 43 | 1 to 5000 | ms |
+
 ## val:Choke
 
 Nonlinear.

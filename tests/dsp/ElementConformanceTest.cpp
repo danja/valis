@@ -81,6 +81,7 @@ const Exceptions kExceptions = {
     // A control that steps the output when it jumps and is meant to: a different note, a different circuit,
     // or a switch between two filters. Each was found by the zipper check and looked at.
     {"zipper", {
+        {"BurstVCA",      "trigger starts a train of strikes, a new hit; the strikes are the step"},
         {"BucketBrigade", "time is the clock rate of the delay line, so the repeats change pitch as it moves; compander and bandwidth are the chip's own settings"},
         {"CombFilter",    "frequency is the pitch of the comb, a new note, not a knob swept while sounding"},
         {"FMOperator",    "an oscillator: its feedback changes the waveform itself"},

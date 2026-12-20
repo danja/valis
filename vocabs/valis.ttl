@@ -2082,6 +2082,45 @@ A control arc replaces val:cv every block. Use val:Gain for a fixed level in dec
         lv2:name "CV" ; lv2:default 1.0 ;
         lv2:minimum 0.0 ; lv2:maximum 1.0 ] .
 
+val:BurstVCA a rdfs:Class ; rdfs:subClassOf val:Element ;
+    rdfs:label "BurstVCA" ;
+    rdfs:comment """An amplifier with its own envelope of repeated strikes, for a hand clap
+(https://en.wikipedia.org/wiki/Roland_TR-808). When val:trigger rises through 0.5 it multiplies val:in
+by val:count sawtooth strikes, each val:spacing milliseconds long, and adds a tail that starts at
+val:tail and falls with time constant val:decay. val:curve bends each strike from a straight ramp (0)
+towards a sharp spike that falls away quickly (higher values). Before the first trigger the output is silent.
+
+The TR-808 hand clap is white noise through a band-pass filter into this, with three strikes 10 ms
+apart and a tail of about 100 ms to a tenth. A val:Envelope into a val:VCA cannot do it, because a
+control value changes only once per block of 32 samples and a 10 ms sawtooth stepped that coarsely
+buzzes. The envelope here runs at audio rate. The trigger is read once per block, like any other
+control. Put velocity on a val:VCA after it.""" ;
+    val:implementation "BurstVCA" ;
+    val:linear false ;
+    lv2:port
+      [ a lv2:InputPort, lv2:AudioPort ; lv2:symbol "in" ; lv2:name "In" ] ,
+      [ a lv2:OutputPort, lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "trigger" ;
+        lv2:name "Trigger" ; lv2:default 0.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "count" ;
+        lv2:name "Strikes" ; lv2:default 3.0 ;
+        lv2:minimum 1.0 ; lv2:maximum 8.0 ;
+        lv2:portProperty lv2:integer ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "spacing" ;
+        lv2:name "Spacing" ; lv2:default 10.0 ;
+        lv2:minimum 1.0 ; lv2:maximum 50.0 ; units:unit units:ms ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "curve" ;
+        lv2:name "Curve" ; lv2:default 3.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 10.0 ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "tail" ;
+        lv2:name "Tail" ; lv2:default 0.45 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "decay" ;
+        lv2:name "Decay" ; lv2:default 43.0 ;
+        lv2:minimum 1.0 ; lv2:maximum 5000.0 ; units:unit units:ms ;
+        lv2:portProperty lv2:logarithmic ] .
+
 val:Mixer a rdfs:Class ; rdfs:subClassOf val:Element ;
     rdfs:label "Mixer" ;
     rdfs:comment """Adds together every signal that arrives at it. It is the only element where more than one arc may
