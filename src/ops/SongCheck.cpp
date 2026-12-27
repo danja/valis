@@ -28,6 +28,26 @@ double toDb(double meanSquare)
 /// How far before a bar line a note may start and still be the first note of the bar after it, in seconds.
 constexpr double kAnticipation = 0.04;
 
+/// Time at full scale before a stem counts as clipped, in seconds over the whole stem: one hard edge is not heard.
+constexpr double kClippedSeconds = 0.05;
+
+/// How long the louder side sits at full scale, counting only runs of three samples or more.
+double flatSeconds(const StereoAudio& audio)
+{
+    std::size_t longest = 0;
+    for (const auto* side : { &audio.left, &audio.right })
+    {
+        std::size_t total = 0, run = 0;
+        for (const float v : *side)
+        {
+            run = std::fabs(v) >= 0.99999f ? run + 1 : 0;
+            total += run == 3 ? 3 : run > 3 ? 1 : 0;
+        }
+        longest = std::max(longest, total);
+    }
+    return static_cast<double>(longest) / audio.sampleRate;
+}
+
 std::string barList(const std::vector<int>& bars)
 {
     std::string out;
@@ -129,11 +149,13 @@ SongCheckResult checkSongStems(const Song& song, const std::string& songDirector
                 sumSquares += static_cast<double>(v) * v;
             }
         report.rmsDb = toDb(sumSquares / std::max<std::size_t>(1, audio.frames() * 2));
-        report.clipped = report.peak > 1.0;
+        // A 24-bit wav cannot hold a sample over full scale, so a stem that went over is one with flat tops: runs of samples at the
+        // limit. A float wav can, and shows it as a peak over 1.
+        report.clipped = report.peak > 1.0 || flatSeconds(audio) > kClippedSeconds;
         if (report.nonFinite)
             report.problems.push_back("holds samples that are not finite");
         if (report.clipped)
-            report.problems.push_back("peaks above full scale");
+            report.problems.push_back("is clipped: turn it down inside its circuit, since val:level is applied after");
         if (report.rmsDb < silenceDb)
             report.problems.push_back("is silent over its whole length");
 

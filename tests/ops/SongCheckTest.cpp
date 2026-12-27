@@ -230,6 +230,25 @@ int main()
         assert(p->silentBars == expected);
     }
 
+    // A stem over full scale is written as a 24-bit wav, which flattens it at 1.0 and never above. It is still clipped. One that only
+    // touches full scale at the top of each cycle is not.
+    for (const float gain : { 1.0f, 3.0f })
+    {
+        auto loud = tone(8.0, 8.0);
+        float peak = 0.0f;
+        for (const float v : loud.left)
+            peak = std::max(peak, std::fabs(v));
+        for (auto* side : { &loud.left, &loud.right })
+            for (auto& v : *side)
+                v *= gain / peak;
+        written = writeWavFile(root + "/wavs/good.wav", loud, error);
+        assert(written);
+        const auto loudResult = checkSongStems(song, root, root + "/wavs");
+        assert(find(loudResult, "good")->peak <= 1.0);
+        assert(find(loudResult, "good")->clipped == (gain > 1.0f));
+        assert(mentions(*find(loudResult, "good"), "clip") == (gain > 1.0f));
+    }
+
     // Clashes: two parts with most of their energy in the same band in the same bars. A part in another band, and one
     // whose high-pass in the mix takes it out of the band, are not counted.
     {

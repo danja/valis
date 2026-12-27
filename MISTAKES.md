@@ -3,6 +3,17 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## Clipping that the stem check could not see
+
+**What happened.** The 909 in "Slow Gel" went 4 dB over full scale and four seconds of its stem were flat at the limit.
+`check_stems` said it was fine.
+
+**Root cause.** The check asked whether the peak was above 1.0. Stems are written as 24-bit wavs, which cannot hold more than 1.0, so
+the answer was always no. The render reply said `clipped`, and nobody read it.
+
+**Prevention.** The check counts time spent flat at full scale. `tests/ops/SongCheckTest.cpp` writes a stem at three times full scale
+and reads it back. `circuits/909.ttl` can still go over with a busy pattern; that song has a master gain in its own copy.
+
 ## A loose downbeat reported as a silent bar
 
 **What happened.** `check_stems` failed a correct flute part: "is silent in bars that have notes: 8". An agent spent several minutes

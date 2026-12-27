@@ -1,0 +1,32 @@
+# circuits/hits.ttl
+#
+# Short recordings played as hits. A key for each, and each plays to its end. start and end cut a piece from a longer file (seconds), tune is in
+# semitones, gain in dB, pan from -1 to 1, and reverse=1 plays it backwards. Replace the file lines with sounds from the song's samples folder.
+
+@prefix val:  <http://purl.org/stuff/valis/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix :     <urn:song:hits#> .
+
+:circuit a val:Circuit ;
+    rdfs:label "Recorded hits" ;
+    val:element :sampler , :out ;
+    val:arc :aLeft , :aRight .
+
+:sampler a val:Sampler ;
+    val:keytrack 0.0 ;
+    val:oneshot 1.0 ;
+    val:release 100.0 ;
+    val:samples """
+        file=samples/FIRST.ogg key=60 gain=0 pan=-0.4
+        file=samples/SECOND.ogg key=61 start=0 end=0.6 gain=0 pan=0.4
+        file=samples/SECOND.ogg key=62 reverse=1 tune=-12 gain=-3
+    """ .
+
+:out a val:Output .
+
+:aLeft a val:Arc ;
+    val:from [ val:node :sampler ; val:port "left" ] ;
+    val:to   [ val:node :out     ; val:port "left" ] .
+:aRight a val:Arc ;
+    val:from [ val:node :sampler ; val:port "right" ] ;
+    val:to   [ val:node :out     ; val:port "right" ] .

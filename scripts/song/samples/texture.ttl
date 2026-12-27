@@ -1,0 +1,33 @@
+# circuits/texture.ttl
+#
+# Long recordings held under a song: a place, a machine, a drone. A key for each. It loops from loopStart to loopEnd for as long as the note is
+# held (seconds of the file, with a crossfade of fade seconds), comes in over two seconds and goes out over four. tune is in semitones,
+# gain in dB, pan from -1 to 1. Replace the file lines with sounds from the song's samples folder.
+
+@prefix val:  <http://purl.org/stuff/valis/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix :     <urn:song:texture#> .
+
+:circuit a val:Circuit ;
+    rdfs:label "Recorded textures" ;
+    val:element :sampler , :out ;
+    val:arc :aLeft , :aRight .
+
+:sampler a val:Sampler ;
+    val:keytrack 0.0 ;
+    val:loop 1.0 ;
+    val:attack 2000.0 ;
+    val:release 4000.0 ;
+    val:samples """
+        file=samples/FIRST.ogg key=60 loopStart=1 loopEnd=9 fade=1 gain=0 pan=-0.3
+        file=samples/SECOND.ogg key=62 loopStart=1 loopEnd=9 fade=1 gain=0 pan=0.3 tune=-12
+    """ .
+
+:out a val:Output .
+
+:aLeft a val:Arc ;
+    val:from [ val:node :sampler ; val:port "left" ] ;
+    val:to   [ val:node :out     ; val:port "left" ] .
+:aRight a val:Arc ;
+    val:from [ val:node :sampler ; val:port "right" ] ;
+    val:to   [ val:node :out     ; val:port "right" ] .

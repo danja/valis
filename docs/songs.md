@@ -142,7 +142,7 @@ and check the stems as before.
 
 `scripts/song/starter/` holds a `song.ttl` and a `score.ttl` that already render and check with no problems: five parts, a
 return and six sections. Copy both to a new folder with the circuits they name in `circuits/`, replace `TITLE` and `SLUG`, and
-change the music. [Peasant](https://github.com/danja/peasant)'s `/song` command begins there.
+change the music. `scripts/song/samples/` has two circuits that play recordings, `texture.ttl` (long, looped) and `hits.ttl` (short). [Peasant](https://github.com/danja/peasant)'s `/song` command begins there.
 
 ## Checking a file
 
