@@ -1,6 +1,9 @@
 // src/ops/ScoreWrite.cpp
 #include "valis/ScoreWrite.h"
 
+#include "valis/ScoreFill.h"
+#include "valis/ScoreRandom.h"
+
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
 
@@ -13,44 +16,6 @@
 namespace valis {
 
 namespace {
-
-// splitmix64: a fixed, portable generator. A Gaussian is the sum of twelve uniforms less six.
-class Random
-{
-public:
-    explicit Random(std::uint64_t seed) : state(seed) {}
-
-    double uniform()
-    {
-        state += 0x9e3779b97f4a7c15ULL;
-        std::uint64_t z = state;
-        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
-        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
-        z ^= z >> 31;
-        return static_cast<double>(z >> 11) / 9007199254740992.0;
-    }
-
-    double gaussian()
-    {
-        double sum = 0.0;
-        for (int i = 0; i < 12; ++i) sum += uniform();
-        return sum - 6.0;
-    }
-
-private:
-    std::uint64_t state;
-};
-
-std::uint64_t hashName(const std::string& s)
-{
-    std::uint64_t h = 1469598103934665603ULL;
-    for (const char c : s)
-    {
-        h ^= static_cast<unsigned char>(c);
-        h *= 1099511628211ULL;
-    }
-    return h;
-}
 
 std::vector<std::string> words(const std::string& text)
 {
@@ -72,6 +37,7 @@ bool expandScorePart(const Song& song, const Score& score, const std::string& pa
     Random random(static_cast<std::uint64_t>(score.seed) * 0x9e3779b97f4a7c15ULL ^ hashName(part));
     const auto* feel = score.feelOf(part);
     const double beatMs = 60000.0 / song.tempo;
+    std::vector<PlannedHit> planned;
 
     for (const auto& play : score.plays)
     {
@@ -135,6 +101,8 @@ bool expandScorePart(const Song& song, const Score& score, const std::string& pa
                     {
                         ScoreNote n;
                         n.key = clampKey(key);
+                        planned.push_back({section->firstBar + barInSection, s * stepBeats, n.key,
+                                           lane.velocity + (c == 'X' ? lane.accent : 0), pattern.stepsPerBeat});
                         n.beats = lane.length * stepBeats * lane.gate;
                         double velocity = lane.velocity + (c == 'X' ? lane.accent : 0);
                         n.beat = start;
@@ -149,6 +117,30 @@ bool expandScorePart(const Song& song, const Score& score, const std::string& pa
                 }
             }
         }
+    }
+
+    // Fills are played with the part's feel, and after every other note has drawn its looseness, so that adding one moves none of them.
+    std::vector<PlannedHit> added;
+    if (! planFills(song, score, part, planned, added, error))
+        return false;
+    for (const auto& hit : added)
+    {
+        const double stepBeats = 1.0 / hit.stepsPerBeat;
+        const auto step = std::lround(hit.beat * hit.stepsPerBeat);
+        ScoreNote n;
+        n.key = hit.key;
+        n.beats = 0.8 * stepBeats;
+        n.beat = static_cast<double>(hit.bar) * song.beatsPerBar + hit.beat;
+        double velocity = hit.velocity;
+        if (feel != nullptr)
+        {
+            if (feel->swing > 0.5 && step % 2 == 1)
+                n.beat += (feel->swing * 2.0 - 1.0) * stepBeats;
+            n.beat = std::max(0.0, n.beat + random.gaussian() * feel->timingMs / beatMs);
+            velocity += random.gaussian() * feel->velocity;
+        }
+        n.velocity = std::clamp(static_cast<int>(std::lround(velocity)), 1, 127);
+        notes.push_back(n);
     }
 
     // Cues: one note at every section of the cue's kind, before it (ending where it starts) or on its first beat.

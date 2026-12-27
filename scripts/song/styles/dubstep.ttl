@@ -1,0 +1,27 @@
+# style dubstep: 136 to 144 BPM, felt at half that; kit drum-machine; bass sh101; chords quadra-strings; swing 0.5
+# Kick on 1, snare on 3, and space. The bass is the tune: it moves in triplets. Sweep its cutoff with a val:Move.
+# Kick and snare as Beat Kitchen, "Drum programming", gives them.
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :dubstep-beat , :dubstep-lift , :dubstep-thin , :dubstep-bass , :dubstep-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 46 open hat.
+:dubstep-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|....|...." ; val:velocity 108 ] ,
+    [ val:key 38 ; val:steps "....|....|X...|...." ; val:velocity 104 ] ,
+    [ val:key 42 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 46 ] .
+:dubstep-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|..x.|....|..x." ; val:velocity 108 ] ,
+    [ val:key 38 ; val:steps "....|....|X...|...." ; val:velocity 106 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 54 ] ,
+    [ val:key 46 ; val:steps "....|....|....|x..." ; val:velocity 58 ] .
+:dubstep-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "....|x...|....|x..." ; val:velocity 44 ] ,
+    [ val:key 38 ; val:steps "....|....|x...|...." ; val:velocity 64 ] .
+# Bass and chords, from the chord of the bar.
+:dubstep-bass a val:Pattern ; val:stepsPerBeat 3 ; val:hasLane
+    [ val:voice "root" ; val:steps "x..|x.x|xxx|..." ; val:length 1 ; val:velocity 98 ] ,
+    [ val:voice "root" ; val:steps "...|...|...|x.x" ; val:length 1 ; val:octave 1 ; val:velocity 84 ] .
+:dubstep-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|....|...." ; val:length 14 ; val:gate 0.96 ; val:velocity 64 ] .

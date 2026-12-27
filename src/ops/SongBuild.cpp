@@ -1,6 +1,8 @@
 // src/ops/SongBuild.cpp
 #include "valis/SongBuild.h"
 
+#include "valis/MidiScore.h"
+
 #include <juce_core/juce_core.h>
 
 #include <algorithm>
@@ -63,6 +65,12 @@ juce::String inputsOf(const Song& song, const SongStem& stem, const juce::File& 
         add(under(directory, stem.midi));
     if (const auto* source = stem.isReturn ? song.findStem(stem.source) : nullptr)
         hash.add(stamp(wavOf(wavDirectory, *source)));
+    for (const auto& move : song.movesOf(stem.name))
+    {
+        hash.add(juce::String(move.knob));
+        for (const double value : {move.startSeconds, move.endSeconds, move.fromValue, move.toValue})
+            hash.add(&value, sizeof value);
+    }
     if (circuit.contains("samples/"))
     {
         auto files = directory.getChildFile("samples").findChildFiles(juce::File::findFiles, true);
@@ -92,6 +100,38 @@ std::vector<std::string> staleParts(const Song& song, const std::string& songDir
                            [&](const SongStem& s) { return ((&s == &part && ! part.recorded) || (s.isReturn && s.source == part.name)) && changed(s); }))
             parts.push_back(part.name);
     return parts;
+}
+
+std::vector<std::string> unheardMoves(const Song& song, const std::string& songDirectory)
+{
+    constexpr double kRate = 1000.0;    // positions in milliseconds are close enough here
+    std::vector<std::string> found;
+    for (const auto& move : song.moves)
+    {
+        const auto* stem = song.findStem(move.stem);
+        const auto* player = stem->isReturn ? song.findStem(stem->source) : stem;
+        std::vector<TimedNote> events;
+        std::string error;
+        if (player->recorded || ! readMidiScore(under(juce::File(juce::String(songDirectory)), player->midi).getFullPathName().toStdString(), song.tempo, kRate, events, error))
+            continue;
+        Song one = song;
+        one.moves = {move};
+        const auto span = one.movesOf(move.stem).front();
+        int held = 0;
+        bool heard = false;
+        for (const auto& event : events)
+        {
+            const double at = static_cast<double>(event.sample) / kRate;
+            if (at >= span.endSeconds - 0.01)
+                break;
+            held = std::max(0, held + (event.on ? 1 : -1));
+            heard = heard || (event.on ? at >= span.startSeconds - 0.01 : at > span.startSeconds + 0.01);
+        }
+        if (! heard && held == 0)
+            found.push_back("the move of " + move.stem + "'s " + move.knob + " from " + move.section + " to " + move.toSection + " is not heard: "
+                            + player->name + " plays no note there");
+    }
+    return found;
 }
 
 bool recordStems(const Song& song, const std::string& songDirectory, const std::string& wavDirectory, const std::vector<std::string>& parts)

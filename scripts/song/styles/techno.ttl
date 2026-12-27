@@ -1,0 +1,29 @@
+# style techno: 120 to 145 BPM; kit 909; bass sh101; chords polysynth; swing 0.5
+# A kick on every beat and little else: change comes from what is taken away and from filters, not from new notes.
+# The kick and off-beat hats are as in Ethan Hein's transcribed drum patterns.
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :techno-beat , :techno-lift , :techno-thin , :techno-bass , :techno-chords .
+
+# Drums: 36 kick, 37 rim, 39 clap, 41 low tom, 42 closed hat, 46 open hat.
+:techno-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 106 ] ,
+    [ val:key 39 ; val:steps "....|X...|....|X..." ; val:velocity 90 ] ,
+    [ val:key 46 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 66 ] ,
+    [ val:key 42 ; val:steps "xx..|xx..|xx..|xx.." ; val:velocity 44 ] .
+:techno-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X.x.|X..x" ; val:velocity 106 ] ,
+    [ val:key 39 ; val:steps "....|X...|....|X..." ; val:velocity 94 ] ,
+    [ val:key 46 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 72 ] ,
+    [ val:key 42 ; val:steps "xx.x|xx.x|xx.x|xx.x" ; val:velocity 54 ] ,
+    [ val:key 41 ; val:steps "...x|..x.|...x|..x." ; val:velocity 62 ] ,
+    [ val:key 37 ; val:steps "..x.|.x..|..x.|.x.." ; val:velocity 56 ] .
+:techno-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 52 ] ,
+    [ val:key 37 ; val:steps "....|..x.|....|.x.." ; val:velocity 46 ] .
+# Bass and chords, from the chord of the bar.
+:techno-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps ".xxx|.xxx|.xxx|.xxx" ; val:length 1 ; val:velocity 88 ] .
+:techno-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "...x|....|..x.|...." ; val:length 2 ; val:velocity 76 ] .

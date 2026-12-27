@@ -6,8 +6,10 @@
 
 #include "valis/AudioFile.h"
 #include "valis/DspElement.h"
+#include "valis/KnobMoves.h"
 #include "valis/Ontology.h"
 #include "valis/Ops.h"
+#include "valis/TurtleStore.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
@@ -438,6 +440,62 @@ void testTheStarterSongIsCompleteAndItsScorePlaysEveryPart()
     assert(played["parts"].getArray() != nullptr && played["parts"].getArray()->size() == 5);
 }
 
+/// A slip in the score is told by the call that scores it and by the build, beside what the song itself is warned of.
+void testASlipInTheScoreIsWarnedOfAndStopsNothing()
+{
+    Rig rig;
+    writeText(rig.directory.getChildFile("jiggy/bin/song-check.js"), "console.log('{\"hints\": []}')");
+    setenv("JIGGY_DIR", rig.directory.getChildFile("jiggy").getFullPathName().toRawUTF8(), 1);
+    writeText(rig.directory.getChildFile("song.ttl"), juce::String(songText()).replace("val:tempo 120", "val:tempo 120 ; val:score \"score.ttl\" ; val:hasMove :m").toStdString()
+        + ":m a val:Move ; val:part \"pad\" ; val:knob \"fader\" ; val:section \"b\" ; val:fromValue -20 ; val:toValue 0 .\n");
+    const auto write = [&](const std::string& hats)
+    {
+        writeText(rig.directory.getChildFile("score.ttl"), "@prefix val: <http://purl.org/stuff/valis/> .\n@prefix : <urn:test:slip#> .\n"
+            ":score a val:Score ; val:hasPattern :one ; val:hasPlay :p , :q .\n"
+            ":one a val:Pattern ; val:hasLane [ val:key 48 ; val:steps \"x...x...........\" ] , [ val:key 60 ; val:steps \"" + hats + "\" ] .\n"
+            ":p a val:Play ; val:section \"a\" ; val:part \"lead\" ; val:pattern :one . :q a val:Play ; val:section \"a\" ; val:part \"pad\" ; val:pattern :one .\n");
+    };
+    const auto warnings = [](const OpResult& result)
+    {
+        assert(result.ok);
+        const auto reply = juce::JSON::parse(juce::String(result.value));
+        juce::String all;
+        for (int i = 0; i < reply["warnings"].size(); ++i)
+            all += reply["warnings"][i].toString() + "\n";
+        return all;
+    };
+    write("................");
+    assert(warnings(rig.ops().scoreSong(rig.song())).contains("pattern one has a lane with no hits (key 60)"));
+    const auto built = warnings(rig.ops().buildSong(rig.song(), {}, {}, false, 2));
+    assert(built.contains("pattern one has a lane with no hits (key 60)") && built.contains("is not heard"));
+    write("........x.......");
+    assert(warnings(rig.ops().scoreSong(rig.song())).isEmpty());
+    assert(! warnings(rig.ops().buildSong(rig.song(), {}, {}, false, 2)).contains("no hits"));
+}
+
+/// Whether a key is a note or a drum is read from the part's own circuit.
+void testAClashIsWarnedOfUnlessTheCircuitGivesTheKeyASound()
+{
+    Rig rig;
+    const auto song = juce::String(songText()).replace("val:tempo 120", "val:tempo 120 ; val:score \"score.ttl\" ; val:tonality \"C major\"");
+    writeText(rig.directory.getChildFile("score.ttl"), "@prefix val: <http://purl.org/stuff/valis/> .\n@prefix : <urn:test:clash#> .\n"
+        ":score a val:Score ; val:progression \"C\" ; val:hasChord :C ; val:hasPattern :held , :tune ; val:hasPlay :p , :q .\n"
+        ":C a val:Chord ; val:root 36 ; val:tones \"60 64 67\" .\n"
+        ":held a val:Pattern ; val:hasLane [ val:voice \"chord\" ; val:steps \"x...............\" ; val:length 16 ] .\n"
+        ":tune a val:Pattern ; val:hasLane [ val:key 63 ; val:steps \"x...............\" ; val:length 8 ] .\n"
+        ":p a val:Play ; val:section \"a\" ; val:part \"pad\" ; val:pattern :held . :q a val:Play ; val:section \"a\" ; val:part \"lead\" ; val:pattern :tune .\n");
+    const auto clashes = [&](const char* circuit)
+    {
+        writeText(rig.directory.getChildFile("own.ttl"), circuit);
+        writeText(rig.directory.getChildFile("song.ttl"), song.replaceFirstOccurrenceOf(juce::String(VALIS_CIRCUITS_DIR) + "/subsynth.ttl", "own.ttl").toStdString());
+        const auto result = rig.ops().scoreSong(rig.song());
+        assert(result.ok);
+        return juce::String(result.value).contains("holds key 63 (Eb) against the chord C");
+    };
+    assert(clashes(":lead val:something 63 ."));
+    assert(! clashes(":gate val:note 63 ."));
+}
+
 void testTheBriefStemCheckLeavesOutTheBars()
 {
     Rig rig;
@@ -465,6 +523,7 @@ void testABuildRendersOnlyWhatChanged()
     setenv("JIGGY_DIR", rig.directory.getChildFile("jiggy").getFullPathName().toRawUTF8(), 1);
     writeText(rig.directory.getChildFile("song.ttl"), songText());
     writeScore(rig);
+    juce::String warned;
     const auto build = [&](bool all = false)
     {
         const auto result = rig.ops().buildSong(rig.song(), {}, {}, all, 2);
@@ -473,6 +532,7 @@ void testABuildRendersOnlyWhatChanged()
         assert(result.ok);
         const auto reply = juce::JSON::parse(juce::String(result.value));
         assert(reply.hasProperty("hints") && static_cast<double>(reply["seconds"]) == 1.5);
+        warned = reply["warnings"].size() > 0 ? reply["warnings"][0].toString() : juce::String();
         juce::StringArray names;
         for (const auto& name : *reply["rendered"].getArray())
             names.add(name.toString());
@@ -496,6 +556,20 @@ void testABuildRendersOnlyWhatChanged()
     assert(build() == "lead pad");
     rig.wav("pad").copyFileTo(rig.wav("lead"));
     assert(build() == "lead");
+    const auto moved = [&](const char* to)
+    {
+        writeText(rig.directory.getChildFile("song.ttl"), juce::String(text).replace("/reverb-return.ttl", "/dub-delay.ttl").replace("val:tempo 120", "val:tempo 121 ; val:hasMove :m").toStdString()
+            + ":m a val:Move ; val:part \"pad\" ; val:knob \"fader\" ; val:section \"a\" ; val:fromValue -20 ; val:toValue " + to + " .\n");
+        return build();
+    };
+    assert(moved("0") == "pad" && moved("0") == "" && moved("-3") == "pad");
+    // The pad plays for the first four beats only: nobody hears its knob turn in section b.
+    assert(! warned.contains("is not heard"));
+    writeText(rig.directory.getChildFile("song.ttl"), rig.directory.getChildFile("song.ttl").loadFileAsString().replace(
+        "val:knob \"fader\" ; val:section \"a\"", "val:knob \"fader\" ; val:section \"b\"").toStdString());
+    assert(build() == "pad" && warned.contains("fader from b to b is not heard: pad plays no note there"));
+    writeText(rig.directory.getChildFile("song.ttl"), rig.directory.getChildFile("song.ttl").loadFileAsString().replace("val:part \"pad\"", "val:part \"lead-verb\"").toStdString());
+    assert(build() == "lead pad" && ! warned.contains("is not heard"));     // the lead does play there, so its return is heard
     rig.wav("lead-verb").deleteFile();
     assert(build() == "lead");
     assert(build(true) == "lead pad");
@@ -528,6 +602,123 @@ void testABuildStopsAtWhatIsWrong()
     assert(rig.wav("lead").existsAsFile());
 }
 
+/// The energy of the signal's slope as a share of its own, which grows with the square of frequency: how open a filter is.
+double brightness(const StereoAudio& a, double from, double to)
+{
+    double slope = 0.0, whole = 0.0;
+    for (auto i = static_cast<std::size_t>(from * kRate) + 1; i < static_cast<std::size_t>(to * kRate); ++i)
+    {
+        const double step = static_cast<double>(a.left[i]) - a.left[i - 1];
+        slope += step * step;
+        whole += static_cast<double>(a.left[i]) * a.left[i];
+    }
+    return 1000.0 * slope / whole;
+}
+
+/// One note held for the whole song, so that only the moves change it. Sections a and b are 0 to 4 s and 4 to 6 s.
+void testAMoveIsHeardWhereTheSongSays()
+{
+    Rig rig;
+    writeMidi(rig.directory.getChildFile("midi/lead.mid"), {{0.0, 11.5, 48}});
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {{0.0, 11.5, 48}});
+    // A sawtooth held through a filter whose cutoff is a knob.
+    writeText(rig.directory.getChildFile("circuits/drone.ttl"),
+        "@prefix val: <http://purl.org/stuff/valis/> .\n@prefix lv2: <http://lv2plug.in/ns/lv2core#> .\n@prefix : <urn:drone#> .\n"
+        ":c a val:Circuit ; val:element :pitch , :osc , :vcf , :out ; val:arc :a1 , :a2 , :a3 .\n"
+        ":pitch a val:MidiPitch . :osc a val:Oscillator ; val:shape 1 . :vcf a val:Ladder . :out a val:Output .\n"
+        ":a1 a val:Arc ; val:from [ val:node :pitch ; val:port \"out\" ] ; val:to [ val:node :osc ; val:port \"frequency\" ] .\n"
+        ":a2 a val:Arc ; val:from [ val:node :osc ; val:port \"out\" ] ; val:to [ val:node :vcf ; val:port \"in\" ] .\n"
+        ":a3 a val:Arc ; val:from [ val:node :vcf ; val:port \"out\" ] ; val:to [ val:node :out ; val:port \"in\" ] .\n"
+        ":p a val:Param ; val:slot 0 ; val:target :vcf ; val:property val:cutoff ; lv2:name \"Cutoff\" ; lv2:symbol \"cutoff\" .\n");
+    const auto render = [&](const std::string& moves, const std::string& names)
+    {
+        writeText(rig.directory.getChildFile("song.ttl"), juce::String(songText()).replace(VALIS_CIRCUITS_DIR "/subsynth.ttl", "circuits/drone.ttl").replace("val:roomAmount 0", "val:roomAmount 0 ; val:hasMove " + juce::String(names)).toStdString() + moves);
+        return rig.ops().renderSong(rig.song(), {}, 2);
+    };
+    const std::string pad = " a val:Move ; val:part \"pad\" ; val:section \"a\" ; ";
+    const std::string fade = ":f a val:Move ; val:part \"lead\" ; val:section \"a\" ; val:knob \"fader\" ; val:fromValue -40 ; val:toValue 0 .\n";
+    const auto good = render(":m" + pad + "val:knob \"cutoff\" ; val:fromValue 100 ; val:toValue 8000 .\n" + fade, ":m , :f");
+    if (! good.ok)
+        for (const auto& d : good.diagnostics) std::printf("  %s\n", d.message.c_str());
+    assert(good.ok);
+    StereoAudio lead, filtered;
+    assert(read(rig.wav("lead"), lead) && read(rig.wav("pad"), filtered));
+    const double closed = brightness(filtered, 0.5, 1.0), half = brightness(filtered, 2.0, 2.5), open = brightness(filtered, 3.5, 4.0),
+                 after = brightness(filtered, 4.8, 5.3);
+    std::printf("  brightness %.4f, %.4f, %.4f, then %.4f\n", closed, half, open, after);
+    assert(half > 1.3 * closed && open > 3.0 * half);       // in equal ratios, half way is still dark: in equal steps it would not be
+    assert(after > open);                                   // it stays where the move ended
+
+    // The fader is 20 dB down half way, at 2 s, and at its end from 4 s on.
+    const double atHalf = 20.0 * std::log10(rms(lead, 1.9, 2.1) / rms(lead, 4.8, 5.0));
+    std::printf("  fader %.2f dB at half way\n", atHalf);
+    assert(std::abs(atHalf + 20.0) < 1.5);
+
+    // Reaper plays the wavs as they are, and the circuits without the moves, which it says.
+    const auto live = rig.ops().reaperProject(rig.song(), {}, rig.directory.getChildFile("live.rpp").getFullPathName().toStdString(), false, true);
+    assert(live.ok && live.value.find("pad: its val:Move is not in this project") != std::string::npos);
+    const auto wavs = rig.ops().reaperProject(rig.song(), {}, rig.directory.getChildFile("wavs.rpp").getFullPathName().toStdString(), false, false);
+    assert(wavs.ok && wavs.value.find("val:Move") == std::string::npos);
+
+    const auto refused = [&](const std::string& move, const std::string& reason)
+    {
+        const auto result = render(":m" + pad + move + " .\n", ":m");
+        std::string said;
+        for (const auto& d : result.diagnostics) said += d.message + "\n";
+        if (result.ok || said.find(reason) == std::string::npos)
+            std::printf("  wanted '%s' in: %s\n", reason.c_str(), said.c_str());
+        return ! result.ok && said.find(reason) != std::string::npos;
+    };
+    assert(refused("val:knob \"wobble\" ; val:fromValue 1 ; val:toValue 2", "has no knob 'wobble'"));
+    assert(refused("val:knob \"wobble\" ; val:fromValue 1 ; val:toValue 2", "cutoff ("));
+    assert(refused("val:knob \"fader\" ; val:fromValue 0 ; val:toValue 40", "it goes from -60 to 12"));
+}
+
+void testKnobLanes()
+{
+    KnobLane lane;
+    lane.moves = {{"x", 2.0, 4.0, 100.0, 400.0}, {"x", 6.0, 8.0, 1000.0, 0.0}};
+    assert(lane.valueAt(0.0) == 100.0 && lane.valueAt(3.0) == 250.0 && lane.valueAt(5.0) == 400.0);
+    assert(lane.valueAt(6.0) == 1000.0 && lane.valueAt(7.0) == 500.0 && lane.valueAt(99.0) == 0.0);
+    lane.byRatio = true;
+    assert(std::abs(lane.valueAt(3.0) - 200.0) < 1.0e-9);
+    assert(lane.valueAt(7.0) == 500.0);                     // to 0 there is no ratio, so it goes in equal steps
+
+    Rig rig;
+    rdf::TurtleStore store;
+    std::vector<rdf::ParseError> parseErrors;
+    std::vector<Diagnostic> diagnostics;
+    CircuitModel model;
+    const auto circuit = [&](const std::string& extra)
+    {
+        store = {};
+        const bool parsed = store.parse("@prefix val: <http://purl.org/stuff/valis/> .\n@prefix lv2: <http://lv2plug.in/ns/lv2core#> .\n@prefix : <urn:c#> .\n"
+            ":c a val:Circuit ; val:element :osc , :vcf , :lfo , :out ; val:arc :a1 , :a2 " + extra + " .\n"
+            ":osc a val:Oscillator . :vcf a val:Ladder . :lfo a val:LFO . :out a val:Output .\n"
+            ":a1 a val:Arc ; val:from [ val:node :osc ; val:port \"out\" ] ; val:to [ val:node :vcf ; val:port \"in\" ] .\n"
+            ":a2 a val:Arc ; val:from [ val:node :vcf ; val:port \"out\" ] ; val:to [ val:node :out ; val:port \"in\" ] .\n"
+            ":a3 a val:Arc ; val:from [ val:node :lfo ; val:port \"out\" ] ; val:to [ val:node :vcf ; val:port \"cutoff\" ] .\n"
+            ":p a val:Param ; val:slot 0 ; val:target :vcf ; val:property val:cutoff ; lv2:name \"Cutoff\" ; lv2:symbol \"cutoff\" .\n", "urn:c", parseErrors);
+        for (const auto& e : parseErrors) std::printf("  %s\n", e.message.c_str());
+        assert(parsed);
+        diagnostics.clear();
+        model = {};
+        const bool built = model.build(store, rig.ontology, diagnostics);
+        for (const auto& d : diagnostics) std::printf("  %s\n", d.message.c_str());
+        assert(built);
+    };
+    std::vector<KnobLane> lanes;
+    std::string error;
+    circuit("");
+    assert(readKnobLanes(model, {{"cutoff", 5.0, 6.0, 300.0, 400.0}, {"cutoff", 1.0, 5.0, 200.0, 300.0}}, lanes, error));
+    assert(lanes.size() == 1 && lanes[0].moves[0].startSeconds == 1.0 && lanes[0].byRatio && ! lanes[0].isFader());
+    assert(! readKnobLanes(model, {{"cutoff", 1.0, 5.0, 200.0, 300.0}, {"cutoff", 4.0, 6.0, 300.0, 400.0}}, lanes, error));
+    assert(error.find("two moves of the knob 'cutoff'") != std::string::npos);
+    circuit(", :a3");
+    assert(! readKnobLanes(model, {{"cutoff", 1.0, 5.0, 200.0, 300.0}}, lanes, error));
+    assert(error.find("sets the knob 'cutoff' itself") != std::string::npos);
+}
+
 } // namespace
 
 int main()
@@ -540,9 +731,13 @@ int main()
     testASongsSamplesAreFoundFromAnyWorkingDirectory();
     testCheckWarnsAboutSamplesThatAreNotCleared();
     testTheStarterSongIsCompleteAndItsScorePlaysEveryPart();
+    testASlipInTheScoreIsWarnedOfAndStopsNothing();
+    testAClashIsWarnedOfUnlessTheCircuitGivesTheKeyASound();
     testTheBriefStemCheckLeavesOutTheBars();
     testABuildRendersOnlyWhatChanged();
     testABuildStopsAtWhatIsWrong();
+    testAMoveIsHeardWhereTheSongSays();
+    testKnobLanes();
     std::printf("SongRenderTest: passed\n");
     return 0;
 }

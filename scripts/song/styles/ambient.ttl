@@ -1,0 +1,23 @@
+# style ambient: 55 to 110 BPM; kit 808; bass dub-bass; chords quadra-strings; swing 0.5
+# Four bars to a pattern, and most of them empty. The beat is a heartbeat, not a rhythm. Let a val:Move do what notes do elsewhere.
+# Written for Valis: there is no standard pattern.
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :ambient-beat , :ambient-lift , :ambient-thin , :ambient-bass , :ambient-chords .
+
+# Drums: 36 kick, 56 cowbell, 70 maracas.
+:ambient-beat a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:key 36 ; val:steps "X..x|....|....|....|....|....|....|....|X..x|....|....|....|....|....|....|...." ; val:velocity 70 ] ,
+    [ val:key 70 ; val:steps "....|....|....|....|....|x...|....|....|....|....|....|....|....|x...|....|...." ; val:velocity 38 ] .
+:ambient-lift a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:key 36 ; val:steps "X..x|....|....|....|X...|....|....|....|X..x|....|....|....|X...|....|....|...." ; val:velocity 74 ] ,
+    [ val:key 70 ; val:steps "....|x...|....|x...|....|x...|....|x...|....|x...|....|x...|....|x...|....|x..." ; val:velocity 40 ] ,
+    [ val:key 56 ; val:steps "....|....|....|....|....|....|....|....|....|....|....|....|....|..x.|....|...." ; val:velocity 36 ] .
+:ambient-thin a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:key 70 ; val:steps "....|....|....|....|....|....|x...|....|....|....|....|....|....|....|....|...." ; val:velocity 36 ] .
+# Bass and chords, from the chord of the bar.
+:ambient-bass a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:voice "root" ; val:steps "x...|....|....|....|....|....|....|....|x...|....|....|....|....|....|....|...." ; val:length 30 ; val:velocity 78 ] .
+:ambient-chords a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|....|....|....|....|....|....|x...|....|....|....|....|....|....|...." ; val:length 32 ; val:gate 0.98 ; val:velocity 62 ] .

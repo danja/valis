@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <set>
 #include <sstream>
 
 namespace valis {
@@ -306,6 +307,50 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
         }
         score.cues.push_back(std::move(cue));
     }
+
+    // -- fills
+    std::set<std::string> listed;
+    for (const auto& f : store.objects(node, vocab::score::hasFill))
+    {
+        ScoreFill fill;
+        const std::string subject = std::string(f.string()), which = "fill " + localName(subject);
+        listed.insert(subject);
+        fill.part = r.text(f, vocab::score::part);
+        fill.section = r.text(f, vocab::score::section);
+        const double every = r.number(f, vocab::score::every, "val:every").value_or(1.0);
+        fill.every = static_cast<int>(every);
+        fill.amount = r.number(f, vocab::score::amount, "val:amount").value_or(0.0);
+        const auto key = r.number(f, vocab::score::key, "val:key"), velocity = r.number(f, vocab::score::velocity, "val:velocity");
+        if (std::none_of(score.plays.begin(), score.plays.end(), [&](const ScorePlay& p) { return p.part == fill.part; }))
+            r.fail(which + " names the part '" + fill.part + "', which plays no pattern in this score", subject);
+        const auto section = std::find_if(song.sections.begin(), song.sections.end(), [&](const SongSection& s) { return s.name == fill.section; });
+        if (! fill.section.empty() && section == song.sections.end())
+            r.fail(which + " names the section '" + fill.section + "', which is not a section of the song", subject);
+        if (every < 1.0 || every > 64.0 || std::floor(every) < every)
+            r.fail(which + " has a val:every that is not a whole number of bars from 1 to 64", subject);
+        else if (section != song.sections.end() && fill.every > section->bars)
+            r.fail(which + " comes every " + std::to_string(fill.every) + " bars, and " + fill.section + " has " + std::to_string(section->bars), subject);
+        if (! (fill.amount > 0.0 && fill.amount <= 1.0))
+            r.fail(which + " needs a val:amount above 0 and at most 1", subject);
+        if (key && (*key < 0.0 || *key > 127.0))
+            r.fail(which + " needs a val:key from 0 to 127", subject);
+        if (velocity && (*velocity < 1.0 || *velocity > 127.0))
+            r.fail(which + " needs a val:velocity from 1 to 127", subject);
+        fill.key = static_cast<int>(key.value_or(-1.0));
+        fill.velocity = static_cast<int>(velocity.value_or(0.0));
+        const auto vary = r.text(f, vocab::score::vary);
+        if (! vary.empty() && vary != "true" && vary != "false" && vary != "1" && vary != "0")
+            r.fail(which + " has val:vary '" + vary + "'; it must be true or false", subject);
+        fill.vary = vary == "true" || vary == "1";
+        // RDF has no order, so nothing would say which of these two is meant.
+        for (const auto& other : score.fills)
+            if (other.part == fill.part && other.section == fill.section && other.every == fill.every)
+                r.fail(which + " falls in the same bars of " + fill.part + " as another fill", subject);
+        score.fills.push_back(std::move(fill));
+    }
+    for (const auto& f : store.subjectsOfType(vocab::score::Fill))
+        if (const std::string subject(f.string()); listed.count(subject) == 0)
+            r.fail("fill " + localName(subject) + " is not named by the score's val:hasFill", subject);
 
     // a voice lane in a pattern needs a progression for every play that uses it
     for (const auto& pl : score.plays)

@@ -1,0 +1,28 @@
+# style drum-and-bass: 165 to 178 BPM; kit drum-machine; bass sh101; chords quadra-strings; swing 0.5
+# A broken kick, snares on 2 and 4 and a bass at half the speed. Lift is the first bar of the Amen break. Add a val:Fill for ghost notes.
+# Two-step as Native Instruments, "drum patterns", gives it; lift from Ethan Hein's transcription of "Amen, Brother".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :drum-and-bass-beat , :drum-and-bass-lift , :drum-and-bass-thin , :drum-and-bass-bass , :drum-and-bass-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 51 ride.
+:drum-and-bass-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|..x.|...." ; val:velocity 106 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 60 ] ,
+    [ val:key 42 ; val:steps "....|...x|.x..|...." ; val:velocity 44 ] .
+:drum-and-bass-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X.x.|....|..xx|...." ; val:velocity 106 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 38 ; val:steps "....|...x|.x..|...x" ; val:velocity 60 ] ,
+    [ val:key 51 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 66 ] .
+:drum-and-bass-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 50 ] ,
+    [ val:key 38 ; val:steps "....|....|....|x..." ; val:velocity 76 ] .
+# Bass and chords, from the chord of the bar.
+:drum-and-bass-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x...|....|..x.|...." ; val:length 9 ; val:velocity 98 ] ,
+    [ val:voice "root" ; val:steps "....|...x|....|...." ; val:length 2 ; val:octave 1 ; val:velocity 80 ] .
+:drum-and-bass-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|....|...." ; val:length 16 ; val:gate 0.96 ; val:velocity 68 ] .

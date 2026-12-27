@@ -134,6 +134,12 @@ namespace song {
   inline const std::string atMost      = std::string(VAL) + "atMost";
   inline const std::string than        = std::string(VAL) + "than";
   inline const std::string section     = std::string(VAL) + "section";
+  inline const std::string Move        = std::string(VAL) + "Move";
+  inline const std::string hasMove     = std::string(VAL) + "hasMove";
+  inline const std::string knob        = std::string(VAL) + "knob";
+  inline const std::string fromValue   = std::string(VAL) + "fromValue";
+  inline const std::string toValue     = std::string(VAL) + "toValue";
+  inline const std::string toSection   = std::string(VAL) + "toSection";
   inline const std::string part        = std::string(VAL) + "part";
   inline const std::string title       = std::string(VAL) + "title";
   inline const std::string tempo       = std::string(VAL) + "tempo";
@@ -172,6 +178,7 @@ namespace score {
   inline const std::string Feel    = std::string(VAL) + "Feel";
   inline const std::string Play    = std::string(VAL) + "Play";
   inline const std::string Cue     = std::string(VAL) + "Cue";
+  inline const std::string Fill    = std::string(VAL) + "Fill";
 
   inline const std::string hasPattern    = std::string(VAL) + "hasPattern";
   inline const std::string hasLane       = std::string(VAL) + "hasLane";
@@ -179,6 +186,9 @@ namespace score {
   inline const std::string hasFeel       = std::string(VAL) + "hasFeel";
   inline const std::string hasPlay       = std::string(VAL) + "hasPlay";
   inline const std::string hasCue        = std::string(VAL) + "hasCue";
+  inline const std::string hasFill       = std::string(VAL) + "hasFill";
+  inline const std::string amount        = std::string(VAL) + "amount";
+  inline const std::string vary          = std::string(VAL) + "vary";
   inline const std::string before        = std::string(VAL) + "before";
   inline const std::string at            = std::string(VAL) + "at";
   inline const std::string beats         = std::string(VAL) + "beats";

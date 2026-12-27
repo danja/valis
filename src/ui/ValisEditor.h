@@ -71,6 +71,7 @@ private:
     juce::Button* standaloneOptionsButton = nullptr;
 
     juce::Label  statusLabel;
+    juce::Label  mcpLabel;      ///< whether the MCP server runs, and its port
     juce::TextButton reloadButton{"Reload"};
     juce::TextButton revertButton{"Revert"};
     juce::TextButton keyboardButton{"MIDI Kbd"};

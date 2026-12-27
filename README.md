@@ -187,7 +187,8 @@ Modeler support, fetched if `VALIS_NAM_DIR` has no checkout), `VALIS_WITH_FREESO
 
 ## Using it from an agent
 
-Turn on the MCP server under **Settings, MCP Server** in the plugin. It binds to loopback only. To check it's up:
+The standalone starts its MCP server by itself; in a plugin host, turn it on under **Settings, MCP Server**. It binds to loopback only
+and refuses requests from web pages of other sites. To check it's up:
 
 ```sh
 curl -s localhost:7676/mcp -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -222,7 +223,7 @@ scripts/shot/fetch-models.sh
 | Model | What it does here | Licence | Size |
 |---|---|---|---|
 | CLAP, [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general), as [exported by Xenova](https://huggingface.co/Xenova/larger_clap_general) at `d78c399` | says how well a sentence fits a sound, and how alike two sounds are | Apache-2.0 | 784 MB |
-| Audio Spectrogram Transformer, [`MIT/ast-finetuned-audioset-10-10-0.4593`](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593), as [exported by Xenova](https://huggingface.co/Xenova/ast-finetuned-audioset-10-10-0.4593) at `249a1fb` | names a sound with the 527 [AudioSet](https://research.google.com/audioset/) labels | BSD-3-Clause | SIZE_AST |
+| Audio Spectrogram Transformer, [`MIT/ast-finetuned-audioset-10-10-0.4593`](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593), as [exported by Xenova](https://huggingface.co/Xenova/ast-finetuned-audioset-10-10-0.4593) at `249a1fb` | names a sound with the 527 [AudioSet](https://research.google.com/audioset/) labels | BSD-3-Clause | 347 MB |
 
 * They go in `~/.local/share/valis/models`, or in `$VALIS_MODELS` if that is set. They are not in this repository.
 * The versions are pinned, and the script checks the weights against their SHA-256. Running it again keeps the files that are right.

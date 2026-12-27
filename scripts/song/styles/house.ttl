@@ -1,0 +1,30 @@
+# style house: 116 to 128 BPM; kit 909; bass dub-bass; chords dx7-epiano; swing 0.55
+# Four on the floor with a bounce: open hats between the beats, and a bass that stays off the kick.
+# After Native Instruments, "drum patterns" (kick, clap, open hats between the beats, a swung hat before beat 3).
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :house-beat , :house-lift , :house-thin , :house-bass , :house-chords .
+
+# Drums: 36 kick, 37 rim, 38 snare, 39 clap, 42 closed hat, 46 open hat.
+:house-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 102 ] ,
+    [ val:key 39 ; val:steps "....|X...|....|X..." ; val:velocity 90 ] ,
+    [ val:key 46 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 68 ] ,
+    [ val:key 42 ; val:steps "x...|x..x|x...|x..." ; val:velocity 54 ] .
+:house-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 104 ] ,
+    [ val:key 39 ; val:steps "....|X...|....|X..." ; val:velocity 94 ] ,
+    [ val:key 38 ; val:steps "....|....|....|...x" ; val:velocity 64 ] ,
+    [ val:key 46 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 74 ] ,
+    [ val:key 42 ; val:steps "xx.x|x..x|xx.x|x..x" ; val:velocity 56 ] ,
+    [ val:key 37 ; val:steps "...x|..x.|...x|...." ; val:velocity 56 ] .
+:house-thin a val:Pattern ; val:hasLane
+    [ val:key 46 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 56 ] ,
+    [ val:key 42 ; val:steps "x...|...x|....|...." ; val:velocity 48 ] .
+# Bass and chords, from the chord of the bar.
+:house-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "..x.|..x.|..xx|..x." ; val:length 2 ; val:velocity 92 ] ,
+    [ val:voice "root" ; val:steps "....|...x|....|...." ; val:length 1 ; val:octave 1 ; val:velocity 78 ] .
+:house-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x..x|..x.|..x.|...." ; val:length 2 ; val:velocity 78 ] .

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "valis/CircuitModel.h"
+#include "valis/KnobMoves.h"
 #include "valis/TurtleStore.h"
 
 #include <optional>
@@ -57,6 +58,13 @@ struct SongPromise
     std::optional<double> atLeast, atMost;
 };
 
+/// A knob of a part's or return's circuit that moves over one section, or from the start of one to the end of a later one (see val:Move).
+struct SongMove
+{
+    std::string stem, knob, section, toSection;     ///< toSection is the same as section when the file names none
+    double fromValue = 0.0, toValue = 0.0;
+};
+
 /// A scale's canonical name (docs/songs.md: "major", "minor", "dorian", "pentMinor", ...) for that name or one of
 /// the spellings plugins show ("Nat Min", "Pent Minor", "minor pentatonic", "Phryg Dom"); empty if it is none.
 std::string canonicalScale(const std::string& name);
@@ -84,6 +92,11 @@ struct Song
     std::vector<SongStem> stems;        ///< parts first, then returns; each group in index order, then by name
 
     std::vector<SongPromise> promises;  ///< in the file's order
+
+    std::vector<SongMove> moves;        ///< in the file's order
+
+    /// The moves of one stem, in seconds.
+    std::vector<KnobMove> movesOf(const std::string& stem) const;
 
     int    totalBars() const;
     /// The title as a file name: lower-case words joined by hyphens, "song" if nothing is left.

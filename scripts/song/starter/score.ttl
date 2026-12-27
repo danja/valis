@@ -11,6 +11,7 @@
     val:hasChord :Am , :F , :C , :G ;
     val:hasPattern :beat , :lift , :hats , :fill , :walk , :push , :held , :comp , :tune , :hook ;
     val:hasFeel :kit-feel , :bass-feel , :keys-feel , :lead-feel ;
+    val:hasFill :kit-ghosts ;
     val:hasPlay :p1 , :p2 , :p3 , :p4 , :p5 , :p6 , :p7 , :p8 , :p9 , :p10 , :p11 , :p12 , :p13 , :p14 , :p15 , :p16 , :p17 , :p18 , :p19 , :p20 .
 
 # Chords: the root is for the bass, the tones are the voicing, as MIDI keys (60 is middle C).
@@ -67,6 +68,10 @@
 :bass-feel a val:Feel ; val:part "bass" ; val:timing 5 ; val:velocity 4 .
 :keys-feel a val:Feel ; val:part "keys" ; val:timing 7 ; val:velocity 6 .
 :lead-feel a val:Feel ; val:part "lead" ; val:timing 8 ; val:velocity 6 .
+
+# Quiet hits between those of the kit's patterns, in every second bar of a section, so that it is not one bar over and over. val:amount is the share of the free
+# steps that are filled. Without val:section a fill is for the whole song. With val:vary true no two in a row are the same.
+:kit-ghosts a val:Fill ; val:part "kit" ; val:section "verse-2" ; val:every 2 ; val:amount 0.25 ; val:vary true .
 
 # The plan: which part plays which pattern in which section. This is the arrangement.
 :p1  a val:Play ; val:section "intro"    ; val:part "keys" ; val:pattern :comp .

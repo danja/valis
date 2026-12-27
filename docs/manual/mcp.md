@@ -7,9 +7,15 @@ takes, including validation.
 
 ## Running it
 
-The server is off by default and binds to loopback only. Enable it from
-**Settings → MCP Server** inside the plugin. The toggle persists in plugin
-state, so a saved session reopens with the server in whatever state you left it.
+The server starts by itself in the standalone. In a plug-in host it is off until you choose
+**Settings → MCP Server**, because a host makes an instance for each track, and one more when it scans
+its plug-ins. The same menu item turns it off, and the bar at the bottom of the
+window says "MCP on" with the port, or "MCP off". The choice is saved with the session (in the standalone,
+between runs), so it reopens as you left it.
+
+It binds to loopback only, and refuses a request (status 403) that comes from a web page of another
+site or that calls this machine by another name. A program sends no `Origin` and is not affected. With
+a token set, the token alone decides, which is what a forwarded port needs.
 
 Two environment variables configure it when Valis starts:
 

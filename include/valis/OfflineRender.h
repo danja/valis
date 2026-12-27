@@ -8,8 +8,10 @@
 
 #include "valis/AudioFile.h"
 #include "valis/CircuitModel.h"
+#include "valis/KnobMoves.h"
 #include "valis/MidiScore.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -30,6 +32,7 @@ struct BlockRun
     double tempo = 120.0;
     bool   rolling = false;     ///< report the transport as playing from zero
     int    blockSize = 512;
+    std::function<void(long long sample)> beforeBlock;   ///< called with the position of each block before it is played; may be empty
 };
 
 /// With `eventsOut`, the note events the circuit sends out (val:NoteOut) are appended to it, each at its position in the
@@ -51,6 +54,7 @@ struct OfflineRenderRequest
     /// Folders searched for a file the circuit names by a relative path after the circuit file's own folder (which is
     /// always searched first) and before the working directory: a song's folder, for its parts.
     std::vector<std::string> searchFolders;
+    std::vector<KnobMove> moves;///< knobs that move during the render; with any, blocks are 32 samples so that a move has no audible steps
 };
 
 struct OfflineRenderResult

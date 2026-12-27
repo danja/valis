@@ -38,6 +38,9 @@ void renderBlocks(ValisEngine& engine, const std::vector<float>& input, const st
             else      engine.queueNoteOff(e.note, offset);
         }
 
+        if (run.beforeBlock)
+            run.beforeBlock(sample);
+
         TransportInfo transport;
         transport.playing = run.rolling;
         transport.tempoBpm = run.tempo;
@@ -73,7 +76,9 @@ OfflineRenderResult renderCircuitFile(const Ontology& ontology, const ElementReg
 
     const double rate = std::clamp(request.sampleRate, 8000.0, 192000.0);
     const double tempo = std::clamp(request.tempo, 20.0, 400.0);
-    const int block = std::clamp(request.blockSize, 16, 4096);
+    // A knob is set once a block. The engine sets its own controls every 32 samples, so a moving knob is set as often.
+    constexpr int kMovingBlock = 32;
+    const int block = request.moves.empty() ? std::clamp(request.blockSize, 16, 4096) : kMovingBlock;
 
     // A file the circuit names is found beside the circuit first, then in the folders the request adds. The circuit is
     // loaded and played on this thread, so the search holds for exactly this render.
@@ -98,6 +103,10 @@ OfflineRenderResult renderCircuitFile(const Ontology& ontology, const ElementReg
     if (! model.build(store, ontology, result.diagnostics))
         return fail("will not build: " + (result.diagnostics.empty() ? std::string("no reason given")
                                                                      : result.diagnostics.front().message));
+
+    std::vector<KnobLane> lanes;
+    if (std::string why; ! readKnobLanes(model, request.moves, lanes, why))
+        return fail(why);
 
     CompiledCircuit compiled;
     CircuitCompiler compiler;
@@ -138,8 +147,23 @@ OfflineRenderResult renderCircuitFile(const Ontology& ontology, const ElementReg
     run.tempo = tempo;
     run.rolling = request.rolling;
     run.blockSize = block;
+    if (! lanes.empty())
+        run.beforeBlock = [&](long long sample)
+        {
+            for (const auto& lane : lanes)
+                for (const auto& [node, port] : lane.targets)
+                    engine.setControl(node, port, static_cast<float>(lane.valueAt(static_cast<double>(sample) / rate)));
+        };
     std::vector<TimedNote> sent;
     renderBlocks(engine, input, score, run, result.audio, request.midiOutPath.empty() ? nullptr : &sent);
+    for (const auto& lane : lanes)
+        if (lane.isFader())
+            for (std::size_t i = 0; i < input.size(); ++i)
+            {
+                const auto gain = static_cast<float>(std::pow(10.0, lane.valueAt(static_cast<double>(i) / rate) / 20.0));
+                result.audio.left[i] *= gain;
+                result.audio.right[i] *= gain;
+            }
     if (! request.midiOutPath.empty())
     {
         if (! writeMidiScore(request.midiOutPath, sent, tempo, rate, error))

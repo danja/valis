@@ -487,13 +487,13 @@ const ToolSpec kTools[] = {
     {"get_diagnostics", "The circuit's current state: whether it loaded, its size, its latency, and any problems an element recovered from (a missing sound file, say) as `problems`.",
      R"({"type":"object","properties":{}})"},
 
-    {"read_song", "Read and check a song file (a Turtle file with one val:Song: tempo, sections in order, the parts that play it and the effect returns, with each stem's level, pan and high-pass). Returns the layout (bars, length, where each section starts) and the stems with their resolved circuit and MIDI paths, and lists in `problems` any file it names that is missing. Lists the sound files in the song's samples/ folder with the credit recorded beside each (`samples`) and warns in `warnings` about any not ready for a release: no credit record, no licence, a licence that needs a credit with no author named, CC BY-NC or Sampling+. A song that is not usable fails with each reason. Reads a file only; it does not change the circuit.",
+    {"read_song", "Read and check a song file (a Turtle file with one val:Song: tempo, sections in order, the parts that play it and the effect returns, with each stem's level, pan and high-pass, and the knobs that move over a section). Returns the layout (bars, length, where each section starts) and the stems with their resolved circuit and MIDI paths, and lists in `problems` any file it names that is missing. Lists the sound files in the song's samples/ folder with the credit recorded beside each (`samples`) and warns in `warnings` about any not ready for a release: no credit record, no licence, a licence that needs a credit with no author named, CC BY-NC or Sampling+. A song that is not usable fails with each reason. Reads a file only; it does not change the circuit.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"absolute, or relative to the working directory"}},"required":["path"]})"},
 
     {"render_song", "Render the stems of a song file (see read_song): each part is its circuit played by its MIDI file at the song's tempo, each return is its source stem through the return's circuit. Writes one wav per stem to the song's wavs directory and returns its length, peak and rms. `only` names the parts to redo (with their returns). A stem that fails to load, or holds a NaN, is named in the failure and the others are still written. Each render is a private copy of its circuit, so the live circuit is untouched. Takes as long as the audio does, several at once.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to render; default all"},"workers":{"type":"integer","description":"renders at once, 1 to 8, default 3"},"wav_directory":{"type":"string","description":"default wavs beside the song file"}},"required":["path"]})"},
 
-    {"build_song", "Score, render and check a song in one call: plays its score into MIDI, renders the parts whose notes, circuit, tempo or recordings changed since they were last built (never the others), checks the stems, and replies with check_song's brief report, the sections' levels applied. Use it after every edit of the song or its score in place of score_song, render_song, check_stems and check_song. It stops at the first thing wrong and says what: a mistake in a file, a missing circuit, a stem that is silent where it has notes, or a clipped one. A reply with unfinished means call it again with the same arguments. save and compare are as in check_song. For a finished mix use check_song with mix. Measured, not heard.",
+    {"build_song", "Score, render and check a song in one call: plays its score into MIDI, renders the parts whose notes, circuit, tempo or recordings changed since they were last built (never the others), checks the stems, and replies with check_song's brief report, the sections' levels applied. Use it after every edit of the song or its score in place of score_song, render_song, check_stems and check_song. It stops at the first thing wrong and says what: a mistake in a file, a missing circuit, a stem that is silent where it has notes, or a clipped one. warnings names what is probably a slip and stops nothing: a lane with no hits, a pattern a part plays twice at once, a tune with hardly any notes, a held note that clashes with its chord, a move nobody hears. A reply with unfinished means call it again with the same arguments. save and compare are as in check_song. For a finished mix use check_song with mix. Measured, not heard.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"save":{"type":"string","description":"keep the whole report under this name; a name already used is refused"},"compare":{"type":"string","description":"the name of a report saved earlier: the reply says what changed since"},"all":{"type":"boolean","description":"render every part again, as after an update of Valis"},"workers":{"type":"integer","description":"renders at once, 1 to 8, default 3"}},"required":["path"]})"},
 
     {"check_stems", "Check a song's rendered stems against its score before mixing: for each stem the notes in its MIDI file and its level, bar by bar, so a stem that is silent where the score has notes, clipped, holds a NaN, or has an empty MIDI file is named. Also lists clashes: pairs of parts whose energy is mostly in the same band (40-160, 160-640, 640-2500 or 2500-10000 Hz, after each part's high-pass) in the same bars, with the bars, sections and the fraction of onsets they share; clashes are hints, not failures. Reads files only. Fails, naming each problem, when any stem has one. Measured, not heard.",
@@ -508,7 +508,7 @@ const ToolSpec kTools[] = {
     {"transmission_parts", "Render the parts of a song file that a Downspout plugin plays (val:plugin) with Transmission, an offline VST3 host, to their stems in wavs/, where check_stems and mix_song find them. Each part becomes a Transmission project kept in transmission/<part>.json beside the song: the plugin set up from the part's val:pluginSetting and val:pluginSettingFile, playing its val:midi file if it names one, then its val:circuit, if any, as the Valis plugin after it. Needs Transmission ($TRANSMISSION_DIR, else ~/github/transmission) with its native addon built, and the plugins installed in ~/.vst3. A generator plugin (role MidiGenerator, such as drumgen) plays the part's circuit as its instrument, by MIDI; without a circuit it is refused. A song with val:tonality (\"D minor\") sets each plugin's root and scale to it unless the part sets them; each part's key and keyMissing say what was set and what could not be. Returns each part's project, notes, wav and peak.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to render; all plugin parts by default"},"wav_directory":{"type":"string"},"projects_only":{"type":"boolean","description":"write the Transmission projects without rendering them"},"takes":{"type":"integer","description":"render this many versions of each part to takes/ instead, each with another seed (take 1 is the part as written), and measure each: notes per bar, lowest and highest note, mean velocity, and sharedOnsets, the fraction of its onsets another part also plays. Keep one by adding its setting as the part's val:pluginSetting"}},"required":["path"]})"},
 
-    {"score_song", "Play a song's score into MIDI: the song file's val:score names a Turtle file of patterns (a step string per lane, x a hit, X an accent), chords with their voicings, a progression, a feel per part (timing and velocity spread, swing) and a plan of which part plays which pattern in which section. Writes the MIDI file of each part the score plays, or of those named in only. A part the score does not play is left alone. The same score always gives the same notes, on every platform. Run it before render_song.",
+    {"score_song", "Play a song's score into MIDI: the song file's val:score names a Turtle file of patterns (a step string per lane, x a hit, X an accent), chords with their voicings, a progression, a feel per part (timing and velocity spread, swing), fills (quiet drum hits between those of the patterns) and a plan of which part plays which pattern in which section. Writes the MIDI file of each part the score plays, or of those named in only. A part the score does not play is left alone. The same score always gives the same notes, on every platform. warnings names what is probably a slip: a lane with no hits, a pattern a part plays twice at once, a tune with hardly any notes, a held note that clashes with its chord. Run it before render_song.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to write; all the score plays by default"}},"required":["path"]})"},
 
     {"mix_song", "Mix the stems of a song file to a stereo reference wav: each stem levelled to its playing-RMS level, high-passed, panned and summed, then (with arc) each section's level, a fade, a synthetic room, a soft clip, and the gain that reaches the song's loudness target without passing -1 dBTP. Writes mixes/<title>-<version>.wav and refuses to overwrite one, so every version is kept. Returns the loudness, each section's playing level, each stem's gain and any missing stem. A reference mix, measured and not heard; vocals and mastering are done in a DAW.",
@@ -1138,6 +1138,31 @@ void McpServer::setIdentity(std::function<std::string()> describe)
     identity = std::move(describe);
 }
 
+namespace {
+
+/// Whether "localhost:7676" or "http://127.0.0.1:3000" names this machine.
+bool isLoopback(std::string address)
+{
+    if (const auto scheme = address.find("://"); scheme != std::string::npos)
+        address.erase(0, scheme + 3);
+    const auto end = address.front() == '[' ? address.find(']') + 1 : address.find(':');
+    const auto host = juce::String(address.substr(0, end)).toLowerCase();
+    return host == "localhost" || host == "127.0.0.1" || host == "[::1]";
+}
+
+/// Any web page can send a request to a port on the machine that shows it, and these tools write files. A browser names
+/// the page in Origin. A page whose own name has been pointed at 127.0.0.1 shows in Host. Neither is wanted.
+bool comesFromElsewhere(const httplib::Request& request)
+{
+    for (const auto* name : {"Origin", "Host"})
+        if (request.has_header(name))
+            if (const auto value = request.get_header_value(name); value.empty() || ! isLoopback(value))
+                return true;
+    return false;
+}
+
+}  // namespace
+
 bool McpServer::start(int requestedPort, const std::string& bearerToken, int portsToTry)
 {
     if (running.load(std::memory_order_acquire))
@@ -1158,6 +1183,13 @@ bool McpServer::start(int requestedPort, const std::string& bearerToken, int por
                     response.set_content(R"({"error":"unauthorized"})", "application/json");
                     return;
                 }
+            }
+            else if (comesFromElsewhere(request))
+            {
+                response.status = 403;
+                response.set_content(R"({"error":"refused: only programs and pages on this machine may call Valis unless VALIS_MCP_TOKEN is set"})",
+                                     "application/json");
+                return;
             }
 
             const auto reply = handleMessage(request.body);

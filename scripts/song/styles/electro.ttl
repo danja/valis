@@ -1,0 +1,30 @@
+# style electro: 108 to 132 BPM; kit 808; bass sh101; chords polysynth; swing 0.5
+# Cold and exact: give the parts no val:Feel, or one with no timing. The snare never leaves beats 2 and 4, and the kick is woven round it.
+# After MusicRadar, "How to program a classic electro drum track" (snare on the backbeat, broken sixteenth hats, an open hat on the last sixteenth, a cowbell for the busy part).
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :electro-beat , :electro-lift , :electro-thin , :electro-bass , :electro-chords .
+
+# Drums: 36 kick, 38 snare, 39 clap, 42 closed hat, 46 open hat, 56 cowbell.
+:electro-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|..x.|..x.|...." ; val:velocity 106 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 96 ] ,
+    [ val:key 42 ; val:steps "x.xx|x.x.|x.xx|x.x." ; val:velocity 56 ] ,
+    [ val:key 46 ; val:steps "....|....|....|...x" ; val:velocity 66 ] .
+:electro-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X..x|..x.|..x.|.x.." ; val:velocity 108 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 39 ; val:steps "....|....|....|X..." ; val:velocity 86 ] ,
+    [ val:key 42 ; val:steps "xx.x|xxxx|xx.x|xxx." ; val:velocity 62 ] ,
+    [ val:key 46 ; val:steps "....|....|....|...x" ; val:velocity 70 ] ,
+    [ val:key 56 ; val:steps "x.x.|.x.x|..x.|x..." ; val:velocity 64 ] .
+:electro-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x..x|x..x|x..x|x.x." ; val:velocity 50 ] ,
+    [ val:key 36 ; val:steps "X...|....|..x.|...." ; val:velocity 92 ] .
+# Bass and chords, from the chord of the bar.
+:electro-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x.x.|..x.|x.x.|..x." ; val:length 1 ; val:velocity 96 ] ,
+    [ val:voice "root" ; val:steps "...x|.x..|...x|.x.." ; val:length 1 ; val:octave 1 ; val:velocity 82 ] .
+:electro-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|..x.|.x.." ; val:length 2 ; val:velocity 76 ] .

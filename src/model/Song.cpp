@@ -198,6 +198,21 @@ const SongStem* Song::findStem(const std::string& name) const
     return nullptr;
 }
 
+std::vector<KnobMove> Song::movesOf(const std::string& stem) const
+{
+    const auto find = [&](const std::string& name)
+    { return std::find_if(sections.begin(), sections.end(), [&](const SongSection& s) { return s.name == name; }); };
+    std::vector<KnobMove> found;
+    for (const auto& move : moves)
+        if (move.stem == stem)
+        {
+            const auto last = find(move.toSection);
+            found.push_back({move.knob, find(move.section)->firstBar * barSeconds(), (last->firstBar + last->bars) * barSeconds(),
+                             move.fromValue, move.toValue});
+        }
+    return found;
+}
+
 bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic>& diagnostics)
 {
     Reader r{store, diagnostics};
@@ -491,6 +506,50 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
     for (const auto& p : store.subjectsOfType(vocab::song::Promise))
         if (const std::string subject(p.string()); listed.count(subject) == 0)
             r.fail("promise " + localName(subject) + " is not named by the song's val:hasPromise", subject);
+
+    // -- moves
+    listed.clear();
+    const auto indexOf = [&](const std::string& name)
+    {
+        for (const auto& s : song.sections)
+            if (s.name == name)
+                return s.index;
+        return 0;
+    };
+    for (const auto& m : store.objects(node, vocab::song::hasMove))
+    {
+        const std::string subject(m.string()), which = "move " + localName(subject);
+        listed.insert(subject);
+        SongMove move;
+        move.stem = r.text(m, vocab::song::part);
+        move.knob = r.text(m, vocab::song::knob);
+        move.section = r.text(m, vocab::song::section);
+        move.toSection = r.text(m, vocab::song::toSection);
+        if (move.toSection.empty())
+            move.toSection = move.section;
+        const auto from = r.number(m, vocab::song::fromValue, "val:fromValue"), to = r.number(m, vocab::song::toValue, "val:toValue");
+        if (move.stem.empty() || move.knob.empty() || move.section.empty() || ! from || ! to)
+        {
+            r.fail(which + " needs val:part, val:knob, val:section, val:fromValue and val:toValue", subject);
+            continue;
+        }
+        move.fromValue = *from;
+        move.toValue = *to;
+        const auto* stem = song.findStem(move.stem);
+        if (stem == nullptr)
+            r.fail(which + " names the part '" + move.stem + "', which is not a part or return of this song", subject);
+        else if (stem->recorded)
+            r.fail(which + " moves a knob of " + move.stem + ", which Valis does not render", subject);
+        for (const auto& section : { move.section, move.toSection })
+            if (! isSection(section))
+                r.fail(which + " names the section '" + section + "', which this song does not have", subject);
+        if (isSection(move.section) && isSection(move.toSection) && indexOf(move.toSection) < indexOf(move.section))
+            r.fail(which + " ends in " + move.toSection + ", which comes before " + move.section, subject);
+        song.moves.push_back(std::move(move));
+    }
+    for (const auto& m : store.subjectsOfType(vocab::song::Move))
+        if (const std::string subject(m.string()); listed.count(subject) == 0)
+            r.fail("move " + localName(subject) + " is not named by the song's val:hasMove", subject);
 
     if (! r.ok)
         return false;

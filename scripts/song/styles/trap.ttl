@@ -1,0 +1,27 @@
+# style trap: 130 to 150 BPM, felt at half that; kit 808; bass dub-bass; chords dx7-bells; swing 0.5
+# Two bars, a clap on beat 3 of each, and hats that roll. The kick falls where the bass does, and the bass is long.
+# After Native Instruments, "drum patterns" (kicks on beats 1 and 4, then 2; snares on the last two eighths; a hat roll at the end of the bar).
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :trap-beat , :trap-lift , :trap-thin , :trap-bass , :trap-chords .
+
+# Drums: 36 kick, 38 snare, 39 clap, 42 closed hat, 46 open hat.
+:trap-beat a val:Pattern ; val:bars 2 ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|....|x...|....|x...|....|...." ; val:velocity 108 ] ,
+    [ val:key 39 ; val:steps "....|....|X...|....|....|....|X...|...." ; val:velocity 96 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x.|x.x.|x.x.|x.x.|x.x." ; val:velocity 56 ] ,
+    [ val:key 38 ; val:steps "....|....|....|....|....|....|....|x.x." ; val:velocity 74 ] .
+:trap-lift a val:Pattern ; val:stepsPerBeat 8 ; val:hasLane
+    [ val:key 36 ; val:steps "X.......|........|......x.|........" ; val:velocity 108 ] ,
+    [ val:key 39 ; val:steps "........|........|X.......|........" ; val:velocity 98 ] ,
+    [ val:key 42 ; val:steps "x...x...|x...x.x.|x...x...|x...xxx." ; val:velocity 58 ] ,
+    [ val:key 46 ; val:steps "........|........|....x...|........" ; val:velocity 54 ] .
+:trap-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x...|x...|x...|x..." ; val:velocity 48 ] ,
+    [ val:key 39 ; val:steps "....|....|x...|...." ; val:velocity 72 ] .
+# Bass and chords, from the chord of the bar.
+:trap-bass a val:Pattern ; val:bars 2 ; val:hasLane
+    [ val:voice "root" ; val:steps "x...|....|....|x...|....|x...|....|...." ; val:length 8 ; val:velocity 100 ] .
+:trap-chords a val:Pattern ; val:bars 2 ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|....|....|....|....|x...|...." ; val:length 6 ; val:velocity 66 ] .

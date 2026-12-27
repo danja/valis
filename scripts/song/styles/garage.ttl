@@ -1,0 +1,29 @@
+# style garage: 126 to 136 BPM; kit 909; bass sh101; chords tonewheel-organ; swing 0.6
+# Two-step: the kick skips beat 3, and everything small is swung hard. Short, bright chords.
+# Kick and snare as audio.com, "Drum patterns", gives them; the skipped beat as in Wikipedia, "2-step garage".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :garage-beat , :garage-lift , :garage-thin , :garage-bass , :garage-chords .
+
+# Drums: 36 kick, 37 rim, 38 snare, 42 closed hat, 46 open hat.
+:garage-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|..x.|...." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 94 ] ,
+    [ val:key 42 ; val:steps "..xx|..x.|..xx|..x." ; val:velocity 58 ] ,
+    [ val:key 37 ; val:steps "....|...x|....|...x" ; val:velocity 52 ] .
+:garage-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X..x|....|..x.|...." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 96 ] ,
+    [ val:key 42 ; val:steps "x.xx|.xx.|x.xx|.xx." ; val:velocity 58 ] ,
+    [ val:key 46 ; val:steps "....|..x.|....|..x." ; val:velocity 62 ] ,
+    [ val:key 37 ; val:steps "....|...x|.x..|...x" ; val:velocity 56 ] .
+:garage-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "..x.|..x.|..x.|..x." ; val:velocity 50 ] ,
+    [ val:key 37 ; val:steps "....|...x|....|...." ; val:velocity 46 ] .
+# Bass and chords, from the chord of the bar.
+:garage-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x..x|....|..x.|.x.." ; val:length 2 ; val:velocity 96 ] ,
+    [ val:voice "root" ; val:steps "....|..x.|....|...." ; val:length 1 ; val:octave 1 ; val:velocity 82 ] .
+:garage-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "..x.|...x|..x.|...." ; val:length 1 ; val:velocity 78 ] .

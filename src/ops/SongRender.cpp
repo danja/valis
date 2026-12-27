@@ -73,6 +73,7 @@ SongRenderResult renderSongStems(const Ontology& ontology, const ElementRegistry
         request.sampleRate = options.sampleRate;
         request.tempo = song.tempo;
         request.searchFolders = {songDirectory};
+        request.moves = song.movesOf(stem.name);
         if (stem.isReturn)
         {
             request.inputPath = wavDirectory + "/" + stem.source + ".wav";

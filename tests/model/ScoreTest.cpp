@@ -143,6 +143,30 @@ int main()
     assert(fails(song, without("val:part \"kit\" ; val:timing", "val:part \"nobody\" ; val:timing"), "not a part of the song"));
     assert(fails(song, "@prefix val: <http://purl.org/stuff/valis/> .\n@prefix : <urn:t#> .\n:s a val:Song .", "no val:Score"));
 
+    // -- fills
+    const auto filling = [](const std::string& fill)
+    { return without("val:hasPlay :p1 , :p2 .", "val:hasPlay :p1 , :p2 ; val:hasFill :f1 .") + ":f1 a val:Fill ; " + fill + " .\n"; };
+    assert(read(filling("val:part \"kit\" ; val:section \"intro\" ; val:every 4 ; val:amount 0.3 ; val:key 38 ; val:velocity 40"), song, score, diagnostics));
+    assert(score.fills.size() == 1);
+    const auto& fill = score.fills.front();
+    assert(fill.part == "kit" && fill.section == "intro" && fill.every == 4 && fill.amount == 0.3 && fill.key == 38 && fill.velocity == 40);
+    assert(read(filling("val:part \"kit\" ; val:amount 1"), song, score, diagnostics));
+    assert(score.fills.front().section.empty() && score.fills.front().every == 1 && score.fills.front().key == -1 && score.fills.front().velocity == 0);
+    assert(! score.fills.front().vary);
+    assert(read(filling("val:part \"kit\" ; val:amount 1 ; val:vary true"), song, score, diagnostics) && score.fills.front().vary);
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:vary \"often\""), "must be true or false"));
+    assert(fails(song, filling("val:part \"stabs\" ; val:amount 0.3"), "'stabs', which plays no pattern"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:section \"drop\""), "'drop', which is not a section"));
+    assert(fails(song, filling("val:part \"kit\""), "needs a val:amount"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 1.2"), "needs a val:amount"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:every 1.5"), "whole number of bars"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:every 0"), "whole number of bars"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:every 8 ; val:section \"intro\""), "intro has 4"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:key 200"), "val:key from 0 to 127"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3 ; val:velocity 0"), "val:velocity from 1 to 127"));
+    assert(fails(song, filling("val:part \"kit\" ; val:amount 0.3") + ":score val:hasFill :f2 . :f2 a val:Fill ; val:part \"kit\" ; val:amount 0.5 .\n", "same bars of kit"));
+    assert(fails(song, std::string(kScore) + ":f1 a val:Fill ; val:part \"kit\" ; val:amount 0.3 .\n", "is not named by the score's val:hasFill"));
+
     std::puts("ScoreTest passed");
     return 0;
 }

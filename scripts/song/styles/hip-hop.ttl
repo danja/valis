@@ -1,0 +1,27 @@
+# style hip-hop: 78 to 98 BPM; kit drum-machine; bass six-string-bass; chords dx7-epiano; swing 0.57
+# Lazy and swung. The kick pushes just before the beat, the snare stays put.
+# Boom bap as audio.com, "Drum patterns", gives it; lift from Ethan Hein's hip-hop template.
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :hip-hop-beat , :hip-hop-lift , :hip-hop-thin , :hip-hop-bass , :hip-hop-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 46 open hat.
+:hip-hop-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|...x|..x.|...." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 96 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 56 ] .
+:hip-hop-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|...x|..x.|.x.x" ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x..." ; val:velocity 60 ] ,
+    [ val:key 46 ; val:steps "....|....|....|..x." ; val:velocity 60 ] .
+:hip-hop-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 46 ] ,
+    [ val:key 36 ; val:steps "X...|....|....|...." ; val:velocity 88 ] .
+# Bass and chords, from the chord of the bar.
+:hip-hop-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x...|...x|..x.|...." ; val:length 3 ; val:velocity 94 ] ,
+    [ val:voice "low" ; val:steps "....|....|....|.x.." ; val:length 2 ; val:octave -1 ; val:velocity 84 ] .
+:hip-hop-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|..x.|...." ; val:length 6 ; val:velocity 70 ] .

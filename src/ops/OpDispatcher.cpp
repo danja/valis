@@ -11,6 +11,7 @@
 #include "valis/OfflineRender.h"
 #include "valis/Song.h"
 #include "valis/Score.h"
+#include "valis/ScoreCheck.h"
 #include "valis/ScoreWrite.h"
 #include "valis/SongBuild.h"
 #include "valis/SongCheck.h"
@@ -1714,6 +1715,22 @@ OpResult OpDispatcher::readSong(const std::string& path) const
         stems.add(juce::var(o));
     }
     root->setProperty("stems", stems);
+    if (! song.moves.empty())
+    {
+        juce::Array<juce::var> moves;
+        for (const auto& m : song.moves)
+        {
+            auto* o = new juce::DynamicObject();
+            o->setProperty("part", juce::String(m.stem));
+            o->setProperty("knob", juce::String(m.knob));
+            o->setProperty("section", juce::String(m.section));
+            o->setProperty("toSection", juce::String(m.toSection));
+            o->setProperty("from", m.fromValue);
+            o->setProperty("to", m.toValue);
+            moves.add(juce::var(o));
+        }
+        root->setProperty("moves", moves);
+    }
     root->setProperty("problems", problems);
 
     juce::Array<juce::var> credits, warnings;
@@ -1859,9 +1876,16 @@ OpResult OpDispatcher::buildSong(const std::string& path, const std::string& sav
     juce::File file;
     if (auto loaded = loadSongFile(path, song, file); ! loaded.ok)
         return loaded;
+    juce::Array<juce::var> warnings;
     if (! song.score.empty())
-        if (auto scored = scoreSong(path); ! scored.ok)
+    {
+        const auto scored = scoreSong(path);
+        if (! scored.ok)
             return scored;
+        const auto notes = juce::JSON::parse(juce::String::fromUTF8(scored.value.c_str()));
+        if (const auto* list = notes["warnings"].getArray())
+            warnings = *list;
+    }
 
     const auto layout = readSong(path);
     if (! layout.ok)
@@ -1931,8 +1955,12 @@ OpResult OpDispatcher::buildSong(const std::string& path, const std::string& sav
         return quality;
     auto* root = new juce::DynamicObject();
     root->setProperty("rendered", rendered);
-    if (read["warnings"].size() > 0)
-        root->setProperty("warnings", read["warnings"]);
+    if (const auto* list = read["warnings"].getArray())
+        warnings.addArray(*list);
+    for (const auto& unheard : unheardMoves(song, directory))
+        warnings.add(juce::String(unheard));
+    if (! warnings.isEmpty())
+        root->setProperty("warnings", warnings);
     const auto report = juce::JSON::parse(juce::String::fromUTF8(quality.value.c_str()));
     for (const auto& property : report.getDynamicObject()->getProperties())
         root->setProperty(property.name, property.value);
@@ -2013,6 +2041,15 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
     }
     auto* root = new juce::DynamicObject();
     root->setProperty("parts", parts);
+    juce::Array<juce::var> warnings;
+    std::map<std::string, std::set<int>> sounds;
+    for (const auto& stem : song.stems)
+        if (! stem.isReturn && ! stem.circuit.empty())
+            sounds[stem.name] = soundKeys(file.getParentDirectory().getChildFile(juce::String(stem.circuit)).loadFileAsString().toStdString());
+    for (const auto& weak : weakSpots(song, score, sounds))
+        warnings.add(juce::String(weak));
+    if (! warnings.isEmpty())
+        root->setProperty("warnings", warnings);
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
 }
 
@@ -2115,6 +2152,13 @@ OpResult OpDispatcher::reaperProject(const std::string& path, const std::string&
     root->setProperty("path", juce::String(result.outputPath));
     root->setProperty("tracks", tracks);
     root->setProperty("missing", missing);
+    // In a wav a move is already heard. A circuit that Reaper plays has its knobs where the circuit file sets them.
+    juce::Array<juce::var> warnings;
+    if (midi)
+        for (const auto& t : result.tracks)
+            if (! song.movesOf(t.name).empty())
+                warnings.add(juce::String(t.name) + ": its val:Move is not in this project, since Reaper plays the circuit itself; automate the knob in Reaper");
+    root->setProperty("warnings", warnings);
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
 }
 

@@ -47,6 +47,9 @@ written to a new version each time and never replaces one.
    (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`;
    breed its preset with Downspout's `genie_breed` (`starter`, then `breed --seed N --distance D`).
    Details: `docs/song-workflow.md`, step 4.
+   A filter that opens or a reverb that grows over a section is a `val:Move` in `song.ttl` (`docs/songs.md`, Moves), not notes or controllers.
+   For drums, bass and chords in a known style, add a file from `scripts/song/styles/` to the end of the score (`docs/songs.md`, Patterns by style) before writing your own.
+   Ghost notes, and a busier bar at the end of a phrase, are a `val:Fill` in the score (`docs/songs.md`, Fills), not another pattern.
 8. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
    half level before writing the file, so the sum cannot clip.
 9. **Check every stem before mixing.** `valis-song build` (`build_song`) scores, renders what changed, and does the checks of this step in one. Separately: run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.

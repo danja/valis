@@ -57,6 +57,7 @@ the command line tool `valis-song` all use. A score script reads it from Python 
 | `val:pluginSettingFile` | Part | `NAME=FILE`: as `val:pluginSetting`, with the text of FILE (relative to the song file) as the value | none |
 | `val:follows` | Part | Another part. This part takes that part's gain plus its own `val:level`, which is therefore a number of dB under the leader's gain (0 or below, since a level above 0 is refused), instead of being levelled by its own rms. For sparse percussion that should keep its balance with the kit | none |
 | `val:hasPromise` | Song | What the song sets out to do, one `val:Promise` each (see Promises below) | none |
+| `val:hasMove` | Song | The knobs that move while the song plays, one `val:Move` each (see Moves below) | none |
 | `val:source` | Return | The part whose stem is the return's input | required |
 | `val:pan` | Part, Return | -1 left, 0 centre, 1 right. A stereo stem keeps its image and takes the pan as a balance | 0 |
 | `val:highpass` | Part, Return | Second-order high-pass corner in Hz, 0 for none | 0 |
@@ -85,6 +86,39 @@ have, or is missing from the list. `check_song` refuses a measure it does not kn
 
 `check_song` with `save` keeps its whole report as `checks/<name>.json` beside the song, and with `compare` it says what changed since the report of that name.
 Save one before a revision and compare with it after. Give both checks the same `arc`, or both a mix. A name already used is refused.
+
+## Moves
+
+A move turns one knob of a part's or a return's circuit while the song plays: a filter that opens over a section, or a reverb that grows.
+
+```turtle
+:piece val:hasMove :pad-opens , :hall-rises .
+:pad-opens  a val:Move ; val:part "pad" ; val:knob "brightness" ; val:section "drift" ; val:toSection "gather" ;
+    val:fromValue 700 ; val:toValue 6000 .
+:hall-rises a val:Move ; val:part "lead-hall" ; val:knob "fader" ; val:section "gather" ; val:fromValue -30 ; val:toValue 0 .
+```
+
+| Term | Meaning | Default |
+| --- | --- | --- |
+| `val:part` | The part or return whose circuit has the knob | required |
+| `val:knob` | The `lv2:symbol` of one of the circuit's `val:Param`, or `fader`, which every circuit has: its output in dB, -60 to 12 | required |
+| `val:section` | The section at whose start the move begins | required |
+| `val:toSection` | The section at whose end it stops | the same section |
+| `val:fromValue`, `val:toValue` | The value at each end, in the knob's own units and inside its range | required |
+
+Before its first move a knob stands where that move starts, and after a move it stays where that move ended. So one move sets the knob for the whole
+song, and a second move brings it back. Two moves of one knob may not overlap. A knob in hertz covers equal ratios in equal times, as the ear hears
+pitch. Any other goes in equal steps.
+
+The stem is refused, with a list of the circuit's knobs and their ranges, if the circuit has no such knob. It is also refused if an arc in the circuit sets the
+knob, because moving it would do nothing: a filter whose cutoff comes from an envelope has to be opened by the envelope's own depth. A part made elsewhere
+(`val:recorded`) has no knobs to move, and nor does a part played by a plugin.
+
+A Reaper project that plays the MIDI through the circuits does not have the moves, and says so. One made from the wavs has them.
+
+A stem is levelled by the RMS of the whole of it, so `fader` changes the shape of a part over time and not how loud it is in the mix on average. A part's
+moves also reach its returns, which are fed from its stem. `build_song` renders a part again when one of its moves changes, and
+warns of a move over sections in which the part plays no note.
 
 ## The score
 
@@ -131,6 +165,10 @@ generator that builds a bass line or a solo can still be a script.
 | `val:section`, `val:part`, `val:pattern` | Play | Which part plays which pattern in which section (names are the local names of the IRIs) | required |
 | `val:fromBar`, `val:toBar`, `val:every` | Play | The bars of the section it covers, and how often the pattern restarts | 1, the end, its own length |
 | `val:part`, `val:before` or `val:at` | Cue | The part, and the kind of section its note leads into (ending where each such section starts) or starts on | required |
+| `val:part`, `val:amount` | Fill | The drum part, and the share of a bar's free sixteenth notes that get a quiet hit, above 0 to 1 | required |
+| `val:section`, `val:every` | Fill | The one section it is for, and how often it comes, in bars counted in the section | all sections, 1 |
+| `val:key`, `val:velocity` | Fill | The drum and how hard | the part's own hat, ride or shaker, or else its snare; 0.6 of what that drum usually has |
+| `val:vary` | Fill | `true` makes each time differ from the one before | false |
 | `val:beats`, `val:key`, `val:velocity` | Cue | The note's length, key and velocity | one bar, 60, 100 |
 
 A bar is `val:beatsPerBar` beats of the song, so a 4/4 pattern at four steps to a beat has 16 steps in a bar. A pattern
@@ -155,6 +193,45 @@ note plays them.
 :hit a val:Cue ; val:part "impact" ; val:at "drop" ; val:beats 2 ; val:key 36 .
 ```
 
+### Fills
+
+A fill (`val:hasFill`) adds quiet hits to a drum part, between those its patterns play, so that a groove is not the same bar all through. A small amount in
+every bar gives ghost notes; more of it every fourth or eighth bar marks the end of a phrase.
+
+```turtle
+:score val:hasFill :ghosts , :turn .
+:ghosts a val:Fill ; val:part "kit" ; val:section "groove" ; val:amount 0.15 .
+:turn   a val:Fill ; val:part "kit" ; val:section "groove" ; val:every 8 ; val:amount 0.6 .
+```
+
+The hits are spread as evenly as they can be over the steps of the bar on which the part plays nothing, and fall on the strongest of those. They are sixteenth
+notes, or triplets in a bar whose pattern has them. They take the part's feel. Adding a fill moves no note that was there, and the same score always gets the same fill.
+A fill makes a loop longer and does not end it: on one bar played 32 times, `val:every 4` gave four bars 8 times, and `check_song` still
+said that nothing changes. With `val:vary true` it no longer does: each time the hits fall elsewhere, with one more or one fewer, still evenly spread. They are chosen by
+`val:seed`, the section and the bar, so a build is the same each time and a section added elsewhere leaves the others alone. What a fill varies is quiet. A song that needs something to happen needs
+another pattern or another part.
+
+A bar the part rests in stays a rest. One fill plays in a bar: one for the section before one for all sections, then the one with the larger `val:every`.
+
+The drum is found by its General MIDI key: closed, pedal and open hat, ride, tambourine, cabasa, maracas and shaker, then snare. It is never the kick. A part with none of them
+needs a `val:key`. The score is refused if a fill would add nothing, because the bars are full, the part rests there or the amount rounds to no hits.
+
+The rules come from [sp-midi](https://github.com/danja/sp-midi), where they fill the gaps in a generated line.
+
+### Slips
+
+`score` and `build` warn (`warnings`) of four things that are allowed and are probably not meant: a lane with no hits, a part that plays the same bar of a
+pattern twice at once, a tune with hardly any notes, and a held note that clashes with its chord.
+
+A clash is a note given by `val:key` and held for half a beat or more, a semitone from a tone of a chord that some part plays in that bar, and neither in the
+song's `val:tonality` nor in any of its chords: a B natural over B flat in D minor. The warning names the nearest tones of the chord. A key that the part's circuit gives a sound
+of its own (a drum's `val:note`, a sample's `key=`) is not a pitch and is left out. So is every note where neither the key nor the chords say what the scale is.
+
+A tune with hardly any notes is a pattern of two bars or more, with three or more lanes given by key, whose notes are no more than its bars and
+are not held. A pattern that no `val:Play` uses is not looked at. Nothing stops for a warning.
+
+### Writing the notes
+
 `valis-song score song.ttl` writes the MIDI files; `valis-song score song.ttl --only kit` writes one part. Then render
 and check the stems as before.
 
@@ -163,6 +240,20 @@ and check the stems as before.
 `scripts/song/starter/` holds a `song.ttl` and a `score.ttl` that already render and check with no problems: five parts, a
 return and six sections. Copy both to a new folder with the circuits they name in `circuits/`, replace `TITLE` and `SLUG`, and
 change the music. `scripts/song/samples/` has two circuits that play recordings, `texture.ttl` (long, looped) and `hits.ttl` (short). [Peasant](https://github.com/danja/peasant)'s `/song` command begins there.
+
+### Patterns by style
+
+`scripts/song/styles/` holds a file of patterns for each of fifteen styles: ambient, bossa, drum-and-bass, dub, dubstep, electro, funk, garage, hip-hop,
+house, latin, reggaeton, rock, techno and trap. A file is a piece of a score. Add it to the end of yours, and play its patterns:
+
+```bash
+grep -h '^# style' scripts/song/styles/*.ttl             # each style's tempo, instruments and swing
+cat scripts/song/styles/dub.ttl >> my-song/score.ttl     # gives :dub-beat, :dub-lift, :dub-thin, :dub-bass and :dub-chords
+```
+
+`beat` is the plain groove, with room for a `val:Fill` of ghost notes, `lift` the busier one, which may have none, and `thin` what is left before or after it. The drums are written for the kit the first line names. The
+bass and chords take their notes from the chord of the bar, so they fit any progression. The score must call itself `:score`, as the starter does.
+Each file says where its pattern comes from. The copy is the song's own: change it freely, and a later change to the library does not touch it.
 
 ## Checking a file
 

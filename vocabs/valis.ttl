@@ -295,6 +295,14 @@ val:atMost, or both. val:part and val:section name what is measured: a part, a s
 the whole song. val:than names another section, and the figure is then how much more there is than in that one. val:measure is
 a name from Jiggy's docs/song-check.md, such as attacksPerBeat, offBeatPercent, loudnessLufs, barsPlayed or coveredPercent.""" .
 
+val:Move a rdfs:Class ;
+    rdfs:label "Move" ;
+    rdfs:comment """A knob of a part's or a return's circuit that moves while the song plays, such as a filter that opens over a section.
+val:part names the part or return, val:knob is the lv2:symbol of one of its circuit's val:Param, and the knob goes from val:fromValue at the
+start of val:section to val:toValue at its end, or at the end of val:toSection, a later section. Before its first move a knob stands
+where that move starts, and after a move where that move ended. A knob whose port is in hertz or lv2:logarithmic covers equal ratios in equal
+times, and any other equal steps. Every circuit also has the knob "fader", its output in dB (0 unless moved).""" .
+
 val:Score a rdfs:Class ;
     rdfs:label "Score" ;
     rdfs:comment """The notes of a song as data, in a file named by the song's val:score. It holds patterns (val:hasPattern), chords
@@ -335,6 +343,16 @@ name of the section's IRI). It plays from val:fromBar (1 if not given) to val:to
 The pattern restarts every val:every bars (its own length if not given); with an every of 2 and a one-bar pattern it plays on every
 second bar. val:progression replaces the score's progression for this play.""" .
 
+val:Fill a rdfs:Class ;
+    rdfs:label "Fill" ;
+    rdfs:comment """Quiet hits added to the drum part val:part between those its patterns play. They come in every val:every bars (1 if not given),
+counted in the section, so with 4 the fourth bar of each four differs. val:section names the one section it is for; without it, all of them. val:amount,
+above 0 and up to 1, is the share of the bar's free sixteenth notes that are filled, evenly spread and on the strongest free beats. val:key is the
+drum: if not given, the hat, ride or shaker the part plays most in the section, or else its snare. val:velocity is how hard: if not given, 0.6 of that drum's usual velocity.
+With val:vary true each time differs from the one before,
+in where the hits fall and by a hit more or less, chosen by the score's val:seed; otherwise the same bar always gets the same fill.
+A bar the part rests in stays a rest. Where two fills meet in a bar, one for that section comes before one for all, then the one with the larger val:every.""" .
+
 val:Cue a rdfs:Class ;
     rdfs:label "Cue" ;
     rdfs:comment """One note the part val:part plays at every section of a kind, wherever the song has one: a riser before each drop,
@@ -369,7 +387,9 @@ val:transpose    a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:integer 
 val:part         a rdf:Property ; rdfs:range xsd:string .
 val:fromBar      a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:integer .
 val:toBar        a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:integer .
-val:every        a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:integer .
+val:vary         a rdf:Property ; rdfs:domain val:Fill ; rdfs:range xsd:boolean .
+val:hasFill      a rdf:Property ; rdfs:domain val:Score ; rdfs:range val:Fill .
+val:every        a rdf:Property ; rdfs:range xsd:integer .
 val:timing       a rdf:Property ; rdfs:domain val:Feel ; rdfs:range xsd:double .
 val:swing        a rdf:Property ; rdfs:domain val:Feel ; rdfs:range xsd:double .
 
@@ -377,6 +397,11 @@ val:hasSection a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Section .
 val:hasPart    a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Part .
 val:hasReturn  a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Return .
 val:hasPromise a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Promise .
+val:hasMove    a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Move .
+val:knob       a rdf:Property ; rdfs:domain val:Move ; rdfs:range xsd:string .
+val:fromValue  a rdf:Property ; rdfs:domain val:Move ; rdfs:range xsd:double .
+val:toValue    a rdf:Property ; rdfs:domain val:Move ; rdfs:range xsd:double .
+val:toSection  a rdf:Property ; rdfs:domain val:Move ; rdfs:range xsd:string .
 val:measure    a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:string .
 val:atLeast    a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:double .
 val:atMost     a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:double .

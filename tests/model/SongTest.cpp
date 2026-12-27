@@ -224,6 +224,32 @@ int main()
         assert(fails(std::string(kGood) + ":p a val:Promise ; val:measure \"rangeLu\" ; val:atMost 3 .\n", "is not named by the song's val:hasPromise"));
     }
 
+    // Moves: a knob over a section, or from the start of one to the end of a later one.
+    {
+        const auto moving = [](const std::string& move)
+        { return without("val:tempo 120 ;", "val:tempo 120 ; val:hasMove :m ;") + ":m a val:Move ; " + move + " .\n"; };
+        const std::string knob = "val:knob \"cutoff\" ; val:fromValue 200 ; val:toValue 4000 ; ";
+        Song with;
+        std::vector<Diagnostic> none;
+        assert(read(moving(knob + "val:part \"kit\" ; val:section \"verse\""), with, none));
+        auto moves = with.movesOf("kit");       // the verse is bars 9 to 24, of 2 s each
+        assert(moves.size() == 1 && with.movesOf("bass").empty());
+        assert(moves[0].knob == "cutoff" && moves[0].fromValue == 200.0 && moves[0].toValue == 4000.0);
+        assert(std::abs(moves[0].startSeconds - 16.0) < 1e-9 && std::abs(moves[0].endSeconds - 48.0) < 1e-9);
+        assert(read(moving(knob + "val:part \"kit-echo\" ; val:section \"intro\" ; val:toSection \"verse\""), with, none));
+        moves = with.movesOf("kit-echo");
+        assert(moves.size() == 1 && moves[0].startSeconds == 0.0 && std::abs(moves[0].endSeconds - 48.0) < 1e-9);
+
+        assert(fails(moving(knob + "val:part \"flute\" ; val:section \"verse\""), "names the part 'flute'"));
+        assert(fails(moving(knob + "val:part \"kit\" ; val:section \"drop\""), "names the section 'drop'"));
+        assert(fails(moving(knob + "val:part \"kit\" ; val:section \"verse\" ; val:toSection \"drop\""), "names the section 'drop'"));
+        assert(fails(moving(knob + "val:part \"kit\" ; val:section \"verse\" ; val:toSection \"intro\""), "comes before verse"));
+        assert(fails(moving("val:part \"kit\" ; val:section \"verse\" ; val:knob \"cutoff\" ; val:toValue 3"), "needs val:part, val:knob"));
+        assert(fails(std::string(kGood) + ":m a val:Move ; val:part \"kit\" .\n", "is not named by the song's val:hasMove"));
+        assert(fails(without(":kit  a val:Part ;", ":kit a val:Part ; val:recorded true ;") + ":s val:hasMove :m . :m a val:Move ; " + knob
+                         + "val:part \"kit\" ; val:section \"verse\" .\n", "which Valis does not render"));
+    }
+
     std::puts("SongTest passed");
     return 0;
 }

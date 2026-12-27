@@ -17,7 +17,7 @@ instance is added to each track by hand.
 
 ## Setting up (once)
 
-1. Valis MCP server: off by default. Turn it on in Settings, or start with `VALIS_MCP_PORT` set. Check with
+1. Valis MCP server: on in the Standalone, off in a plug-in until Settings, MCP Server is chosen. Check with
    `curl -s localhost:7676/health`. Register it: `claude mcp add --transport http valis http://localhost:7676/mcp`,
    and start a new Claude Code session. Several instances take ports 7676, 7677 and so on.
 2. `reaper-mcp` (`/chalet/github/reaper-mcp`): install in a virtualenv, with `mcp` below version 2. In Reaper,

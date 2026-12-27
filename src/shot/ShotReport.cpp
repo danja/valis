@@ -349,6 +349,9 @@ ShotResult shotFind(const std::vector<std::string>& folders, const std::string& 
         HeardSound sound;
         Audio a;
         sound.error = load(path, a, kHeardSeconds, &sound.seconds);
+        // The list of unreadable files names each one already.
+        if (const auto at = sound.error.rfind(": " + path); at != std::string::npos)
+            sound.error.resize(at);
         if (sound.error.empty())
             sound.embedding = ears->embedAudio(mono(a), a.rate);
         return sound;

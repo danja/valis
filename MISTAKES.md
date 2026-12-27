@@ -3,6 +3,30 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## A pointer into a value that was already gone
+
+**What happened.** `build_song` was to pass on the warnings of the score. It read them with `if (const auto* list = JSON::parse(...)["warnings"].getArray())` and
+always found none.
+
+**Root cause.** `getArray` returns a pointer into the parsed value, and that value was a temporary destroyed at the end of the condition. It compiled without a warning.
+
+**Prevention.** Name the parsed value first, as the rest of `OpDispatcher.cpp` does. The test of the build's own reply caught it
+(`testASlipInTheScoreIsWarnedOfAndStopsNothing`); the test of the function that finds the slips could not have.
+
+The fix then went into the test build alone, and the release build an agent was using still held the fault. It crashed twenty minutes into writing a song, at the first score with
+something to warn of. Rebuild `build-release` after every fix, before anything uses it.
+
+## A password that was documented and never read
+
+**What happened.** The manual, the standalone page and the README said `VALIS_MCP_TOKEN` made the MCP server ask for a token. No code read it. The server also
+took requests from any web page open in a browser on the same machine, and its tools write files.
+
+**Root cause.** The server could take a token and nothing gave it one. Its safety rested on "loopback only", which keeps out other machines and not
+the pages this one shows. It came to light when the server was made to start by itself.
+
+**Prevention.** `startMcp` reads the variable, and `/mcp` refuses an `Origin` or `Host` that is not this machine. `tests/mcp/McpServerPortTest.cpp` tests both sides
+of the token and the refusal. The variable itself was checked on the running app only: no test starts the processor.
+
 ## Hints past the end of what an agent could read
 
 **What happened.** The `check_song` reply for "Slow Gel" was 8,362 characters. Peasant keeps the first 8,000 of a tool's reply, and the hints came
@@ -22,7 +46,7 @@ A new tool reply is measured on the longest song there is, and what the caller m
 the answer was always no. The render reply said `clipped`, and nobody read it.
 
 **Prevention.** The check counts time spent flat at full scale. `tests/ops/SongCheckTest.cpp` writes a stem at three times full scale
-and reads it back. `circuits/909.ttl` can still go over with a busy pattern; that song has a master gain in its own copy.
+and reads it back. `circuits/909.ttl` could still go over with a busy pattern; that song has a master gain in its own copy.
 
 The circuit was put right on 27 December 2026, and six others with it (`808`, `cello`, `dx7-bass`, `dx7-bells`, `dx7-brass`, `dx7-epiano`), each by a plain gain at the end so that the
 balance inside it is the same. `tests/engine/CircuitHeadroomTest.cpp` walks `circuits/` and plays every one at full velocity.

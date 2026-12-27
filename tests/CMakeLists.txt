@@ -108,6 +108,8 @@ set(VALIS_TESTS
   ops/SongCheckTest.cpp
   ops/SongQualityTest.cpp
   ops/ScoreWriteTest.cpp
+  ops/ScoreFillTest.cpp
+  ops/ScoreCheckTest.cpp
   ops/SongReaperTest.cpp
   ops/SongTransmissionTest.cpp
   ops/SongRenderTest.cpp

@@ -1,0 +1,25 @@
+# style rock: 96 to 160 BPM; kit drum-machine; bass six-string-bass; chords nylon-guitar; swing 0.5
+# A backbeat and eighth notes. Loosen it with a val:Feel of 6 to 10 ms.
+# Lift from Ethan Hein's rock template; the beat after Native Instruments, "drum patterns".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :rock-beat , :rock-lift , :rock-thin , :rock-bass , :rock-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 51 ride.
+:rock-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|X.x.|...." ; val:velocity 100 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 62 ] .
+:rock-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X.x.|..x.|X.x.|..x." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 104 ] ,
+    [ val:key 51 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 76 ] .
+:rock-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x...|x...|x...|x..." ; val:velocity 54 ] ,
+    [ val:key 36 ; val:steps "X...|....|x...|...." ; val:velocity 84 ] .
+# Bass and chords, from the chord of the bar.
+:rock-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:length 2 ; val:velocity 94 ] .
+:rock-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "X...|..x.|x...|..x." ; val:length 4 ; val:velocity 82 ] .

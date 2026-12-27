@@ -1,0 +1,32 @@
+# style latin: 80 to 112 BPM; kit latin-perc; bass guitarron; chords nylon-guitar; swing 0.5
+# Son: claves (3-2), congas and maracas, one clave to the bar. In a song faster than 112 BPM write the same steps with val:bars 2 ; val:stepsPerBeat 2, or it runs. The bass leaves beat 1 alone.
+# Son clave and conga tumbao as in Wikipedia, "Clave (rhythm)" and "Tumbao".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :latin-beat , :latin-lift , :latin-thin , :latin-bass , :latin-chords .
+
+# Drums: 36 kick, 56 cowbell, 62 conga slap, 63 conga, 64 low conga, 70 maracas, 75 claves.
+:latin-beat a val:Pattern ; val:hasLane
+    [ val:key 75 ; val:steps "x..x|..x.|..x.|x..." ; val:velocity 90 ] ,
+    [ val:key 62 ; val:steps "..x.|....|..x.|...." ; val:velocity 84 ] ,
+    [ val:key 63 ; val:steps "....|..xx|....|..xx" ; val:velocity 84 ] ,
+    [ val:key 64 ; val:steps "...x|....|....|...." ; val:velocity 80 ] ,
+    [ val:key 70 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 54 ] .
+:latin-lift a val:Pattern ; val:hasLane
+    [ val:key 75 ; val:steps "x..x|..x.|..x.|x..." ; val:velocity 94 ] ,
+    [ val:key 62 ; val:steps "..x.|....|..x.|...." ; val:velocity 90 ] ,
+    [ val:key 63 ; val:steps "....|..xx|....|..xx" ; val:velocity 90 ] ,
+    [ val:key 64 ; val:steps "...x|x...|...x|...." ; val:velocity 86 ] ,
+    [ val:key 70 ; val:steps "x.xx|x.xx|x.xx|x.xx" ; val:velocity 56 ] ,
+    [ val:key 56 ; val:steps "x...|x.x.|x...|x.x." ; val:velocity 68 ] ,
+    [ val:key 36 ; val:steps "...x|....|...x|...." ; val:velocity 82 ] .
+:latin-thin a val:Pattern ; val:hasLane
+    [ val:key 75 ; val:steps "x..x|..x.|..x.|x..." ; val:velocity 80 ] ,
+    [ val:key 70 ; val:steps "x...|x...|x...|x..." ; val:velocity 46 ] .
+# Bass and chords, from the chord of the bar.
+:latin-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "...x|....|...x|...." ; val:length 3 ; val:velocity 94 ] ,
+    [ val:voice "low" ; val:steps "....|..x.|....|..x." ; val:length 3 ; val:octave -1 ; val:velocity 90 ] .
+:latin-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x.x.|.x.x|.x.x|.x.x" ; val:length 1 ; val:velocity 76 ] .

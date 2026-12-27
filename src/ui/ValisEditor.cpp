@@ -67,6 +67,9 @@ ValisEditor::ValisEditor(ValisProcessor& p)
     addAndMakeVisible(menuBar);
     addAndMakeVisible(tabs);
     addAndMakeVisible(statusLabel);
+    mcpLabel.setFont(juce::FontOptions(13.0f));
+    mcpLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(mcpLabel);
     addAndMakeVisible(reloadButton);
     addAndMakeVisible(revertButton);
     addAndMakeVisible(keyboardButton);
@@ -115,6 +118,7 @@ void ValisEditor::resized()
     bar.removeFromRight(6);
     keyboardButton.setBounds(bar.removeFromRight(72));
     bar.removeFromRight(6);
+    mcpLabel.setBounds(bar.removeFromRight(130));
     statusLabel.setBounds(bar);
 
     if (keyboardVisible)
@@ -288,6 +292,12 @@ void ValisEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 
 void ValisEditor::updateStatusBar()
 {
+   #if VALIS_WITH_MCP
+    const bool mcpOn = processor.isMcpRunning();
+    mcpLabel.setText(mcpOn ? "MCP on, port " + juce::String(processor.mcpPort()) : juce::String("MCP off"), juce::dontSendNotification);
+    mcpLabel.setColour(juce::Label::textColourId, juce::Colour(mcpOn ? 0xff98c379 : 0xffabb2bf));
+   #endif
+
     const auto diags = processor.lastDiagnostics();
     if (diags.empty())
     {

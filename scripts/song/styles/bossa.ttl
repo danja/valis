@@ -1,0 +1,29 @@
+# style bossa: 110 to 150 BPM; kit latin-perc; bass guitarron; chords nylon-guitar; swing 0.5
+# Soft and even, two bars to the pattern. The claves play the stick part.
+# Stick pattern as in Wikipedia, "Clave (rhythm)", bossa nova; surdo and cabasa after MusicRadar, "How to program and transfer authentic bossa nova beats".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :bossa-beat , :bossa-lift , :bossa-thin , :bossa-bass , :bossa-chords .
+
+# Drums: 36 kick, 63 conga, 69 cabasa, 75 claves.
+:bossa-beat a val:Pattern ; val:bars 2 ; val:stepsPerBeat 2 ; val:hasLane
+    [ val:key 75 ; val:steps "x.|.x|..|x.|..|x.|.x|.." ; val:velocity 76 ] ,
+    [ val:key 36 ; val:steps "x.|..|x.|..|x.|..|x.|.." ; val:velocity 78 ] ,
+    [ val:key 36 ; val:steps "..|.x|..|.x|..|.x|..|.x" ; val:velocity 56 ] ,
+    [ val:key 69 ; val:steps "xx|xx|xx|xx|xx|xx|xx|xx" ; val:velocity 46 ] .
+:bossa-lift a val:Pattern ; val:bars 2 ; val:stepsPerBeat 2 ; val:hasLane
+    [ val:key 75 ; val:steps "x.|.x|..|x.|..|x.|.x|.." ; val:velocity 84 ] ,
+    [ val:key 36 ; val:steps "x.|..|x.|..|x.|..|x.|.." ; val:velocity 84 ] ,
+    [ val:key 36 ; val:steps "..|.x|..|.x|..|.x|..|.x" ; val:velocity 62 ] ,
+    [ val:key 69 ; val:steps "Xx|xx|Xx|xx|Xx|xx|Xx|xx" ; val:velocity 48 ] ,
+    [ val:key 63 ; val:steps "..|..|..|x.|..|..|..|xx" ; val:velocity 64 ] .
+:bossa-thin a val:Pattern ; val:bars 2 ; val:stepsPerBeat 2 ; val:hasLane
+    [ val:key 75 ; val:steps "x.|.x|..|x.|..|x.|.x|.." ; val:velocity 66 ] ,
+    [ val:key 69 ; val:steps "x.|x.|x.|x.|x.|x.|x.|x." ; val:velocity 42 ] .
+# Bass and chords, from the chord of the bar.
+:bossa-bass a val:Pattern ; val:bars 2 ; val:stepsPerBeat 2 ; val:hasLane
+    [ val:voice "root" ; val:steps "x.|.x|..|..|x.|.x|..|.." ; val:length 2 ; val:velocity 86 ] ,
+    [ val:voice "root" ; val:steps "..|..|x.|.x|..|..|x.|.x" ; val:length 2 ; val:transpose 7 ; val:velocity 80 ] .
+:bossa-chords a val:Pattern ; val:bars 2 ; val:stepsPerBeat 2 ; val:hasLane
+    [ val:voice "chord" ; val:steps "x.|.x|..|x.|..|x.|.x|.." ; val:length 2 ; val:velocity 70 ] .

@@ -202,7 +202,8 @@ ValisProcessor::ValisProcessor()
             parameter->addListener(this);
 
    #if VALIS_WITH_MCP
-    // Created here; started only when the user enables it via Settings → MCP Server.
+    // Created here and started below in the Standalone. In a host it waits for Settings, MCP Server: a host makes an
+    // instance for each track, and one more whenever it scans its plug-ins.
     mcpServer = std::make_unique<McpServer>([this] { return ops(); });
     mcpServer->setIdentity([this]
     {
@@ -213,6 +214,11 @@ ValisProcessor::ValisProcessor()
 
     // Retired graphs are freed here, and parameter changes are applied here.
     startTimerHz(30);
+
+   #if VALIS_WITH_MCP
+    if (wrapperType == wrapperType_Standalone)
+        startMcp();
+   #endif
 }
 
 OpDispatcher ValisProcessor::ops()
@@ -835,8 +841,15 @@ void ValisProcessor::setStateInformation(const void* data, int sizeInBytes)
     autoSaveTicks = -1;  // setTurtle already scheduled save; don't double-fire
 
    #if VALIS_WITH_MCP
-    if ((bool) tree.getProperty("mcpEnabled", false))
-        startMcp((int) tree.getProperty("mcpPort", 7676));
+    // A state that does not say leaves the server as it is.
+    if (tree.hasProperty("mcpEnabled"))
+    {
+        const int savedPort = (int) tree.getProperty("mcpPort", 0);
+        if (! (bool) tree.getProperty("mcpEnabled"))
+            stopMcp();
+        else if (! isMcpRunning() || mcpPort() != savedPort)
+            startMcp(savedPort);
+    }
    #endif
 }
 
@@ -852,13 +865,18 @@ bool ValisProcessor::startMcp(int requestedPort, const std::string& token)
     // One server per instance: a host with several tracks of Valis loads several instances into
     // one process, and they cannot all bind the same port.
     constexpr int kPortsToTry = 32;
-    return mcpServer->start(portToUse, token, kPortsToTry);
+    const auto tokenToUse = ! token.empty() ? token
+        : juce::SystemStats::getEnvironmentVariable("VALIS_MCP_TOKEN", {}).toStdString();
+    const bool started = mcpServer->start(portToUse, tokenToUse, kPortsToTry);
+    sendChangeMessage();    // the editor shows whether it runs
+    return started;
 }
 
 void ValisProcessor::stopMcp()
 {
     if (mcpServer != nullptr)
         mcpServer->stop();
+    sendChangeMessage();
 }
 
 bool ValisProcessor::isMcpRunning() const

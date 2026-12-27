@@ -217,7 +217,8 @@ public:
    #if VALIS_WITH_MCP
     McpServer& mcp() { return *mcpServer; }
 
-    /// Start or restart the MCP server. Port 0 falls back to VALIS_MCP_PORT or 7676. If that port
+    /// Start or restart the MCP server. Port 0 means VALIS_MCP_PORT or 7676, and an empty token means VALIS_MCP_TOKEN
+    /// or none. The Standalone starts it by itself. If that port
     /// is taken (another instance, usually) the next ones are tried, so every instance gets a
     /// server; `mcpPort()` says which it got.
     bool startMcp(int port = 0, const std::string& token = {});

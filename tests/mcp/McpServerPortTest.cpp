@@ -134,6 +134,43 @@ void testFileToolDoesNotNeedTheMessageThread()
            || reply->body.find("not found") != std::string::npos);
 }
 
+int statusOf(int port, const httplib::Headers& headers)
+{
+    httplib::Client client("127.0.0.1", port);
+    const auto reply = client.Post("/mcp", headers, R"({"jsonrpc":"2.0","id":1,"method":"tools/list"})", "text/plain");
+    return reply ? reply->status : 0;
+}
+
+/// A web page open in a browser on this machine can post to the port, and the tools write files.
+void testPagesFromElsewhereAreRefused()
+{
+    auto server = makeServer();
+    const bool ok = server.start(kBase + 70, {}, 4);
+    assert(ok);
+    const int port = server.boundPort();
+
+    assert(statusOf(port, {}) == 200);
+    for (const auto* origin : {"http://localhost:3000", "http://127.0.0.1", "https://LOCALHOST", "http://[::1]:8080"})
+        assert(statusOf(port, {{"Origin", origin}}) == 200);
+    for (const auto* origin : {"https://example.com", "null", "http://localhost.example.com", "http://example.com:7676", "http://127.0.0.1.example.com", "http://[::2]"})
+        assert(statusOf(port, {{"Origin", origin}}) == 403);
+    // A name of the page's own that has been pointed at 127.0.0.1.
+    assert(statusOf(port, {{"Host", "example.com:7676"}}) == 403);
+    assert(statusOf(port, {{"Host", "localhost:7676"}}) == 200);
+}
+
+/// With a token the token decides, wherever the request comes from: that is what a forwarded port needs.
+void testTokenDecides()
+{
+    auto server = makeServer();
+    const bool ok = server.start(kBase + 80, "a-test-word", 4);
+    assert(ok);
+    const int port = server.boundPort();
+    assert(statusOf(port, {}) == 401);
+    assert(statusOf(port, {{"Authorization", "Bearer wrong"}}) == 401);
+    assert(statusOf(port, {{"Authorization", "Bearer a-test-word"}, {"Host", "example.com"}}) == 200);
+}
+
 void testNoFreePortFails()
 {
     auto holder = makeServer();
@@ -157,6 +194,8 @@ int main()
     testHealthReportsIdentity();
     testRestartAnswersOnce();
     testFileToolDoesNotNeedTheMessageThread();
+    testPagesFromElsewhereAreRefused();
+    testTokenDecides();
     testNoFreePortFails();
     std::puts("McpServerPortTest: ok");
     return 0;

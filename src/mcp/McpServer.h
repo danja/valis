@@ -33,7 +33,8 @@ public:
     ~McpServer();
 
     /// Starts listening. An empty token means no authentication, which is only
-    /// reasonable because the socket is bound to loopback.
+    /// reasonable because the socket is bound to loopback and a request whose Origin or Host
+    /// is not this machine is refused. With a token, the token alone decides.
     /// If `port` is taken, tries the next `portsToTry - 1` ports in turn, so several instances
     /// (one per track in a host) each get a server of their own. `boundPort()` says which.
     /// Returns false, and binds nothing, if none was free.

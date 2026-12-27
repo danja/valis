@@ -1,0 +1,30 @@
+# style funk: 92 to 118 BPM; kit drum-machine; bass six-string-bass; chords nylon-guitar; swing 0.54
+# Everything answers the first beat of the bar. Quiet snares between the loud ones do the work.
+# The beat after Native Instruments, "drum patterns"; lift from Ethan Hein's transcription of "Funky Drummer".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :funk-beat , :funk-lift , :funk-thin , :funk-bass , :funk-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 46 open hat.
+:funk-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X.x.|....|..x.|...." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 98 ] ,
+    [ val:key 38 ; val:steps "....|...x|.x..|...." ; val:velocity 48 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x..." ; val:velocity 60 ] ,
+    [ val:key 46 ; val:steps "....|....|....|..x." ; val:velocity 60 ] .
+:funk-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X.x.|..x.|..x.|.x.." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 100 ] ,
+    [ val:key 38 ; val:steps "....|...x|.x.x|...x" ; val:velocity 48 ] ,
+    [ val:key 42 ; val:steps "xxxx|xxx.|xxxx|x.xx" ; val:velocity 56 ] ,
+    [ val:key 46 ; val:steps "....|...x|....|.x.." ; val:velocity 58 ] .
+:funk-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 50 ] ,
+    [ val:key 38 ; val:steps "....|...x|.x..|...." ; val:velocity 40 ] .
+# Bass and chords, from the chord of the bar.
+:funk-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "X..x|....|..x.|...." ; val:length 1 ; val:velocity 98 ] ,
+    [ val:voice "root" ; val:steps "....|...x|....|.xx." ; val:length 1 ; val:octave 1 ; val:velocity 84 ] .
+:funk-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "..x.|.x..|..x.|.x.x" ; val:length 1 ; val:velocity 70 ] .

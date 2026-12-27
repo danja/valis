@@ -74,6 +74,18 @@ struct ScoreCue
     int    velocity = 100;
 };
 
+/// Quiet hits added to a drum part between those its patterns play (see ScoreFill.h).
+struct ScoreFill
+{
+    std::string part;
+    std::string section;            ///< empty for every section
+    int    every = 1;               ///< in bars 4, 8, 12 of a section for 4
+    double amount = 0.0;            ///< the share of the free steps of a bar that are filled
+    int    key = -1;                ///< -1 for the part's own hat, ride or shaker, or else its snare
+    int    velocity = 0;            ///< 0 for a little over half of what the drum usually has
+    bool   vary = false;            ///< each time differs from the one before
+};
+
 /// A section's kind: its name less a trailing number and hyphen, so drop1, drop-2 and drop are all drop.
 std::string sectionKind(const std::string& name);
 
@@ -88,6 +100,7 @@ struct Score
     std::vector<ScoreFeel> feels;
     std::vector<ScorePlay> plays;
     std::vector<ScoreCue> cues;
+    std::vector<ScoreFill> fills;
 
     const ScoreFeel* feelOf(const std::string& part) const;
 

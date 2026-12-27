@@ -1,0 +1,29 @@
+# style dub: 130 to 160 BPM, felt at half that; kit drum-machine; bass dub-bass; chords tonewheel-organ; swing 0.54
+# One drop: nothing on beat 1, and kick and snare together on beat 3. Lift is steppers, a kick on every beat. Put a val:Return with dub-delay on the chords and leave the echo room.
+# One drop as in Wikipedia, "One drop rhythm"; the off-beat chords as reggae plays them.
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :dub-beat , :dub-lift , :dub-thin , :dub-bass , :dub-chords .
+
+# Drums: 36 kick, 38 snare, 42 closed hat, 46 open hat.
+:dub-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "....|....|X...|...." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|....|X...|...." ; val:velocity 92 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 54 ] ,
+    [ val:key 46 ; val:steps "....|....|....|..x." ; val:velocity 52 ] .
+:dub-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 98 ] ,
+    [ val:key 38 ; val:steps "....|....|X...|...." ; val:velocity 98 ] ,
+    [ val:key 42 ; val:steps "x.xx|x.x.|x.xx|x.x." ; val:velocity 56 ] ,
+    [ val:key 46 ; val:steps "....|..x.|....|..x." ; val:velocity 56 ] .
+:dub-thin a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "....|x...|....|x..." ; val:velocity 48 ] ,
+    [ val:key 38 ; val:steps "....|....|x...|...." ; val:velocity 70 ] .
+# Bass and chords, from the chord of the bar.
+:dub-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "....|x..x|..x.|...." ; val:length 3 ; val:velocity 98 ] ,
+    [ val:voice "low" ; val:steps "....|....|....|x..." ; val:length 3 ; val:octave -1 ; val:velocity 88 ] .
+:dub-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "....|x...|....|x..." ; val:length 2 ; val:velocity 80 ] ,
+    [ val:voice "chord" ; val:steps "....|..x.|....|...." ; val:length 1 ; val:velocity 50 ] .

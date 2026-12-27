@@ -1,0 +1,26 @@
+# style reggaeton: 84 to 102 BPM; kit 808; bass dub-bass; chords dx7-bells; swing 0.5
+# The dembow: a kick on every beat and the snare in threes against it. It never stops, so change what is on top.
+# Dembow as audio.com, "Drum patterns", gives it; the threes as in Wikipedia, "Dembow beat".
+#
+# Add this file to the end of a score.ttl: it uses the prefixes and the :score there. thin comes before the beat or after it.
+
+:score val:hasPattern :reggaeton-beat , :reggaeton-lift , :reggaeton-thin , :reggaeton-bass , :reggaeton-chords .
+
+# Drums: 36 kick, 37 rim, 38 snare, 39 clap, 42 closed hat, 70 maracas.
+:reggaeton-beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 102 ] ,
+    [ val:key 38 ; val:steps "...x|..x.|...x|..x." ; val:velocity 92 ] .
+:reggaeton-lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|X...|X...|X..." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "...x|..x.|...x|..x." ; val:velocity 94 ] ,
+    [ val:key 39 ; val:steps "....|..x.|....|..x." ; val:velocity 76 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 56 ] ,
+    [ val:key 70 ; val:steps "xxxx|xxxx|xxxx|xxxx" ; val:velocity 42 ] .
+:reggaeton-thin a val:Pattern ; val:hasLane
+    [ val:key 37 ; val:steps "...x|..x.|...x|..x." ; val:velocity 66 ] ,
+    [ val:key 42 ; val:steps "x...|x...|x...|x..." ; val:velocity 46 ] .
+# Bass and chords, from the chord of the bar.
+:reggaeton-bass a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x..x|..x.|x..x|..x." ; val:length 2 ; val:velocity 96 ] .
+:reggaeton-chords a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|..x.|..x.|...." ; val:length 2 ; val:velocity 72 ] .

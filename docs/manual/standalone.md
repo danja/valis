@@ -52,8 +52,8 @@ The standalone keeps its own state between runs (the circuit, the sound files ch
 
 ## Driving it from an agent
 
-The MCP server is off by default. Turn it on in **Settings, MCP Server**; the menu then reads
-"MCP Server (port 7676)". Check it with:
+The MCP server is on when the standalone starts. The bar at the bottom of the window reads "MCP on, port 7676", or "MCP off".
+Choose "MCP Server" in the Settings menu to turn it on or off; the choice is kept for the next run. Check it with:
 
 ```sh
 curl -s localhost:7676/health

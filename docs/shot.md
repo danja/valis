@@ -82,7 +82,13 @@ The answer lists the files, best first, each with a `match`, its length and, whe
   file's content, so later searches are quick and a moved or copied file is not heard again. Deleting that folder is safe.
 * Over MCP it hears no new file after a minute, and says in `left` how many remain. Call it again to go on.
 * A file this build cannot read is counted in `unreadable`. Files with the same content are one sound, with the others in `copies`.
+* MP3 is not read by this build.
 * Hidden folders are left out, links to folders are not followed, and more than 2,000 sound files is refused.
+
+Tried on 27 December 2026 over 69 sounds (`audio/` and the Slow Gel samples), with 17 sentences such as "a cowbell" and "glass breaking" and the
+file names as the answers: a right file came first for 10 and in the first three for 16. "Rain falling" missed: the one recording named for
+rain is a low rumble. Kits are the weak spot, where a snare, a hat or a crash was second or third to another drum. Hearing the 69 files took
+13 seconds, model loading included; a search after that takes a few.
 
 The idea of searching a library this way is [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI)'s. No code was taken from it.
 
