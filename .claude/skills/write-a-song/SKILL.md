@@ -48,13 +48,14 @@ written to a new version each time and never replaces one.
    Details: `docs/song-workflow.md`, step 4.
 8. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
    half level before writing the file, so the sum cannot clip.
-9. **Check every stem before mixing.** Run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.
+9. **Check every stem before mixing.** `valis-song build` (`build_song`) scores, renders what changed, and does the checks of this step in one. Separately: run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.
    Then ask `valis_shot is stem.wav "a harp"` (the `hear-a-sound` skill) for each pitched or struck part: a stem that comes
    out as a synthesizer preset, or as the wrong instrument, is worth fixing before the mix.
    Check tuning of any pitched part (see the `test-an-instrument` skill). Check `isnan`.
    Then check it as music: `valis-song quality song.ttl --arc` (or `check_song`) says which joins between sections are flat, which parts are
    covered and by what, and what never changes. Act on each hint in the score or the arrangement, or say why it is meant. Run it
-   again on the mix with `--mix`. Details: `docs/song-workflow.md`, step 8.
+   again on the mix with `--mix`. Write three to five promises (`val:Promise`, `docs/songs.md`) before the notes and this tests them. Save a check before a
+   revision with `--save` and use `--compare` after it, not your own reading of two replies. Details: `docs/song-workflow.md`, step 8.
 10. **Mix with `valis-song mix` (or `mix_song`), not by ear.** It normalises each stem to a target rms measured over the
    stretches where it plays (windows above -60 dB), so a part that rarely plays sits as loud as one that always does,
    pans with a constant-power law, high-passes, applies the sections' levels with `--arc`, adds a fade and a room, soft-clips

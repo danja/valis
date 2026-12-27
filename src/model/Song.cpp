@@ -461,6 +461,37 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
                 r.fail("part " + s.name + " follows " + followed->name + ", which is val:silent and so not in the mix", s.id);
         }
 
+    // -- promises
+    std::set<std::string> listed;
+    const auto isSection = [&](const std::string& name)
+    { return std::any_of(song.sections.begin(), song.sections.end(), [&](const SongSection& s) { return s.name == name; }); };
+    for (const auto& p : store.objects(node, vocab::song::hasPromise))
+    {
+        const std::string subject(p.string()), which = "promise " + localName(subject);
+        listed.insert(subject);
+        SongPromise promise;
+        promise.part = r.text(p, vocab::song::part);
+        promise.section = r.text(p, vocab::song::section);
+        promise.than = r.text(p, vocab::song::than);
+        promise.measure = r.text(p, vocab::song::measure);
+        promise.atLeast = r.number(p, vocab::song::atLeast, "val:atLeast");
+        promise.atMost = r.number(p, vocab::song::atMost, "val:atMost");
+        if (promise.measure.empty())
+            r.fail(which + " has no val:measure", subject);
+        if (! store.object(p, vocab::song::atLeast) && ! store.object(p, vocab::song::atMost))
+            r.fail(which + " has neither val:atLeast nor val:atMost, so nothing would break it", subject);
+        if (! promise.part.empty() && song.findStem(promise.part) == nullptr)
+            r.fail(which + " names the part '" + promise.part + "', which is not a part of this song", subject);
+        for (const auto& section : { promise.section, promise.than })
+            if (! section.empty() && ! isSection(section))
+                r.fail(which + " names the section '" + section + "', which this song does not have", subject);
+        song.promises.push_back(std::move(promise));
+    }
+    // One left out of the list would never be tested, and nothing else would say so.
+    for (const auto& p : store.subjectsOfType(vocab::song::Promise))
+        if (const std::string subject(p.string()); listed.count(subject) == 0)
+            r.fail("promise " + localName(subject) + " is not named by the song's val:hasPromise", subject);
+
     if (! r.ok)
         return false;
     out = std::move(song);

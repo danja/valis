@@ -283,7 +283,7 @@
 :poly a :Voice ; val:voices 8 .
 
 # Carriers add, so the sum can be several times what one operator gives.
-:master a val:Gain ; val:gain -9.0 .
+:master a val:Gain ; val:gain -15.0 .
 
 :out a val:Output .
 

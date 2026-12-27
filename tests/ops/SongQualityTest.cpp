@@ -23,13 +23,14 @@ int main()
     assert(store.parse(R"(
 @prefix val: <http://purl.org/stuff/valis/> .
 @prefix : <urn:test:quality#> .
-:song a val:Song ; val:tempo 120 ; val:beatsPerBar 3 ; val:hasSection :verse, :chorus ; val:hasPart :bass, :voice, :feed, :gone ; val:hasReturn :hall .
+:song a val:Song ; val:tempo 120 ; val:hasPromise :low ; val:beatsPerBar 3 ; val:hasSection :verse, :chorus ; val:hasPart :bass, :voice, :feed, :gone ; val:hasReturn :hall .
 :verse val:index 1 ; val:bars 2 ; val:level -4 .
 :chorus val:index 2 ; val:bars 1 .
 :bass val:circuit "a.ttl" ; val:level -20 ; val:highpass 30 ; val:pan -1 .
 :voice val:recorded true ; val:level -26 .
 :feed val:circuit "a.ttl" ; val:silent true .
 :gone val:recorded true .
+:low a val:Promise ; val:part "bass" ; val:section "verse" ; val:measure "attacksPerBeat" ; val:atMost 0.3 .
 :hall val:source :feed ; val:circuit "h.ttl" ; val:level -20 .
 )", "urn:test:quality", errors));
     Song song;
@@ -78,6 +79,19 @@ int main()
     assert(std::abs(20.0 * std::log10(static_cast<double>(voice["gain"][0])) + 3.0) < 0.2);
     assert(! voice.hasProperty("midi") && ! voice.hasProperty("derived"));
     assert(static_cast<bool>(hall["derived"]) && ! hall.hasProperty("midi"));
+
+    // Promises go over with only what they say, and nothing is saved, compared or shortened unasked.
+    const auto promise = file["promises"][0];
+    assert(file["promises"].size() == 1 && promise["part"] == "bass" && promise["section"] == "verse" && promise["measure"] == "attacksPerBeat");
+    assert(std::abs(static_cast<double>(promise["atMost"]) - 0.3) < 1e-9 && ! promise.hasProperty("atLeast") && ! promise.hasProperty("than"));
+    assert(! file.hasProperty("before") && ! file.hasProperty("save") && ! file.hasProperty("brief"));
+    auto kept = options;
+    kept.before = "/tmp/v1.json";
+    kept.save = "/tmp/v2.json";
+    kept.brief = true;
+    assert(songQualityFile(song, root, wavPath, kept, json, missing, error));
+    const auto asked = juce::JSON::parse(juce::String(json));
+    assert(asked["before"] == "/tmp/v1.json" && asked["save"] == "/tmp/v2.json" && static_cast<bool>(asked["brief"]));
 
     options.arc = false;
     options.mixPath = "/tmp/mix.wav";

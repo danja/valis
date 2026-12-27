@@ -127,6 +127,14 @@ namespace song {
   inline const std::string hasSection  = std::string(VAL) + "hasSection";
   inline const std::string hasPart     = std::string(VAL) + "hasPart";
   inline const std::string hasReturn   = std::string(VAL) + "hasReturn";
+  inline const std::string Promise     = std::string(VAL) + "Promise";
+  inline const std::string hasPromise  = std::string(VAL) + "hasPromise";
+  inline const std::string measure     = std::string(VAL) + "measure";
+  inline const std::string atLeast     = std::string(VAL) + "atLeast";
+  inline const std::string atMost      = std::string(VAL) + "atMost";
+  inline const std::string than        = std::string(VAL) + "than";
+  inline const std::string section     = std::string(VAL) + "section";
+  inline const std::string part        = std::string(VAL) + "part";
   inline const std::string title       = std::string(VAL) + "title";
   inline const std::string tempo       = std::string(VAL) + "tempo";
   inline const std::string beatsPerBar = std::string(VAL) + "beatsPerBar";

@@ -14,7 +14,8 @@
     val:tailSeconds 6 ;
     val:hasSection :intro , :verse , :chorus , :verse-2 , :chorus-2 , :outro ;
     val:hasPart :kit , :bass , :pad , :keys , :lead ;
-    val:hasReturn :lead-hall .
+    val:hasReturn :lead-hall ;
+    val:hasPromise :quiet-start , :chorus-lifts , :tune-rests .
 
 # Sections: numbered from 1 in order. The level is a gain in dB on the whole mix.
 :intro    a val:Section ; val:index 1 ; val:bars 4 ; val:level 1.5 .
@@ -32,3 +33,10 @@
 :lead a val:Part ; val:index 5 ; val:circuit "circuits/harp.ttl"           ; val:level -22 ; val:pan -0.1 ; val:highpass 200 .
 
 :lead-hall a val:Return ; val:source :lead ; val:circuit "circuits/reverb-return.ttl" ; val:level -32 ; val:pan 0.35 .
+
+# Promises: what the song sets out to do, as figures that check_song tests. Each is named in the list at the top. Give val:atLeast, val:atMost or
+# both. val:measure is attacksPerBeat, offBeatPercent, loudnessLufs, barsPlayed or coveredPercent for a part or a part in a section;
+# attacksPerBeat, offBeatPercent, loudnessLufs or partsPlaying for a section; and rangeLu or loudnessLufs, with no part or section, for the song.
+:quiet-start  a val:Promise ; val:section "intro" ; val:measure "attacksPerBeat" ; val:atMost 1.5 .
+:chorus-lifts a val:Promise ; val:section "chorus" ; val:than "verse" ; val:measure "loudnessLufs" ; val:atLeast 1 .
+:tune-rests   a val:Promise ; val:part "lead" ; val:section "intro" ; val:measure "barsPlayed" ; val:atMost 0 .

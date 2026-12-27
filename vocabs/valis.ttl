@@ -288,6 +288,13 @@ val:Return a rdfs:Class ;
 (val:circuit) and mixed as a stem of its own. It has no MIDI file unless it names one with val:midi, for an effect that
 is played, such as a rotating speaker whose speed is a note.""" .
 
+val:Promise a rdfs:Class ;
+    rdfs:label "Promise" ;
+    rdfs:comment """Something the song sets out to do, as a figure that check_song can test: val:measure is at least val:atLeast, at most
+val:atMost, or both. val:part and val:section name what is measured: a part, a section, the part in that section, or with neither
+the whole song. val:than names another section, and the figure is then how much more there is than in that one. val:measure is
+a name from Jiggy's docs/song-check.md, such as attacksPerBeat, offBeatPercent, loudnessLufs, barsPlayed or coveredPercent.""" .
+
 val:Score a rdfs:Class ;
     rdfs:label "Score" ;
     rdfs:comment """The notes of a song as data, in a file named by the song's val:score. It holds patterns (val:hasPattern), chords
@@ -369,6 +376,11 @@ val:swing        a rdf:Property ; rdfs:domain val:Feel ; rdfs:range xsd:double .
 val:hasSection a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Section .
 val:hasPart    a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Part .
 val:hasReturn  a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Return .
+val:hasPromise a rdf:Property ; rdfs:domain val:Song ; rdfs:range val:Promise .
+val:measure    a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:string .
+val:atLeast    a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:double .
+val:atMost     a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:double .
+val:than       a rdf:Property ; rdfs:domain val:Promise ; rdfs:range xsd:string .
 val:title       a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:string .
 val:tempo       a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:beatsPerBar a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:integer .

@@ -179,8 +179,9 @@ int main()
         const auto x = render({ { v.note, 1.0f, 0.0 } }, 2.5, rate);
         const float peak = channelPeak;
         const double ms = decayMs(x, rate), hz = v.hz > 0.0 ? frequency(x, rate) : 0.0;
-        // Full velocity is the accented hit; the loudest voice (12 Vpp) peaks at 0.6 of full scale.
-        const float want = 0.6f * v.vpp / 12.0f;
+        // Full velocity is the accented hit; the loudest voice (12 Vpp) peaks at 0.4 of full scale, which leaves room for the kit played
+        // together (CircuitHeadroomTest.cpp).
+        const float want = 0.4f * v.vpp / 12.0f;
         std::printf("  %-11s %7.3f %7.3f %8.1f %8.1f %6.0f %9.0f\n", v.name, peak, want, hz, v.hz, ms, v.ms);
         for (const float s : x)
             assert(std::isfinite(s));

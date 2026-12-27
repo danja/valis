@@ -78,7 +78,7 @@
         :ohGate , :ohOsc1 , :ohOsc2 , :ohOsc3 , :ohOsc4 , :ohOsc5 , :ohOsc6 ,
         :ohMix , :ohHpf , :ohEnv , :ohVca , :ohLevel , :ohVelHold , :ohVelVca , :ohPan , :ohChoke ,
         # Output stage
-        :mix , :out ;
+        :mix , :masterL , :masterR , :out ;
     val:arc
         # Bass Drum
         :aBdGatePitchEnv , :aBdGateAmpEnv ,
@@ -115,7 +115,7 @@
         :aOhOsc1Mix , :aOhOsc2Mix , :aOhOsc3Mix , :aOhOsc4Mix , :aOhOsc5Mix , :aOhOsc6Mix ,
         :aOhMixHpf , :aOhHpfVca , :aOhEnvVca , :aOhVcaLevel , :aOhLevelVel , :aOhVelIn , :aOhVelTrigger , :aOhVelCv , :aOhVelPan , :aOhPanMixL , :aOhPanMixR ,
         # Output
-        :aMixOutL , :aMixOutR .
+        :aMixOutL , :aMasterL , :aMixOutR , :aMasterR .
 
 ################################################################
 # Bass Drum  (MIDI note 36)                                    #
@@ -453,6 +453,9 @@
 ################################################################
 
 :mix a val:Mixer .
+# Headroom for the whole kit at full velocity. The balance between the drums is set by their own levels.
+:masterL a val:Gain ; val:gain -7.5 .
+:masterR a val:Gain ; val:gain -7.5 .
 :out a val:Output .
 
 ################################################################
@@ -1028,10 +1031,18 @@
 
 :aMixOutL a val:Arc ;
     val:from [ val:node :mix ; val:port "left" ] ;
+    val:to   [ val:node :masterL ; val:port "in" ] .
+
+:aMasterL a val:Arc ;
+    val:from [ val:node :masterL ; val:port "out" ] ;
     val:to   [ val:node :out ; val:port "left" ] .
 
 :aMixOutR a val:Arc ;
     val:from [ val:node :mix ; val:port "right" ] ;
+    val:to   [ val:node :masterR ; val:port "in" ] .
+
+:aMasterR a val:Arc ;
+    val:from [ val:node :masterR ; val:port "out" ] ;
     val:to   [ val:node :out ; val:port "right" ] .
 
 ################################################################

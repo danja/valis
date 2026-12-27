@@ -148,7 +148,7 @@ int main()
         };
         const float half = ringing(0.5f), full = ringing(1.0f);
         std::printf("  snare ring after the note: half %.4f, full %.4f\n", half, full);
-        assert(full > 1.0e-3f);
+        assert(full > 3.0e-4f);
         assert(half > 0.35f * full && half < 0.65f * full);
     }
 

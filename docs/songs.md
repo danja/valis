@@ -56,6 +56,7 @@ the command line tool `valis-song` all use. A score script reads it from Python 
 | `val:pluginSetting` | Part | `NAME=VALUE`, one per setting: a state key or parameter symbol of the plugin. A parameter takes a number, one of its value labels or true/false | none |
 | `val:pluginSettingFile` | Part | `NAME=FILE`: as `val:pluginSetting`, with the text of FILE (relative to the song file) as the value | none |
 | `val:follows` | Part | Another part. This part takes that part's gain plus its own `val:level`, which is therefore a number of dB under the leader's gain (0 or below, since a level above 0 is refused), instead of being levelled by its own rms. For sparse percussion that should keep its balance with the kit | none |
+| `val:hasPromise` | Song | What the song sets out to do, one `val:Promise` each (see Promises below) | none |
 | `val:source` | Return | The part whose stem is the return's input | required |
 | `val:pan` | Part, Return | -1 left, 0 centre, 1 right. A stereo stem keeps its image and takes the pan as a balance | 0 |
 | `val:highpass` | Part, Return | Second-order high-pass corner in Hz, 0 for none | 0 |
@@ -65,6 +66,25 @@ stem too: the source stem is played through the return's circuit, then mixed lik
 
 Sections are numbered explicitly with `val:index` rather than written as an `rdf:List`, so the order survives merging
 and editing files in any triple order.
+
+## Promises
+
+A promise is something the song sets out to do, as a figure `check_song` can test. Write three to five before the notes, so that the check answers the
+question that was asked of the song and nobody has to judge it from a list of figures.
+
+```turtle
+:piece val:hasPromise :sparse-hits , :drop-lifts .
+:sparse-hits a val:Promise ; val:part "hits" ; val:section "drift" ; val:measure "attacksPerBeat" ; val:atMost 0.3 .
+:drop-lifts  a val:Promise ; val:section "drop" ; val:than "drift" ; val:measure "loudnessLufs" ; val:atLeast 4 .
+```
+
+`val:part` and `val:section` name what is measured: a part, a section, the part in that section, or with neither the whole song. `val:atLeast`, `val:atMost` or
+both say what keeps it. With `val:than`, another section, the figure is how much more there is than in that one. What `val:measure` may be is listed in Jiggy's
+[song-check document](https://github.com/danja/jiggy/blob/main/docs/song-check.md#promises). The song file is refused if a promise names a part or section the song does not
+have, or is missing from the list. `check_song` refuses a measure it does not know.
+
+`check_song` with `save` keeps its whole report as `checks/<name>.json` beside the song, and with `compare` it says what changed since the report of that name.
+Save one before a revision and compare with it after. Give both checks the same `arc`, or both a mix. A name already used is refused.
 
 ## The score
 
@@ -152,19 +172,26 @@ value outside its range, each with the name of the thing at fault.
 
 ## Rendering and mixing
 
-Seven operations work on a song file. Each is an op in `src/ops/`, so the MCP tools and the command line tool are the same
+Nine operations work on a song file. Each is an op in `src/ops/`, so the MCP tools and the command line tool are the same
 code:
 
 | MCP tool | `valis-song` | What it does |
 | --- | --- | --- |
 | `read_song` | `valis-song check song.ttl` | Reads the file, lists the layout and any circuit or MIDI file it names that is missing (`problems`). Lists the sound files in the song's `samples/` folder with the credit from the `.json` beside each (`samples`), and warns (`warnings`) about a file with no record, a record with no licence, a licence that needs a credit and names no author, CC BY-NC (no commercial use) and Sampling+ |
+| `build_song` | `valis-song build song.ttl [--all] [--save v1] [--compare v1]` | Scores, renders and checks in one step (see Build below) |
 | `render_song` | `valis-song render song.ttl [--only a,b]` | Writes `wavs/<stem>.wav` for each stem |
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples. Also lists clashes (see below), which are not problems |
-| `check_song` | `valis-song quality song.ttl [--mix file.wav] [--arc]` | Checks the song as music from its stems, levelled as the mix does it: change between sections, attacks per beat, which parts cover which, what repeats, and loudness, with hints. Runs [Jiggy](https://github.com/danja/jiggy)'s song check with node (`$JIGGY_DIR`, else `~/github/jiggy`), so the figures mean the same in Jiggy and Reaper |
+| `check_song` | `valis-song quality song.ttl [--mix file.wav] [--arc] [--save v1] [--compare v1] [--brief]` | Checks the song as music from its stems, levelled as the mix does it: change between sections, attacks per beat, which parts cover which, what repeats, and loudness, with hints. Tests the song's promises (see below) and can say what changed since an earlier check. Runs [Jiggy](https://github.com/danja/jiggy)'s song check with node (`$JIGGY_DIR`, else `~/github/jiggy`), so the figures mean the same in Jiggy and Reaper |
 | `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
 | `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only] [--takes N]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |
+
+**Build.** The one to use while writing. It plays the score, renders the parts that changed since the last build with their returns, compares the stems with the
+notes, and ends with the brief report of `check_song`, with the sections' levels applied. A part has changed if its notes, its circuit, the tempo, the song's
+length or, for a circuit that plays `samples/`, a file there is different, or if its wav is missing or something else wrote it. What each stem was made from is kept
+in `wavs/.rendered.json`. An update of Valis itself is not noticed: use `--all` after one. A build stops at the first thing wrong and names it. Over MCP it starts no
+new render after a minute, replies `unfinished` with the parts `left`, and goes on from there when called again.
 
 **Render.** A part is its circuit played by its MIDI file at the song's tempo with the transport rolling, for the length of
 the song plus its tail. A return is its source part's wav played through the return's circuit. Each stem is a private copy of

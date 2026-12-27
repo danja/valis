@@ -50,6 +50,13 @@ struct SongStem
     double highpass = 0.0;      ///< Hz, 0 for none
 };
 
+/// What the song sets out to do, as a figure the song check tests (see val:Promise). An empty part, section or than is none.
+struct SongPromise
+{
+    std::string part, section, than, measure;
+    std::optional<double> atLeast, atMost;
+};
+
 /// A scale's canonical name (docs/songs.md: "major", "minor", "dorian", "pentMinor", ...) for that name or one of
 /// the spellings plugins show ("Nat Min", "Pent Minor", "minor pentatonic", "Phryg Dom"); empty if it is none.
 std::string canonicalScale(const std::string& name);
@@ -76,6 +83,8 @@ struct Song
     std::vector<SongSection> sections;  ///< in order
     std::vector<SongStem> stems;        ///< parts first, then returns; each group in index order, then by name
 
+    std::vector<SongPromise> promises;  ///< in the file's order
+
     int    totalBars() const;
     /// The title as a file name: lower-case words joined by hyphens, "song" if nothing is left.
     std::string slug() const;
@@ -91,7 +100,8 @@ struct Song
 
     /// Reads the one val:Song in `store`. Returns false, with a located message for each problem, if the file is
     /// not a usable song: no song or more than one, a tempo out of range, no sections, a gap in the section
-    /// numbers, a part with no circuit, a pan out of range, a return that names no part, two stems of one name.
+    /// numbers, a part with no circuit, a pan out of range, a return that names no part, two stems of one name, a promise about
+    /// something the song does not have.
     static bool read(const rdf::TurtleStore& store, Song& song, std::vector<Diagnostic>& diagnostics);
 };
 

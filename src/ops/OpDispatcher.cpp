@@ -12,6 +12,7 @@
 #include "valis/Song.h"
 #include "valis/Score.h"
 #include "valis/ScoreWrite.h"
+#include "valis/SongBuild.h"
 #include "valis/SongCheck.h"
 #include "valis/SongQuality.h"
 #include "valis/SongMix.h"
@@ -1843,7 +1844,97 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
     return OpResult::success(json);
 }
 
-OpResult OpDispatcher::songQuality(const std::string& path, const std::string& wavDirectory, const std::string& mix, bool arc) const
+OpResult OpDispatcher::buildSong(const std::string& path, const std::string& save, const std::string& compare, bool all, int workers, double seconds) const
+{
+    const auto began = juce::Time::getMillisecondCounterHiRes();
+    const auto spent = [&] { return (juce::Time::getMillisecondCounterHiRes() - began) / 1000.0; };
+
+    Song song;
+    juce::File file;
+    if (auto loaded = loadSongFile(path, song, file); ! loaded.ok)
+        return loaded;
+    if (! song.score.empty())
+        if (auto scored = scoreSong(path); ! scored.ok)
+            return scored;
+
+    const auto layout = readSong(path);
+    if (! layout.ok)
+        return layout;
+    const auto read = juce::JSON::parse(juce::String::fromUTF8(layout.value.c_str()));
+    if (read["problems"].size() > 0)
+    {
+        std::string missing;
+        for (const auto& problem : *read["problems"].getArray())
+            missing += "\n  " + problem.toString().toStdString();
+        return OpResult::failure("the song names files that are not there:" + missing);
+    }
+
+    const auto directory = file.getParentDirectory().getFullPathName().toStdString();
+    const auto wavs = inSongDirectory(file, {}, "wavs").toStdString();
+    std::vector<std::string> waiting;
+    if (all)
+    {
+        for (const auto& stem : song.stems)
+            if (! stem.isReturn)
+                waiting.push_back(stem.name);
+    }
+    else
+        waiting = staleParts(song, directory, wavs);
+
+    juce::Array<juce::var> rendered, left;
+    const auto together = static_cast<std::size_t>(std::clamp(workers, 1, 8));
+    while (! waiting.empty() && spent() < seconds)
+    {
+        const auto count = static_cast<std::ptrdiff_t>(std::min(together, waiting.size()));
+        const std::vector<std::string> now(waiting.begin(), waiting.begin() + count);
+        waiting.erase(waiting.begin(), waiting.begin() + count);
+        // A recorded part that nothing returns has nothing to render.
+        if (std::none_of(song.stems.begin(), song.stems.end(), [&](const SongStem& s)
+                         { return ! s.recorded && std::find(now.begin(), now.end(), s.isReturn ? s.source : s.name) != now.end(); }))
+            continue;
+        if (auto result = renderSong(path, now, workers, wavs); ! result.ok)
+            return result;
+        if (! recordStems(song, directory, wavs, now))
+            return OpResult::failure("could not write to " + wavs);
+        for (const auto& name : now)
+            rendered.add(juce::String(name));
+    }
+    if (! waiting.empty() || spent() >= seconds)
+    {
+        for (const auto& name : waiting)
+            left.add(juce::String(name));
+        auto* root = new juce::DynamicObject();
+        root->setProperty("unfinished", "This takes longer than one call may. Call build_song again with the same arguments, and it goes on from here.");
+        root->setProperty("rendered", rendered);
+        root->setProperty("left", left);
+        return OpResult::success(juce::JSON::toString(juce::var(root), true).toStdString());
+    }
+
+    const auto stems = valis::checkSongStems(song, directory, wavs);
+    if (! stems.ok)
+    {
+        std::string problems;
+        for (const auto& stem : stems.stems)
+            for (const auto& problem : stem.problems)
+                problems += "\n  " + stem.name + ": " + problem;
+        return OpResult::failure("the stems are rendered and have problems, so the song was not checked further:" + problems);
+    }
+
+    const auto quality = songQuality(path, {}, {}, true, save, compare, true);
+    if (! quality.ok)
+        return quality;
+    auto* root = new juce::DynamicObject();
+    root->setProperty("rendered", rendered);
+    if (read["warnings"].size() > 0)
+        root->setProperty("warnings", read["warnings"]);
+    const auto report = juce::JSON::parse(juce::String::fromUTF8(quality.value.c_str()));
+    for (const auto& property : report.getDynamicObject()->getProperties())
+        root->setProperty(property.name, property.value);
+    return OpResult::success(juce::JSON::toString(juce::var(root), true, 2).toStdString());
+}
+
+OpResult OpDispatcher::songQuality(const std::string& path, const std::string& wavDirectory, const std::string& mix, bool arc,
+                                   const std::string& save, const std::string& compare, bool brief) const
 {
     Song song;
     juce::File file;
@@ -1852,6 +1943,22 @@ OpResult OpDispatcher::songQuality(const std::string& path, const std::string& w
 
     SongQualityOptions options;
     options.arc = arc;
+    options.brief = brief;
+    // Reports are kept beside the song under a name, so that a revision can be compared with what was there before it.
+    const auto reportFile = [&](const std::string& name) { return file.getParentDirectory().getChildFile("checks").getChildFile(juce::String(name) + ".json"); };
+    for (const auto& name : { save, compare })
+        if (! name.empty() && ! juce::String(name).containsOnly("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_."))
+            return OpResult::failure("a report's name is letters, digits, hyphens and dots, as in v1, and not '" + name + "'");
+    if (! save.empty())
+        options.save = reportFile(save).getFullPathName().toStdString();
+    if (! compare.empty())
+    {
+        const auto earlier = reportFile(compare);
+        if (! earlier.existsAsFile())
+            return OpResult::failure("there is no report " + compare + " to compare with (" + earlier.getFullPathName().toStdString()
+                                     + "); a check run with save " + compare + " writes one");
+        options.before = earlier.getFullPathName().toStdString();
+    }
     if (! mix.empty())
     {
         const auto finished = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(mix));
@@ -1871,8 +1978,8 @@ OpResult OpDispatcher::songQuality(const std::string& path, const std::string& w
     for (const auto& name : result.missing)
         missing.add(juce::String(name));
     report.getDynamicObject()->setProperty("missing", missing);
-    // On one line, since an agent may keep only so many characters of a reply.
-    return OpResult::success(juce::JSON::toString(report, true).toStdString());
+    // On one line and without the digits a double adds, since an agent may keep only so many characters of a reply.
+    return OpResult::success(juce::JSON::toString(report, true, 2).toStdString());
 }
 
 OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std::string>& only) const

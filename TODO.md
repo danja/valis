@@ -322,6 +322,19 @@ design apply). Roughly in order of how self-contained they are:
   energy and miss a legato change of note. A similarity score between two files exists as `spectralDistance`
   (`src/shot/`); a spectrogram summary does not, and the parameter search under "From earshot" would use both.
 
+## Songs made by an agent (lessons from Slow Gel, 27 December 2026)
+
+What a small local model got wrong or spent too much on while making a song through the MCP tools.
+
+* **Fewer calls: what is left.** `build_song` scores, renders what changed and checks in one call. A tool that replaces one pattern, or a part's plays, in a score
+  without reading the file first is not built.
+* **Circuits played another way.** `tests/engine/CircuitHeadroomTest.cpp` plays kits a beat and everything else chords, a run and a roll. `modal-tom` stays under full scale there
+  and reached 2.5 when nine keys were played through it at once. A host parameter turned up can still take any circuit over, and `check_stems` says so.
+* **Movement within a sound.** A song file has no way to open a filter or raise a reverb over 16 bars. A line for a part's circuit parameter over a
+  section, written to the part's MIDI file as controllers or applied by the renderer.
+* **Choosing recordings by sound.** `freesound_download` could reply with the pitch, level, length of silence and character that `measure` and `listen`
+  give, so that a sound is not chosen by its name.
+
 ## Ideas from Bovo's Music Agent (https://bovo.ai/music-agent/stems, 18 December 2026)
 
 In the order to do them:

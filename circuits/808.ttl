@@ -83,7 +83,7 @@
         :hhHp , :chGate , :chEnv , :chVca , :chVelHold , :chVelVca , :chLevel , :chPan , :ohGate , :ohEnv ,
         :ohVca , :ohStrike , :ohLatch , :ohFade , :ohChoke , :ohVelHold , :ohVelVca , :ohLevel , :ohPan ,
         # Output stage
-        :mix , :out ;
+        :mix , :masterL , :masterR , :out ;
     val:arc
         # Shared sources
         :aNoiseTomNoise , :aMetal1MetalMix , :aMetal2MetalMix , :aMetal3MetalMix , :aMetal4MetalMix ,
@@ -160,7 +160,7 @@
         :aOhVelHoldOhVelVcaCv , :aOhChokeOhVelVca , :aOhVelVcaOhLevel , :aOhLevelOhPan , :aOhPanMixL ,
         :aOhPanMixR ,
         # Output stage
-        :aMixOutLeft , :aMixOutRight .
+        :aMixOutLeft , :aMasterLeft , :aMixOutRight , :aMasterRight .
 
 ################################################################
 # Shared sources                                               #
@@ -1510,15 +1510,26 @@
 ################################################################
 
 :mix a val:Mixer .
+# Headroom for the whole kit at full velocity. The balance between the drums is set by their own levels.
+:masterL a val:Gain ; val:gain -3.5 .
+:masterR a val:Gain ; val:gain -3.5 .
 :out a val:Output .
 
 
 :aMixOutLeft a val:Arc ;
     val:from [ val:node :mix ; val:port "left" ] ;
+    val:to   [ val:node :masterL ; val:port "in" ] .
+
+:aMasterLeft a val:Arc ;
+    val:from [ val:node :masterL ; val:port "out" ] ;
     val:to   [ val:node :out ; val:port "left" ] .
 
 :aMixOutRight a val:Arc ;
     val:from [ val:node :mix ; val:port "right" ] ;
+    val:to   [ val:node :masterR ; val:port "in" ] .
+
+:aMasterRight a val:Arc ;
+    val:from [ val:node :masterR ; val:port "out" ] ;
     val:to   [ val:node :out ; val:port "right" ] .
 
 ################################################################

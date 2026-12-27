@@ -66,8 +66,31 @@ bool songQualityFile(const Song& song, const std::string& songDirectory, const s
     }
 
     auto root = object({ { "bars", bars }, { "endSeconds", song.seconds() }, { "sections", sections }, { "parts", parts } });
+    auto& fields = *root.getDynamicObject();
     if (! options.mixPath.empty())
-        root.getDynamicObject()->setProperty("mix", juce::String(options.mixPath));
+        fields.setProperty("mix", juce::String(options.mixPath));
+    if (! song.promises.empty())
+    {
+        juce::Array<juce::var> promises;
+        for (const auto& p : song.promises)
+        {
+            auto promise = object({ { "measure", juce::String(p.measure) } });
+            for (const auto& [key, name] : { std::pair{ "part", p.part }, { "section", p.section }, { "than", p.than } })
+                if (! name.empty())
+                    promise.getDynamicObject()->setProperty(key, juce::String(name));
+            for (const auto& [key, limit] : { std::pair{ "atLeast", p.atLeast }, { "atMost", p.atMost } })
+                if (limit)
+                    promise.getDynamicObject()->setProperty(key, *limit);
+            promises.add(promise);
+        }
+        fields.setProperty("promises", promises);
+    }
+    if (! options.before.empty())
+        fields.setProperty("before", juce::String(options.before));
+    if (! options.save.empty())
+        fields.setProperty("save", juce::String(options.save));
+    if (options.brief)
+        fields.setProperty("brief", true);
     json = juce::JSON::toString(root).toStdString();
     return true;
 }

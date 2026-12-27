@@ -331,8 +331,17 @@ public:
 
     /// The musical checks of the song from its rendered stems (see SongQuality.h): contrast between sections, attacks per beat, how much of each part the others
     /// cover, repetition and loudness, with hints in words. `mix` is a finished mix to measure; without one the stems are added up, and `arc` applies the sections'
-    /// levels. Needs Jiggy ($JIGGY_DIR, else ~/github/jiggy) and node. A hint is not a failure.
-    OpResult songQuality(const std::string& path, const std::string& wavDirectory = {}, const std::string& mix = {}, bool arc = false) const;
+    /// levels. The song's promises are tested against the figures. `save` keeps the whole report as checks/NAME.json beside the song, and `compare` names one kept
+    /// earlier and adds what changed since. `brief` gives a shorter reply. Needs Jiggy ($JIGGY_DIR, else ~/github/jiggy) and node. A hint is not a failure.
+    OpResult songQuality(const std::string& path, const std::string& wavDirectory = {}, const std::string& mix = {}, bool arc = false,
+                         const std::string& save = {}, const std::string& compare = {}, bool brief = false) const;
+
+    /// Score, render and check in one step: plays the score if the song has one, renders the parts that changed since they were last rendered here (all of them
+    /// with `all`), and then does checkSongStems and songQuality with the sections' levels, in brief. Stops with the reason at the first of these that finds a problem.
+    /// After `seconds` it starts no more renders and replies with the parts `left`; calling it again goes on from there, so a caller that cannot wait long can
+    /// still build a long song. `save` and `compare` are songQuality's.
+    OpResult buildSong(const std::string& path, const std::string& save = {}, const std::string& compare = {}, bool all = false, int workers = 3,
+                       double seconds = 1.0e9) const;
 
     /// Plays the song's score (the file named by `val:score`: patterns, chords and a plan, see docs/songs.md) into notes and
     /// writes the MIDI file of each part it plays, or of those in `only`. A part the score does not play is left alone, so its

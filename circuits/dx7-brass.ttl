@@ -144,7 +144,7 @@
 
 :poly a :Voice ; val:voices 6 .
 
-:master a val:Gain ; val:gain -12.0 .
+:master a val:Gain ; val:gain -13.5 .
 
 :out a val:Output .
 

@@ -203,6 +203,27 @@ int main()
     assert(fails(":s a val:Song ; val:tempo 100 ; val:hasPart :p .\n:p a val:Part ; val:circuit \"c.ttl\" .",
                  "no sections"));
 
+    // Promises: what the song sets out to do, read as given and refused where nothing could test them.
+    {
+        const auto promising = [](const std::string& promise)
+        { return without("val:tempo 120 ;", "val:tempo 120 ; val:hasPromise :p ;") + ":p a val:Promise ; " + promise + " .\n"; };
+        Song with;
+        std::vector<Diagnostic> none;
+        assert(read(promising("val:part \"kit\" ; val:section \"verse\" ; val:than \"intro\" ; val:measure \"attacksPerBeat\" ; val:atLeast 1.5"), with, none));
+        assert(with.promises.size() == 1);
+        const auto& p = with.promises.front();
+        assert(p.part == "kit" && p.section == "verse" && p.than == "intro" && p.measure == "attacksPerBeat");
+        assert(p.atLeast && std::abs(*p.atLeast - 1.5) < 1e-9 && ! p.atMost);
+
+        assert(fails(promising("val:measure \"rangeLu\""), "neither val:atLeast nor val:atMost"));
+        assert(fails(promising("val:atMost 3"), "has no val:measure"));
+        assert(fails(promising("val:part \"flute\" ; val:measure \"barsPlayed\" ; val:atMost 3"), "names the part 'flute'"));
+        assert(fails(promising("val:section \"drop\" ; val:measure \"attacksPerBeat\" ; val:atMost 3"), "names the section 'drop'"));
+        assert(fails(promising("val:section \"verse\" ; val:than \"drop\" ; val:measure \"attacksPerBeat\" ; val:atMost 3"), "names the section 'drop'"));
+        assert(fails(promising("val:measure \"rangeLu\" ; val:atMost \"loud\""), "must be a number"));
+        assert(fails(std::string(kGood) + ":p a val:Promise ; val:measure \"rangeLu\" ; val:atMost 3 .\n", "is not named by the song's val:hasPromise"));
+    }
+
     std::puts("SongTest passed");
     return 0;
 }

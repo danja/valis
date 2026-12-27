@@ -71,6 +71,7 @@ set(VALIS_TESTS
   engine/ArpQuantiserTest.cpp
   engine/VocoderSpeakTest.cpp
   engine/Tr909VelocityTest.cpp
+  engine/CircuitHeadroomTest.cpp
   engine/Tr808Test.cpp
   engine/UnitDelayLoopTest.cpp
   engine/FmExamplesTest.cpp

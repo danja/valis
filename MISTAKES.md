@@ -3,6 +3,16 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## Hints past the end of what an agent could read
+
+**What happened.** The `check_song` reply for "Slow Gel" was 8,362 characters. Peasant keeps the first 8,000 of a tool's reply, and the hints came
+last. A model on a longer song would have been told to act on hints it never received.
+
+**Root cause.** The reply was only ever measured on a short song, and what matters most was put at the end.
+
+**Prevention.** `brief` puts promises, changes and hints first and is about 4,000 characters for that song. Figures are written with two decimals.
+A new tool reply is measured on the longest song there is, and what the caller must act on goes first.
+
 ## Clipping that the stem check could not see
 
 **What happened.** The 909 in "Slow Gel" went 4 dB over full scale and four seconds of its stem were flat at the limit.
@@ -13,6 +23,9 @@ the answer was always no. The render reply said `clipped`, and nobody read it.
 
 **Prevention.** The check counts time spent flat at full scale. `tests/ops/SongCheckTest.cpp` writes a stem at three times full scale
 and reads it back. `circuits/909.ttl` can still go over with a busy pattern; that song has a master gain in its own copy.
+
+The circuit was put right on 27 December 2026, and six others with it (`808`, `cello`, `dx7-bass`, `dx7-bells`, `dx7-brass`, `dx7-epiano`), each by a plain gain at the end so that the
+balance inside it is the same. `tests/engine/CircuitHeadroomTest.cpp` walks `circuits/` and plays every one at full velocity.
 
 ## A loose downbeat reported as a silent bar
 

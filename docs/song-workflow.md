@@ -263,6 +263,10 @@ limit was passed. Do it now, while a change is a line in the score:
 A hint is a reason to listen and not a fault. Some music does each of these on purpose, so change what the brief asks for and note the
 hints you left alone, with the reason. Change one thing at a time, render the parts it touches, and check again.
 
+The brief itself can be tested. Write what the song sets out to do as three to five `val:Promise` statements in `song.ttl` before the notes
+([songs.md](songs.md#promises)), and `promises` says which are kept, with the figure. Add `--save before` to the check ahead of a revision and `--compare before` to
+the one after it, and `comparison` lists what moved.
+
 ## 9. Mix, and check the balance
 
 ```sh

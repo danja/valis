@@ -456,6 +456,78 @@ void testTheBriefStemCheckLeavesOutTheBars()
     assert(brief.hasProperty("problems") && brief["notes"] == full["notes"]);
 }
 
+/// The first build renders everything and the next nothing. After that only what an edit reaches, or a wav that something else wrote.
+void testABuildRendersOnlyWhatChanged()
+{
+    Rig rig;
+    // A folder with a Jiggy that says it was called: the check itself is Jiggy's own.
+    writeText(rig.directory.getChildFile("jiggy/bin/song-check.js"), "console.log('{\"hints\": [], \"seconds\": 1.5}')");
+    setenv("JIGGY_DIR", rig.directory.getChildFile("jiggy").getFullPathName().toRawUTF8(), 1);
+    writeText(rig.directory.getChildFile("song.ttl"), songText());
+    writeScore(rig);
+    const auto build = [&](bool all = false)
+    {
+        const auto result = rig.ops().buildSong(rig.song(), {}, {}, all, 2);
+        if (! result.ok)
+            std::printf("  %s\n", result.diagnostics.front().message.c_str());
+        assert(result.ok);
+        const auto reply = juce::JSON::parse(juce::String(result.value));
+        assert(reply.hasProperty("hints") && static_cast<double>(reply["seconds"]) == 1.5);
+        juce::StringArray names;
+        for (const auto& name : *reply["rendered"].getArray())
+            names.add(name.toString());
+        return names.joinIntoString(" ");
+    };
+    assert(build() == "lead pad");
+    assert(rig.wav("lead-verb").existsAsFile());
+    assert(build() == "");
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {{0.0, 4.0, 50}});
+    assert(build() == "pad");
+    // The same notes written again are no change.
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {{0.0, 4.0, 50}});
+    assert(build() == "");
+    // A level is the mix's business. A return's circuit is rendered with its source.
+    auto text = songText();
+    writeText(rig.directory.getChildFile("song.ttl"), juce::String(text).replace("val:level -24", "val:level -26").toStdString());
+    assert(build() == "");
+    writeText(rig.directory.getChildFile("song.ttl"), juce::String(text).replace("/reverb-return.ttl", "/dub-delay.ttl").toStdString());
+    assert(build() == "lead");
+    writeText(rig.directory.getChildFile("song.ttl"), juce::String(text).replace("/reverb-return.ttl", "/dub-delay.ttl").replace("val:tempo 120", "val:tempo 121").toStdString());
+    assert(build() == "lead pad");
+    rig.wav("pad").copyFileTo(rig.wav("lead"));
+    assert(build() == "lead");
+    rig.wav("lead-verb").deleteFile();
+    assert(build() == "lead");
+    assert(build(true) == "lead pad");
+
+    // With no time it renders nothing, says so, and names what is left.
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {{0.0, 4.0, 52}});
+    const auto cut = rig.ops().buildSong(rig.song(), {}, {}, false, 2, 0.0);
+    assert(cut.ok);
+    const auto reply = juce::JSON::parse(juce::String(cut.value));
+    assert(reply.hasProperty("unfinished") && reply["left"].size() == 1 && reply["left"][0].toString() == "pad" && ! reply.hasProperty("hints"));
+    assert(build() == "pad");
+}
+
+void testABuildStopsAtWhatIsWrong()
+{
+    Rig rig;
+    const auto fails = [&](const std::string& reason)
+    {
+        const auto result = rig.ops().buildSong(rig.song(), {}, {}, false, 2);
+        const bool said = ! result.ok && result.diagnostics.front().message.find(reason) != std::string::npos;
+        if (! said)
+            std::printf("  wanted '%s'\n", reason.c_str());
+        return said;
+    };
+    writeText(rig.directory.getChildFile("song.ttl"), songText());
+    assert(fails("no MIDI file at"));
+    writeScore(rig);
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {});
+    assert(fails("pad: "));
+    assert(rig.wav("lead").existsAsFile());
+}
+
 } // namespace
 
 int main()
@@ -469,6 +541,8 @@ int main()
     testCheckWarnsAboutSamplesThatAreNotCleared();
     testTheStarterSongIsCompleteAndItsScorePlaysEveryPart();
     testTheBriefStemCheckLeavesOutTheBars();
+    testABuildRendersOnlyWhatChanged();
+    testABuildStopsAtWhatIsWrong();
     std::printf("SongRenderTest: passed\n");
     return 0;
 }

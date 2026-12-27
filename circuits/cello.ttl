@@ -60,7 +60,7 @@
 
 # The two resonant banks together are far louder than the string that drives
 # them, so the sum is brought back to a sensible level before anything else.
-:level a val:Gain ; val:gain -34.0 .
+:level a val:Gain ; val:gain -37.5 .
 
 # A gentle low shelf stands in for the air the instrument moves.
 :warmth a val:OnePole ; val:cutoff 4200.0 ; val:mode 0.0 .
