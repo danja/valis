@@ -41,6 +41,7 @@ written to a new version each time and never replaces one.
    `cmake --build build-release --target valis_render valis_shot` after any change to the code, or it is stale.
 7. **Recorded sounds and Genie.** Take recordings from Freesound with the `freesound` MCP server (`search_sounds`,
    `fetch_sound`) or Valis's `freesound_search` and `freesound_download`; CC0 or CC BY only, unless the user says otherwise.
+   `find_sounds` searches the files already on this machine by a sentence or by another sound; look there first.
    Fetch into `artifacts/<track>/samples/`, keep the `.json` beside each file, put `sha256=` on the sampler zone, credit every
    sound in the track's README, and run `valis-song check song.ttl` until it gives no `warnings`. For a bred or played-sounding lead, a Genie part
    (`val:plugin "genie"`, `val:pluginSettingFile "sound=genie/<name>.genie"`) is rendered by `valis-song transmission`;

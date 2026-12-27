@@ -38,6 +38,11 @@ ShotResult shotListen(const std::string& path, const std::vector<std::string>& q
 /// Needs the same models as listen.
 ShotResult shotIs(const std::string& path, const std::string& sentence);
 
+/// The sound files below the folders that are nearest a sentence ("a metallic groan, slow") or another file; give one of the two. Hears the first
+/// minute of each file once and keeps what it heard in soundCacheDirectory() (see SoundIndex.h). `budgetSeconds` as there. Needs CLAP, as shotIs does.
+ShotResult shotFind(const std::vector<std::string>& folders, const std::string& sentence, const std::string& likeFile, int limit = 10,
+                    double maxSeconds = 0.0, double budgetSeconds = 0.0);
+
 /// Whether this build can listen, and if not why.
 bool shotCanListen(std::string& reason);
 

@@ -6,6 +6,7 @@
 #include "valis/EnvelopeTimes.h"
 #include "valis/Loudness.h"
 #include "valis/SectionCompare.h"
+#include "valis/SoundIndex.h"
 #include "valis/SpectralDistance.h"
 
 #ifdef VALIS_WITH_ONNX
@@ -28,7 +29,8 @@ struct Audio
     double rate = 0.0;
 };
 
-std::string load(const std::string& path, Audio& out)
+/// Reads at most `mostSeconds` of the file. `wholeSeconds` is told how long all of it is.
+std::string load(const std::string& path, Audio& out, double mostSeconds = 600.0, double* wholeSeconds = nullptr)
 {
     if (path.empty())
         return "a path to an audio file is needed";
@@ -45,7 +47,9 @@ std::string load(const std::string& path, Audio& out)
         return "not an audio file this build can read: " + file.getFullPathName().toStdString();
 
     const auto frames = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples,
-                                                               static_cast<juce::int64>(reader->sampleRate * 600.0)));
+                                                               static_cast<juce::int64>(reader->sampleRate * mostSeconds)));
+    if (wholeSeconds != nullptr)
+        *wholeSeconds = static_cast<double>(reader->lengthInSamples) / reader->sampleRate;
     if (frames <= 0)
         return "the file holds no audio";
 
@@ -322,6 +326,88 @@ ShotResult shotIs(const std::string& path, const std::string& sentence)
     return success(json + "]}");
 #else
     (void) path;
+    std::string reason;
+    shotCanListen(reason);
+    return failure(reason);
+#endif
+}
+
+ShotResult shotFind(const std::vector<std::string>& folders, const std::string& sentence, const std::string& likeFile, int limit,
+                    double maxSeconds, double budgetSeconds)
+{
+    if (sentence.empty() == likeFile.empty())
+        return failure("give either a sentence, such as \"a metallic groan\", or a file to find sounds like");
+#ifdef VALIS_WITH_ONNX
+    std::string error;
+    NeuralEars* ears = sharedEars(error);
+    if (ears == nullptr || ! ears->hasClap())
+        return failure(ears == nullptr ? error : "the CLAP model is not installed: run scripts/shot/fetch-models.sh");
+
+    constexpr double kHeardSeconds = 60.0;
+    const auto hear = [ears](const std::string& path)
+    {
+        HeardSound sound;
+        Audio a;
+        sound.error = load(path, a, kHeardSeconds, &sound.seconds);
+        if (sound.error.empty())
+            sound.embedding = ears->embedAudio(mono(a), a.rate);
+        return sound;
+    };
+
+    SoundSearch search;
+    search.folders = folders;
+    search.leaveOut = likeFile;
+    search.limit = limit;
+    search.maxSeconds = maxSeconds;
+    search.budgetSeconds = budgetSeconds;
+    search.cacheDirectory = soundCacheDirectory() + "/larger_clap_general";
+    if (sentence.empty())
+    {
+        const auto like = hear(likeFile);
+        if (like.embedding.empty())
+            return failure(like.error);
+        search.target = like.embedding;
+    }
+    else
+        search.target = ears->embedText(sentence);
+
+    const auto found = findSounds(search, hear);
+    if (! found.error.empty())
+        return failure(found.error);
+
+    const auto list = [](const std::vector<std::string>& items, std::size_t most)
+    {
+        std::string text = "[";
+        for (std::size_t i = 0; i < std::min(items.size(), most); ++i)
+            text += (i ? "," : "") + quote(items[i]);
+        return text + "]";
+    };
+    std::string json = "{" + (sentence.empty() ? "\"like\":" + quote(likeFile) : "\"sentence\":" + quote(sentence))
+                     + ",\"searched\":" + std::to_string(found.searched) + ",\"newlyHeard\":" + std::to_string(found.newlyHeard);
+    if (found.left > 0)
+        json += ",\"unfinished\":\"the time ran out; call again with the same folders to hear the rest\",\"left\":" + std::to_string(found.left);
+    json += ",\"sounds\":[";
+    for (std::size_t i = 0; i < found.sounds.size(); ++i)
+    {
+        const auto& s = found.sounds[i];
+        json += std::string(i ? "," : "") + "{\"file\":" + quote(s.file) + ",\"match\":" + num(s.match, 3) + ",\"seconds\":" + num(s.seconds, 2);
+        if (! s.license.empty())
+            json += ",\"license\":" + quote(s.license);
+        if (! s.author.empty())
+            json += ",\"author\":" + quote(s.author);
+        if (! s.copies.empty())
+            json += ",\"copies\":" + list(s.copies, 5);
+        json += "}";
+    }
+    json += "]";
+    if (! found.unreadable.empty())
+        json += ",\"unreadable\":" + std::to_string(found.unreadable.size()) + ",\"unreadableFiles\":" + list(found.unreadable, 5);
+    return success(json + "}");
+#else
+    (void) folders;
+    (void) limit;
+    (void) maxSeconds;
+    (void) budgetSeconds;
     std::string reason;
     shotCanListen(reason);
     return failure(reason);

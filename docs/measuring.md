@@ -13,7 +13,7 @@ of the `valis-shot` command is in [valis-shot](shot.md). The short checklist for
 ## The valis-shot commands
 
 Most of the work is done by `valis-shot`, which is a port of ideas from
-[earshot](https://github.com/Leonxlnx/earshot) under `src/shot/`. It has four commands:
+[earshot](https://github.com/Leonxlnx/earshot) under `src/shot/`. It has five commands:
 
 | Question | Command | MCP tool | Needs the neural models |
 |---|---|---|---|
@@ -21,6 +21,7 @@ Most of the work is done by `valis-shot`, which is a port of ideas from
 | Did my change alter the sound? | `valis-shot compare A B` | `compare` | no |
 | Does this sound like a trumpet? | `valis-shot is FILE "a trumpet"` | `sounds_like` | yes |
 | What is it, and which of my sentences fits best? | `valis-shot listen FILE "a harp" "a piano"` | `listen` | yes |
+| Which of my files sounds like this? | `valis-shot find "a slow groan" FOLDER...` | `find_sounds` | yes |
 
 The same functions are called from the operation surface, so the command line tool and the plugin's MCP server
 cannot disagree. The song mix uses the same loudness measurement. Start with `measure`. Use `is` for the

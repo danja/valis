@@ -300,6 +300,9 @@ public:
     OpResult listen(const std::string& path, const std::vector<std::string>& queries) const;
     /// The one-question form of listen: yes, maybe or no, and what the sound is closest to.
     OpResult soundsLike(const std::string& path, const std::string& sentence) const;
+    /// The sound files in some folders nearest a sentence or another file (see shotFind). One of the two is given, the other empty.
+    OpResult findSounds(const std::vector<std::string>& folders, const std::string& sentence, const std::string& like, int limit = 10,
+                        double maxSeconds = 0.0, double budgetSeconds = 0.0) const;
 
     /// Reads a song file (a Turtle file with one val:Song, see docs/songs.md) and reports it as JSON: tempo, bars,
     /// length, each section with the bar and time it starts, and each stem with its resolved circuit and MIDI paths.

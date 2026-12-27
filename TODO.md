@@ -332,8 +332,12 @@ What a small local model got wrong or spent too much on while making a song thro
   and reached 2.5 when nine keys were played through it at once. A host parameter turned up can still take any circuit over, and `check_stems` says so.
 * **Movement within a sound.** A song file has no way to open a filter or raise a reverb over 16 bars. A line for a part's circuit parameter over a
   section, written to the part's MIDI file as controllers or applied by the renderer.
-* **Choosing recordings by sound.** `freesound_download` could reply with the pitch, level, length of silence and character that `measure` and `listen`
-  give, so that a sound is not chosen by its name.
+* **Choosing recordings by sound: what is left.** `find_sounds` searches files on this machine by a sentence or another file (`docs/shot.md`). It has not
+  been run with the real CLAP model: the weights are not on this machine (`scripts/shot/fetch-models.sh`), so its test skips and only the search round the
+  model is tested. Then: add it to `/song`'s tool list, and have `freesound_download` reply with the pitch, level and length of silence that `measure` gives.
+* **Several versions, keep the best** (after AudioMuse-AI's Smart Fade, which renders candidates and scores each). `build_song` could render a few versions
+  of one fill, riser or mix setting and keep the one that the song check scores best. Needs the checks of section joins in Jiggy's `TODO.md` first,
+  and costs a render for each version.
 
 ## Ideas from Bovo's Music Agent (https://bovo.ai/music-agent/stems, 18 December 2026)
 

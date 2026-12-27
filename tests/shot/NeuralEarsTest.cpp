@@ -6,9 +6,15 @@
 
 #include "valis/NeuralEars.h"
 
+#include "valis/AudioFile.h"
+#include "valis/ShotReport.h"
+
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <string>
 #include <vector>
 
 using namespace valis;
@@ -98,6 +104,36 @@ int main()
                     cosine(high, aLow), cosine(high, aHigh));
         assert(cosine(low, aLow) > cosine(low, aHigh));
         assert(cosine(high, aHigh) > cosine(high, aLow));
+
+        // The same through real files and find: each sentence puts its own sound first, the second search hears nothing
+        // again, and a file finds the other of its kind and not itself.
+        const auto root = std::filesystem::temp_directory_path() / "valis-find-test";
+        std::filesystem::remove_all(root);
+        setenv("XDG_CACHE_HOME", (root / "cache").c_str(), 1);
+        const auto save = [&](const char* name, const std::vector<float>& x)
+        {
+            std::string why;
+            const bool written = writeWavFile((root / "sounds" / name).string(), {x, x, kRate}, why);
+            assert(written);
+        };
+        save("pluck.wav", pluck());
+        save("hiss.wav", hiss());
+        auto shorter = pluck();
+        shorter.resize(shorter.size() / 2);
+        save("shorter-pluck.wav", shorter);
+        const std::vector<std::string> folders{(root / "sounds").string()};
+        const auto first = [](const ShotResult& r)
+        {
+            assert(r.ok);
+            const auto at = r.json.find("\"file\":");
+            return r.json.substr(at, r.json.find(',', at) - at);
+        };
+        const auto plucked = shotFind(folders, "a plucked string", ""), noisy = shotFind(folders, "white noise, a hiss", "");
+        std::printf("  find: %s\n", plucked.json.c_str());
+        assert(first(plucked).find("pluck.wav") != std::string::npos && plucked.json.find("\"newlyHeard\":3") != std::string::npos);
+        assert(first(noisy).find("hiss.wav") != std::string::npos && noisy.json.find("\"newlyHeard\":0") != std::string::npos);
+        assert(first(shotFind(folders, "", (root / "sounds/pluck.wav").string())).find("shorter-pluck.wav") != std::string::npos);
+        std::filesystem::remove_all(root);
     }
     if (ears.hasAst())
     {

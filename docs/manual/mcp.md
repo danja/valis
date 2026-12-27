@@ -107,6 +107,7 @@ a tool first.
 | `compare` | the spectral distance in dB between two files (0 is the same), and the differences in loudness and length |
 | `sounds_like` | yes, maybe or no to "is this file a trumpet?", the share, the rank among twenty rivals and the three closest sentences; needs a build with `VALIS_WITH_ONNX` and the models from `scripts/shot/fetch-models.sh` |
 | `listen` | AudioSet labels for a file and a share for each sentence given; the same requirements as `sounds_like` |
+| `find_sounds` | the sound files below some folders nearest a sentence or, with `like`, nearest another file, with their licences; the same requirements as `sounds_like`. The first search of a folder hears each file; see [find](../shot.md#find) |
 | `fit_modes` | fit a recording of a struck object to `val:FreeModalBank` modes (frequency, ring time, level) and report how near the bank is |
 | `fit_params` | search the circuit's `val:Param` settings for the render nearest a recording, by spectral distance; reports the values and changes nothing |
 | `render` | render the circuit offline to a wav and report peak and RMS, with the same analysis `measure` gives |

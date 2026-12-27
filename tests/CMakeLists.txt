@@ -95,6 +95,7 @@ set(VALIS_TESTS
   shot/SpectralDistanceTest.cpp
   shot/FrontendTest.cpp
   shot/ShotReportTest.cpp
+  shot/SoundIndexTest.cpp
   shot/SectionCompareTest.cpp
   shot/ModalFitTest.cpp
   ops/ContextWiringTest.cpp

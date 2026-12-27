@@ -81,6 +81,7 @@ add_library(valis_core STATIC
   src/ops/TempoEstimate.cpp
   src/shot/Loudness.cpp
   src/shot/ShotReport.cpp
+  src/shot/SoundIndex.cpp
   src/shot/ModalFit.cpp
   src/shot/EnvelopeTimes.cpp
   src/shot/SpectralDistance.cpp

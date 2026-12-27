@@ -8,7 +8,8 @@
 //   valis-shot compare a.wav b.wav     how far apart two renders are, in dB, and how their loudness differs
 //   valis-shot is file.wav "a trumpet"  yes, maybe or no, and what it sounds closest to (CLAP against common rivals)
 //   valis-shot listen file.wav [QUERY...]  what the sound is (AudioSet labels) and how well each sentence fits it;
-//                                      is and listen need -DVALIS_WITH_ONNX=ON and scripts/shot/fetch-models.sh
+//   valis-shot find "a slow groan" FOLDER...   the sound files nearest a sentence; --like FILE in its place for those nearest a file
+//                                      is, find and listen need -DVALIS_WITH_ONNX=ON and scripts/shot/fetch-models.sh
 
 #include "valis/ShotReport.h"
 
@@ -42,6 +43,12 @@ int main(int argc, char** argv)
         return print(valis::shotIs(argv[2], argv[3]));
     if (cmd == "listen" && argc >= 3)
         return print(valis::shotListen(argv[2], std::vector<std::string>(argv + 3, argv + argc)));
-    std::fprintf(stderr, "usage: valis-shot measure FILE | compare A B | is FILE SENTENCE | listen FILE [QUERY...]\n");
+    if (cmd == "find" && argc >= 4)
+    {
+        const bool like = std::string(argv[2]) == "--like";
+        const std::string wanted = argv[like ? 3 : 2];
+        return print(valis::shotFind(std::vector<std::string>(argv + (like ? 4 : 3), argv + argc), like ? "" : wanted, like ? wanted : ""));
+    }
+    std::fprintf(stderr, "usage: valis-shot measure FILE | compare A B | is FILE SENTENCE | listen FILE [QUERY...] | find SENTENCE FOLDER... | find --like FILE FOLDER...\n");
     return 2;
 }

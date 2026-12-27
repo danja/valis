@@ -556,6 +556,9 @@ const ToolSpec kTools[] = {
     {"sounds_like", "The simple way to ask whether a sound is what you meant. Give a file and one sentence, such as 'a trumpet'; the answer is yes, maybe or no, the sentence's share, its rank among twenty common rivals (other instruments, a synthesizer preset, noise, a sine) and the three sentences the sound is closest to. 'no' with 'a synthesizer keyboard preset' closest is how a synthetic-sounding instrument shows up. Use listen instead to compare sentences of your own. Needs a build with VALIS_WITH_ONNX and models from scripts/shot/fetch-models.sh; otherwise it says so. A neural model is a rough ear: this is measured, not heard.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"a wav, aiff, flac, ogg or mp3 file"},"sentence":{"type":"string","description":"what it should sound like, e.g. 'a plucked nylon string guitar'"}},"required":["path","sentence"]})"},
 
+    {"find_sounds", "Find sound files by what they sound like. Give folders and either a sentence ('a metallic groan, slow') or like, a file to find others similar to. Returns the nearest files, best first, with their length and, where a .json lies beside the file, its licence and author. match only orders the files of one search: the best of a poor set still comes first, so check it with sounds_like. Say what the sound is, not what it is not ('no drums' finds drums). The first search of a folder hears every file; later ones are quick. If unfinished is in the reply, call again. It looks only at files on this machine: use freesound_search for new ones. Needs the CLAP model (scripts/shot/fetch-models.sh).",
+     R"({"type":"object","properties":{"folders":{"type":"array","items":{"type":"string"},"description":"folders to search, with everything below them"},"sentence":{"type":"string","description":"what to find, e.g. 'a deep slow metallic groan'"},"like":{"type":"string","description":"in place of a sentence: a sound file to find others similar to"},"limit":{"type":"integer","description":"most files to return, 1 to 50, default 10"},"max_seconds":{"type":"number","description":"leave out longer sounds"}},"required":["folders"]})"},
+
     {"fit_modes", "Turn a recording of a struck object (a bell, a cowbell, a conga, a wood block) into the modes of a val:FreeModalBank: up to 64 damped sines, each with a frequency, a ring time (the time to fall 60 dB) and a starting level. Returns them as a val:modes string and a Turtle line to paste into a circuit, with the distance in dB between the recording and the bank struck by an impulse. Wire a short noise burst or an impulse into the bank to play it, and val:tune to play it at other pitches. The recording should be one struck sound without a held tone; it matches the spectrum and ring times, not the attack. Measured, not heard.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the recording"},"modes":{"type":"integer","description":"most modes to find, 1 to 64, default 12"},"seconds":{"type":"number","description":"how much of the recording to read, 0.25 to 10, default 2"}},"required":["path"]})"},
 
@@ -611,7 +614,7 @@ namespace {
 /// call stay responsive, and a slow one cannot starve them. They share one set of neural models, hence the lock.
 bool isFileTool(const juce::String& name)
 {
-    return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "fit_modes"
+    return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "find_sounds" || name == "fit_modes"
         || name == "freesound_search" || name == "freesound_download" || name == "read_song"
         || name == "render_song" || name == "mix_song" || name == "check_stems" || name == "check_song" || name == "build_song"
         || name == "reaper_project" || name == "score_song" || name == "transmission_parts";
@@ -635,6 +638,19 @@ juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const j
             for (const auto& q : *list)
                 queries.push_back(q.toString().toStdString());
         return resultOf(ops.listen(stringArgument(arguments, "path"), queries));
+    }
+
+    if (name == "find_sounds")
+    {
+        std::vector<std::string> folders;
+        if (const auto* list = arguments["folders"].getArray())
+            for (const auto& f : *list)
+                folders.push_back(f.toString().toStdString());
+        // As for build_song: a client gives up on a call after two minutes, and loading the model takes some of them.
+        constexpr double kHearingSeconds = 60.0;
+        return resultOf(ops.findSounds(folders, stringArgument(arguments, "sentence"), stringArgument(arguments, "like"),
+                                       arguments.hasProperty("limit") ? std::clamp(static_cast<int>(arguments["limit"]), 1, 50) : 10,
+                                       arguments.hasProperty("max_seconds") ? static_cast<double>(arguments["max_seconds"]) : 0.0, kHearingSeconds));
     }
 
     if (name == "read_song")

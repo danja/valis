@@ -8,7 +8,7 @@ offers, and where `valis-shot` sits among the tools.
 
 Everything it reports is **measured, not heard**. A number or a model can say a sound is odd. It cannot say a sound is good.
 
-## The four questions
+## The five questions
 
 | You ask | Command | MCP tool | Needs models |
 |---|---|---|---|
@@ -16,6 +16,7 @@ Everything it reports is **measured, not heard**. A number or a model can say a 
 | Did my change alter the sound? | `valis-shot compare A B` | `compare` | no |
 | Is this "a trumpet"? | `valis-shot is FILE "a trumpet"` | `sounds_like` | yes |
 | What is it? Which of my sentences fits best? | `valis-shot listen FILE "a harp" "a piano"` | `listen` | yes |
+| Which of my files sounds like this? | `valis-shot find "a slow groan" FOLDER...` | `find_sounds` | yes |
 
 Start with `measure`. Use `is` for the "does it sound right" question. Use `listen` only when you want to
 choose the competing sentences yourself.
@@ -62,6 +63,28 @@ is `closest`: what the sound was mistaken for. A synthetic-sounding instrument s
 The same models without the rivals: the eight most likely [AudioSet](https://research.google.com/audioset/) labels, and a
 `cosine` and `share` for each sentence you give. Read the share, not the cosine; a cosine alone means little.
 Give two or three real alternatives.
+
+### find
+
+Searches folders for the sound files nearest a sentence, or nearest another file:
+
+```sh
+valis-shot find "a deep slow metallic groan" audio ../valis-artifacts/artifacts/slow-gel/samples
+valis-shot find --like audio/freesound/kick-488459.ogg audio
+```
+
+The answer lists the files, best first, each with a `match`, its length and, where a `.json` lies beside the file, its licence and author.
+
+* **`match` only orders the files of one search.** The best of a poor set still comes first, so check it with `is`.
+* **Say what the sound is, not what it is not.** The model reads "no drums" as being about drums.
+* **It searches this machine only.** `freesound_search` finds new sounds, by their names and tags.
+* **The first search hears every file**, a minute of each at most. What it heard is kept in `~/.cache/valis/sounds` under the hash of the
+  file's content, so later searches are quick and a moved or copied file is not heard again. Deleting that folder is safe.
+* Over MCP it hears no new file after a minute, and says in `left` how many remain. Call it again to go on.
+* A file this build cannot read is counted in `unreadable`. Files with the same content are one sound, with the others in `copies`.
+* Hidden folders are left out, links to folders are not followed, and more than 2,000 sound files is refused.
+
+The idea of searching a library this way is [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI)'s. No code was taken from it.
 
 ### Matching a recording with the circuit's own knobs
 
@@ -129,7 +152,7 @@ instead. That agreed with a listener who called the first trumpets a cheap keybo
 ## How it is built
 
 The work is in `include/valis/ShotReport.h` and `src/shot/ShotReport.cpp`. The command line tool, the operation surface
-(`OpDispatcher::measure`, `compare`, `soundsLike`, `listen`) and the MCP server all call it, so there is one implementation.
+(`OpDispatcher::measure`, `compare`, `soundsLike`, `listen`, `findSounds`) and the MCP server all call it, so there is one implementation.
 
 | Part | What it does | From earshot |
 |---|---|---|
@@ -138,6 +161,7 @@ The work is in `include/valis/ShotReport.h` and `src/shot/ShotReport.cpp`. The c
 | `SpectralDistance` | distance in dB between two renders at three time resolutions on a mel scale | `fit/modal.mel_distance` |
 | `ClapFrontend`, `AstFrontend` | the log-mel features each model was trained on | the models' own extractors |
 | `BpeTokenizer` | the byte-pair tokenizer for CLAP's text (reproduces the known RoBERTa ids) | the model's tokenizer |
+| `SoundIndex` | `find`: the files, their credits, the cache and the order | none |
 | `NeuralEars` | the ONNX wrapper; the only file that includes ONNX Runtime | `models/clap.py`, `models/ast.py` |
 
 Tests are in `tests/shot/`, each against a signal whose answer is known: a 997 Hz sine at -23 dBFS reads -23.0 LUFS,

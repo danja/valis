@@ -79,6 +79,7 @@ asking the running program:
 | `measure` | measure any wav file: pitch, octave levels, brightness, onsets, clipping, loudness (LUFS, true peak), attack and decay times |
 | `compare` | how far apart two wav files are, in dB, and how their loudness differs |
 | `sounds_like` | is this file "a trumpet"? yes, maybe or no, and what it is closest to (needs the neural models) |
+| `find_sounds` | the sound files in some folders nearest a sentence ("a slow metallic groan") or nearest another file (needs the neural models) |
 | `freesound_search` | search freesound.org (CC0 by default) for sounds: id, name, author, licence, length, tags. Needs `FREESOUND_API_KEY` in `.env` |
 | `read_song` | read a `val:Song` file (tempo, sections, parts, returns, mix table) and list problems such as a missing circuit or MIDI file; see `docs/songs.md` |
 | `render_song` | render the stems of a song file: each part is its circuit played by its MIDI file at the song's tempo, each return is its source stem through the return's circuit; writes `wavs/<stem>.wav`. Private copies of the circuits, so the live one is untouched |

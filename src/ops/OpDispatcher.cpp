@@ -1500,6 +1500,12 @@ OpResult OpDispatcher::soundsLike(const std::string& path, const std::string& se
     return fromShot(shotIs(path, sentence));
 }
 
+OpResult OpDispatcher::findSounds(const std::vector<std::string>& folders, const std::string& sentence, const std::string& like, int limit,
+                                  double maxSeconds, double budgetSeconds) const
+{
+    return fromShot(shotFind(folders, sentence, like, limit, maxSeconds, budgetSeconds));
+}
+
 namespace {
 
 /// Reads a song file; `file` is the song file itself, whose directory the song's relative paths are read against.

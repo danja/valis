@@ -202,15 +202,32 @@ one host take the next free port. See [`docs/manual/mcp.md`](docs/manual/mcp.md)
 ## Checking a sound without ears
 
 `valis-shot` measures a rendered sound for a caller that can't hear it. `measure` reports loudness (LUFS, loudness range, true peak),
-attack and decay times and the spectrum, and `compare` gives the distance in dB between two renders. `listen`, built with
-`-DVALIS_WITH_ONNX=ON`, runs two neural models locally through [ONNX Runtime](https://onnxruntime.ai) to label a sound and score how
-well sentences describe it. It's a work in progress: the interfaces and output will change, and nothing is calibrated against
+attack and decay times and the spectrum, and `compare` gives the distance in dB between two renders. `is` says whether a file sounds
+like "a trumpet", `listen` labels a sound and scores sentences against it, and `find` searches folders for the files nearest a sentence
+or another sound. Those three run neural models. It's a work in progress: the interfaces and output will change, and nothing is calibrated against
 listening yet. See [`docs/shot.md`](docs/shot.md).
 
-The ideas come from [earshot](https://github.com/Leonxlnx/earshot) by Leon Lin (MIT licence), which `src/shot/` ports to C++. The
-models are CLAP by [LAION](https://github.com/LAION-AI/CLAP) and the
-[Audio Spectrogram Transformer](https://arxiv.org/abs/2104.01778) by Gong, Chung and Glass. Their weights aren't in this
-repository. `scripts/shot/fetch-models.sh` downloads them when you ask.
+The ideas come from [earshot](https://github.com/Leonxlnx/earshot) by Leon Lin (MIT licence), which `src/shot/` ports to C++.
+
+### The neural models
+
+`is`, `listen` and `find` (`sounds_like`, `listen` and `find_sounds` over MCP) run two models on this computer's CPU, through
+[ONNX Runtime](https://onnxruntime.ai). `./build.sh` includes the code for them (`-DVALIS_WITH_ONNX=ON` with plain CMake) but not the
+weights. Fetch those once:
+
+```sh
+scripts/shot/fetch-models.sh
+```
+
+| Model | What it does here | Licence | Size |
+|---|---|---|---|
+| CLAP, [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general), as [exported by Xenova](https://huggingface.co/Xenova/larger_clap_general) at `d78c399` | says how well a sentence fits a sound, and how alike two sounds are | Apache-2.0 | 784 MB |
+| Audio Spectrogram Transformer, [`MIT/ast-finetuned-audioset-10-10-0.4593`](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593), as [exported by Xenova](https://huggingface.co/Xenova/ast-finetuned-audioset-10-10-0.4593) at `249a1fb` | names a sound with the 527 [AudioSet](https://research.google.com/audioset/) labels | BSD-3-Clause | SIZE_AST |
+
+* They go in `~/.local/share/valis/models`, or in `$VALIS_MODELS` if that is set. They are not in this repository.
+* The versions are pinned, and the script checks the weights against their SHA-256. Running it again keeps the files that are right.
+* To set up another computer, copy that folder to it and run the script there to check the copy.
+* Everything else in Valis works without them. The three commands then say which file is missing.
 
 ## Licence
 
