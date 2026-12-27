@@ -3,6 +3,36 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## Bells struck by luck
+
+**What happened.** Neighbouring keys of a bell differed by up to 8 LU, and every remedy that worked on the level or the ring time only moved the holes about.
+The circuits strike a modal bank with a few milliseconds of noise.
+
+**Root cause.** The spectrum of a noise burst that short is random, with holes many decibels deep, and the burst is the same on every render. Each key puts its modes at
+other frequencies, so each key meets other holes. Tests played one key or a few, an octave apart, where it looked like a slope.
+
+**Prevention.** `val:Mallet` strikes with one smooth push, and `tests/engine/FreeBellTest.cpp` compares keys that are neighbours. `play_keys` with `from` and `to` and no
+`step` shows such a fault in one call.
+
+## Save wrote one circuit over another
+
+**What happened.** With `a.ttl` open in the editor, an agent loaded `b.ttl` over MCP. The editor still held `a.ttl` as its file, so Save would have written b's text over
+a's, and Reload would have dropped b. Found by reading the code, before it was known to have happened to anyone.
+
+**Root cause.** The file was kept twice, by the editor and by the processor, and MCP's `load_file` told neither: it was a `set_turtle` of the file's text.
+
+**Prevention.** `OpDispatcher::loadFile` sets the file with the circuit, undo and redo bring it back with the version, a refused load leaves both the text and the file as they
+were (`tests/ops/CircuitFileTest.cpp`), and the editor follows the processor. No test reaches the editor's part.
+
+## A fixture at 48 kHz hid a fault at every other rate
+
+**What happened.** `val:Partials` agreed with a recording to 0.92 at 48 kHz and to 0.36 at 44.1 kHz. A partial that began inside a slice of 32 samples started at the
+beginning of the slice, up to 32 samples early, so its phase was wrong against the others.
+
+**Root cause.** The trace has a point every 4 ms, which is 192 samples at 48 kHz: six whole slices. There, nothing ever begins inside one.
+
+**Prevention.** `tests/shot/SoundTraceTest.cpp` checks the phases at 44.1 kHz too. When a test has a rate or a block size in it, use a second one that does not divide evenly.
+
 ## A pointer into a value that was already gone
 
 **What happened.** `build_song` was to pass on the warnings of the score. It read them with `if (const auto* list = JSON::parse(...)["warnings"].getArray())` and
@@ -12,6 +42,8 @@ always found none.
 
 **Prevention.** Name the parsed value first, as the rest of `OpDispatcher.cpp` does. The test of the build's own reply caught it
 (`testASlipInTheScoreIsWarnedOfAndStopsNothing`); the test of the function that finds the slips could not have.
+
+It came back the same day in a test, as `for (const auto& p : traceSound(...)[0].call.partials)`: in C++20 a range `for` keeps only the last temporary alive.
 
 The fix then went into the test build alone, and the release build an agent was using still held the fault. It crashed twenty minutes into writing a song, at the first score with
 something to warn of. Rebuild `build-release` after every fix, before anything uses it.

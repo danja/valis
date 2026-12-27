@@ -47,7 +47,7 @@ frequency reads as `440 Hz` and a gain as `-6.0 dB`.
 
 ## The element set
 
-**82 elements**, across four families: sources, filters, memoryless transfer
+**99 elements**, across four families: sources, filters, memoryless transfer
 curves, and utility. They include oscillators, noise, envelopes, dynamics,
 delays, modulation effects, and physical models.
 

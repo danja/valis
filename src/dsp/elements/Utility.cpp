@@ -1095,6 +1095,7 @@ void registerGlottal(ElementRegistry&);
 void registerPitchTracker(ElementRegistry&);
 void registerOctaveDivider(ElementRegistry&);
 void registerSampleHold(ElementRegistry&);
+void registerPartials(ElementRegistry&);
 void registerBurstVCA(ElementRegistry&);
 
 ElementRegistry makeDefaultRegistry()
@@ -1119,6 +1120,7 @@ ElementRegistry makeDefaultRegistry()
     registerPitchTracker(registry);
     registerOctaveDivider(registry);
     registerSampleHold(registry);
+    registerPartials(registry);
     registerBurstVCA(registry);
     registerUtility(registry);
     return registry;

@@ -71,6 +71,15 @@ struct Arc
     bool   control = false; ///< resolved from the port rates, not declared
 };
 
+/// A value written on an element inside a subcircuit that never plays, because the subcircuit's port for it has a
+/// default of its own. Not an error: the port is meant to win. But an edit to the value does nothing.
+struct ReplacedValue
+{
+    std::string definition, element, port;   ///< the subcircuit class, the element's IRI in this copy, the element's port
+    std::string face;                        ///< the subcircuit port that replaces it
+    double written = 0.0, used = 0.0;        ///< what the element says, and the port's default
+};
+
 struct ParamBinding
 {
     int slot = -1;
@@ -152,6 +161,7 @@ public:
     const std::vector<ElementInstance>& elements() const { return elementList; }
     const std::vector<Arc>& arcs() const { return arcList; }
     const std::vector<ParamBinding>& params() const { return paramList; }
+    const std::vector<ReplacedValue>& replacedValues() const { return replacedList; }
 
     /// What the circuit says it is. Empty when it says nothing.
     const CircuitProfile& profile() const { return circuitProfile; }
@@ -163,6 +173,7 @@ private:
     std::vector<ElementInstance> elementList;
     std::vector<Arc> arcList;
     std::vector<ParamBinding> paramList;
+    std::vector<ReplacedValue> replacedList;
     CircuitProfile circuitProfile;
 };
 

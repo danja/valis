@@ -335,6 +335,8 @@ What a small local model got wrong or spent too much on while making a song thro
   automation in a Reaper project that plays the circuits (`reaper_project` with MIDI warns that they are not in it).
 - [ ] **A sound above hearing is counted as loudness.** In "The Dial" the `static` recording is nearly all above 20 kHz, so the mix measures -14.0 LUFS and
   -16.2 once an MP3 has cut that off. `build_song` could warn of a part whose level is mostly above 18 kHz.
+* **Saving a circuit to another folder leaves its files behind.** What it names by a relative path is looked for beside it, and Save writes the circuit
+  alone, so a copy saved elsewhere loads without its samples or trace. Save could offer to copy them.
 * **Patterns by style: what is left** (`scripts/song/styles/`, `docs/songs.md`). Nobody has listened to them. Asked which of the fifteen sounds most like each style, the
   model behind `find_sounds` put the right one first for seven; dub, house and bossa did badly. Not there: cumbia, samba, disco, jazz (needs triplets), and a second bass line or
   chord figure for any style. A tune restyled for each section (its rhythm changed and its notes kept) needs code, not a pattern.
@@ -521,6 +523,12 @@ Failings met using the MCP tools to build `circuits/halloween-*.ttl`. Each wants
 * **Put the song into the plug-in: done for dub-metal** (`valis-song reaper --midi`, then circuits loaded through each
   instance's MCP port, 31 October 2026). Not done for Halloween. `--midi` does not write the return buses (echo), high-passes
   or markers, and the circuits live only in the saved instance state, not in the `.rpp` written by the tool.
+
+## Found while Peasant built a handbell
+
+* **Older struck circuits still use a noise burst.** `modal-tom`, `metal-bash`, `metal-clang`, `rings-modal`, `latin-perc` and some of the nursery ones strike their banks
+  with noise, so their keys are uneven (see "Bells struck by luck" in MISTAKES.md). For a drum on one key the noise is part of the sound. For one that is played as
+  a tune, try a `val:Mallet`, and listen: it will change how it sounds.
 
 ## Recurring - check periodically
 

@@ -285,6 +285,13 @@ void ValisEditor::parentHierarchyChanged()
 
 void ValisEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
+    // An agent may have loaded another file since: Save and Reload must not go on working on the one opened here.
+    if (const auto current = processor.getCircuitFile(); loadedFile != juce::File{} && loadedFile.getFullPathName() != current)
+    {
+        loadedFile       = juce::File::isAbsolutePath(current) ? juce::File(current) : juce::File{};
+        loadedFileTurtle = loadedFile.loadFileAsString();
+        fileModified     = false;
+    }
     if (loadedFile != juce::File{})
         fileModified = (processor.getTurtle() != loadedFileTurtle);
     updateStatusBar();
@@ -437,11 +444,11 @@ void ValisEditor::loadCircuit()
             if (f.existsAsFile())
             {
                 const auto turtle = f.loadFileAsString();
+                processor.setCircuitFile(f.getFullPathName());    // first: the circuit's files are looked for beside it
                 processor.setTurtle(turtle);
                 loadedFile       = f;
                 loadedFileTurtle = turtle;
                 fileModified     = false;
-                processor.setCircuitFile(f.getFullPathName());
                 processor.setLastCircuitDir(f.getParentDirectory().getFullPathName());
             }
         });

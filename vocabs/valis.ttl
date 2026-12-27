@@ -814,6 +814,38 @@ G6 and is tuned from a measured table; the second and third octave above middle 
         lv2:minimum 0.0 ; lv2:maximum 1.0 ;
         rdfs:comment "What the bore loses on each round trip. 0 is bright and brassy; 1 is dark, like a mute or a felt hat." ] .
 
+val:Mallet a rdfs:Class ; rdfs:subClassOf val:Source ;
+    rdfs:label "Mallet" ;
+    rdfs:comment """The push of a hammer, a stick or a clapper, to strike a val:FreeModalBank or a val:ModalBank with.
+
+One smooth push for each note, as long as the two things touch. A short contact is a hard clapper and excites
+everything evenly; a long one is a soft mallet and leaves the high modes alone. Its samples add up to the
+velocity, so a short contact at full velocity plays the gains of val:modes as they are written.
+
+Use it in place of a noise burst for anything tuned. The spectrum of a burst of noise that short is a matter of
+luck, with holes in it that fall on different modes for each note, so that neighbouring keys differ by many decibels.""" ;
+    val:implementation "Mallet" ;
+    val:linear false ;
+    lv2:port
+      [ a lv2:OutputPort, lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "trigger" ;
+        lv2:name "Trigger" ; lv2:default -1.0 ;
+        lv2:minimum -1.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Override: -1 = use host MIDI gate, 0/1 = explicit off/on. A rise through 0.5 is a strike." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "velocity" ;
+        lv2:name "Velocity" ; lv2:default -1.0 ;
+        lv2:minimum -1.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Override: -1 = use host MIDI velocity, 0-1 = explicit strength of the strike." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "contact" ;
+        lv2:name "Contact" ; lv2:default 0.1 ;
+        lv2:minimum 0.02 ; lv2:maximum 20.0 ; units:unit units:ms ;
+        lv2:portProperty lv2:logarithmic ;
+        rdfs:comment "How long a strike at full velocity touches. Modes above 1000 divided by this, in Hz, are more than 6 dB down: 0.1 reaches 10 kHz, 1 reaches 1 kHz." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "touch" ;
+        lv2:name "Touch" ; lv2:default 0.5 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "How much longer, so darker, a softer strike touches: contact times velocity to the minus touch. 0 is the same colour at every velocity." ] .
+
 val:Shaker a rdfs:Class ; rdfs:subClassOf val:Source ;
     rdfs:label "Shaker" ;
     rdfs:comment """A shaken or scraped container of small particles: maracas, a cabasa, a guiro, a rain stick.
@@ -1839,11 +1871,11 @@ val:FreeModalBank a rdfs:Class ; rdfs:subClassOf val:Filter ;
 sound that is measured and does not follow a textbook shape: a bell, a cowbell, a conga fitted from a recording.
 val:ModalBank has six modes at fixed ratios; this one has up to 64 at any frequency.
 
-val:modes lists them, hertz:seconds:gain apiece. Strike the bank with an impulse or a short noise burst on the audio
+val:modes lists them, hertz:seconds:gain apiece. Strike the bank with a val:Mallet on the audio
 input. A unit impulse plays back exactly the numbers written: each mode starts at its gain and falls 60 dB in its
 seconds. val:tune multiplies every frequency, so a pitch-tracked control (val:MidiPitch divided by the pitch the modes
 were measured at) plays the same object at other notes; a mode tuned above the top of the band is dropped, not folded
-back. val:decay multiplies every ring time. See https://en.wikipedia.org/wiki/Modal_analysis and
+back. val:decay multiplies every ring time, and val:size makes low notes ring longer than high ones, as a set of bells does. See https://en.wikipedia.org/wiki/Modal_analysis and
 https://ccrma.stanford.edu/~jos/pasp/Modal_Synthesis.html.""" ;
     val:implementation "FreeModalBank" ;
     val:hasOption val:modes ;
@@ -1860,7 +1892,11 @@ https://ccrma.stanford.edu/~jos/pasp/Modal_Synthesis.html.""" ;
         lv2:name "Decay" ; lv2:default 1.0 ;
         lv2:minimum 0.1 ; lv2:maximum 10.0 ;
         lv2:portProperty lv2:logarithmic ;
-        rdfs:comment "Multiplies every mode's ring time." ] .
+        rdfs:comment "Multiplies every mode's ring time." ] ,
+      [ a lv2:InputPort,  lv2:ControlPort ; lv2:symbol "size" ;
+        lv2:name "Size" ; lv2:default 0.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "How far the ring time follows tune. At 0 every note rings as long as the modes say. At 1 a note an octave down rings twice as long and an octave up half as long, as a bell of twice or half the size does." ] .
 
 val:ModalBank a rdfs:Class ; rdfs:subClassOf val:Filter ;
     rdfs:label "ModalBank" ;
@@ -3964,6 +4000,86 @@ number: a hit cuts any other sounding hit with the same non-zero group. start, e
 the file, reverse is 1 to play it backwards, and sha256 checks the file against a hash. A value with a space is in double quotes.
 Zones that share a key and a velocity take turns, which is how round robin and layered hits are written. Lines starting with #
 are ignored. A single key with no root plays at its own pitch.""" .
+
+val:Partials a rdfs:Class ; rdfs:subClassOf val:Source ;
+    rdfs:label "Partials" ;
+    rdfs:comment """Plays traced sounds from notes: birdsong, speech, an animal, anything whose pitch and colour move too fast for an envelope.
+The trace_sound tool (or valis-shot trace) follows a recording's partials and noise and writes them to a text file, which val:file names.
+This element makes the sound again from sines and filtered noise. No recording is played, so val:tune and val:speed are independent and
+no two calls need be the same (https://en.wikipedia.org/wiki/Spectral_modeling_synthesis).
+
+Each call in the file has a key. Calls that share a key take turns. It has 8 voices of its own and needs no envelope: a call has its own
+loudness, and is silent when it ends. A call peaks at about 0.5 at full velocity. Follow it with val:Reverb or val:Convolver to put it in
+a place, and with val:Gain and val:Limiter as any instrument.""" ;
+    val:implementation "Partials" ;
+    val:hasOption val:file ;
+    val:linear false ;
+    lv2:port
+      [ a lv2:OutputPort, lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "tune" ;
+        lv2:name "Tune" ; lv2:default 0.0 ;
+        lv2:minimum -24.0 ; lv2:maximum 24.0 ;
+        rdfs:comment "Added to every note, in semitones. The call keeps its length." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "speed" ;
+        lv2:name "Speed" ; lv2:default 1.0 ;
+        lv2:minimum 0.1 ; lv2:maximum 8.0 ;
+        rdfs:comment "How fast a call goes by. The pitch stays." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "brightness" ;
+        lv2:name "Brightness" ; lv2:default 0.0 ;
+        lv2:minimum -12.0 ; lv2:maximum 12.0 ;
+        rdfs:comment "Decibels an octave above 1500 Hz, and the opposite below it." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "noise" ;
+        lv2:name "Noise" ; lv2:default 1.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 4.0 ;
+        rdfs:comment "Multiplies the noise between the partials. 1 is as traced." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "vary" ;
+        lv2:name "Vary" ; lv2:default 0.3 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "How much each call differs from the last. At 1, up to 70 cents of pitch, 13% of speed, 2.5 dB and a slow wander of 12 cents." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "velocity" ;
+        lv2:name "Velocity" ; lv2:default 1.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "How far loudness and brightness follow key velocity." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "keytrack" ;
+        lv2:name "Key track" ; lv2:default 1.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ,
+                       [ rdfs:label "On"  ; rdf:value 1 ] ;
+        rdfs:comment "On, a key with no call plays the nearest one, moved to its pitch. Off, it is silent." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "mono" ;
+        lv2:name "Mono" ; lv2:default 0.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ,
+                       [ rdfs:label "On"  ; rdf:value 1 ] ;
+        rdfs:comment "On, a new note cuts off the one before in 8 ms, as one throat does." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "oneshot" ;
+        lv2:name "One shot" ; lv2:default 1.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ,
+                       [ rdfs:label "On"  ; rdf:value 1 ] ;
+        rdfs:comment "On, a call plays to its end. Off, letting go of the key fades it." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "release" ;
+        lv2:name "Release" ; lv2:default 60.0 ;
+        lv2:minimum 1.0 ; lv2:maximum 5000.0 ; units:unit units:ms ;
+        rdfs:comment "The fade after the key is let go, with One shot off." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "repeat" ;
+        lv2:name "Repeat" ; lv2:default 0.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        lv2:scalePoint [ rdfs:label "Off" ; rdf:value 0 ] ,
+                       [ rdfs:label "On"  ; rdf:value 1 ] ;
+        rdfs:comment "On, a call comes again for as long as the key is held." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "gap" ;
+        lv2:name "Gap" ; lv2:default 300.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 10000.0 ; units:unit units:ms ;
+        rdfs:comment "The rest between repeats, which Vary makes uneven." ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "seed" ;
+        lv2:name "Seed" ; lv2:default 1.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 65535.0 ;
+        rdfs:comment "The same seed and notes give the same sound." ] .
 
 val:Sampler a rdfs:Class ; rdfs:subClassOf val:Source ;
     rdfs:label "Sampler" ;

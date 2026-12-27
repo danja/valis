@@ -427,6 +427,9 @@ const ToolSpec kTools[] = {
     {"list_element_types", "Every element class the ontology declares, with its ports, ranges and units.",
      R"({"type":"object","properties":{}})"},
 
+    {"play_keys", "Play the current circuit on many keys in one call, each note alone on a fresh engine, and get one row for each: peak, loudness (LUFS), measured pitch, brightness, and with `sentence` whether it is that sound and how surely. Then how far apart the loudest and quietest keys are, and which keys sound exactly alike or are silent. Use it instead of one render and one measure for every key. What is playing is not touched. Give `keys`, or `from`, `to` and `step`.",
+     R"({"type":"object","properties":{"keys":{"type":"array","items":{"type":"integer"},"description":"MIDI notes, 0 to 127"},"from":{"type":"integer"},"to":{"type":"integer"},"step":{"type":"integer","description":"default 1"},"velocities":{"type":"array","items":{"type":"number"},"description":"above 0, up to 1; default [1]"},"seconds":{"type":"number","description":"length of each, 0.25 to 20, default 2; the note is released at 80%"},"sentence":{"type":"string","description":"what it should be, such as a bell; needs the same models as sounds_like"},"folder":{"type":"string","description":"keep each as key60-v1.wav in this folder; left out, nothing is written"}}})"},
+
     {"check_stability", "Run the circuit on a fresh engine with random settings of its own parameters, every one of them jumping partway through, and report any run that goes non-finite, blows up (peak above +40 dBFS), clips or falls silent. The first run uses the declared settings and the rest are repeatable. Settings are returned for any run that is not fine. What is playing is not touched. Use it before saying a circuit is finished; bind the controls a player would reach with val:Param first, since only bound parameters are varied.",
      R"({"type":"object","properties":{"trials":{"type":"integer","description":"1 to 32, default 8"},"seconds":{"type":"number","description":"0.25 to 10, default 1.5"},"note":{"type":"integer","description":"MIDI note to hold, 0-127; -1 for none; default 60"}}})"},
 
@@ -520,7 +523,7 @@ const ToolSpec kTools[] = {
     {"freesound_download", "Download a Freesound sound by id into audio/freesound/ (or directory) as a 192 kbps Ogg preview (the original needs an OAuth2 login a key cannot give), with a .json beside it naming the author, licence and page. Returns the path to give to a val:Sampler or val:SampleLoad. The licence travels with the file: keep it, and credit the author for cc-by sounds.",
      R"({"type":"object","properties":{"id":{"type":"integer"},"name":{"type":"string","description":"file name stem, e.g. kick; the id is appended"},"directory":{"type":"string","description":"default audio/freesound"}},"required":["id"]})"},
 
-    {"load_file", "Load a Turtle circuit from a file path on the server machine.",
+    {"load_file", "Load a Turtle circuit from a file path on the server machine. The sounds, traces and models it names by a relative path are looked for beside it first.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"absolute path to a .ttl file"}},"required":["path"]})"},
 
     {"get_profile", "What the circuit says it is: its role, the signals it deals in, what it pairs with, and what to watch out for. The terms are the transmissions vocabulary a plugin catalogue already uses.",
@@ -559,8 +562,11 @@ const ToolSpec kTools[] = {
     {"find_sounds", "Find sound files by what they sound like. Give folders and either a sentence ('a metallic groan, slow') or like, a file to find others similar to. Returns the nearest files, best first, with their length and, where a .json lies beside the file, its licence and author. match only orders the files of one search: the best of a poor set still comes first, so check it with sounds_like. Say what the sound is, not what it is not ('no drums' finds drums). The first search of a folder hears every file; later ones are quick. If unfinished is in the reply, call again. It looks only at files on this machine: use freesound_search for new ones. Needs the CLAP model (scripts/shot/fetch-models.sh).",
      R"({"type":"object","properties":{"folders":{"type":"array","items":{"type":"string"},"description":"folders to search, with everything below them"},"sentence":{"type":"string","description":"what to find, e.g. 'a deep slow metallic groan'"},"like":{"type":"string","description":"in place of a sentence: a sound file to find others similar to"},"limit":{"type":"integer","description":"most files to return, 1 to 50, default 10"},"max_seconds":{"type":"number","description":"leave out longer sounds"}},"required":["folders"]})"},
 
-    {"fit_modes", "Turn a recording of a struck object (a bell, a cowbell, a conga, a wood block) into the modes of a val:FreeModalBank: up to 64 damped sines, each with a frequency, a ring time (the time to fall 60 dB) and a starting level. Returns them as a val:modes string and a Turtle line to paste into a circuit, with the distance in dB between the recording and the bank struck by an impulse. Wire a short noise burst or an impulse into the bank to play it, and val:tune to play it at other pitches. The recording should be one struck sound without a held tone; it matches the spectrum and ring times, not the attack. Measured, not heard.",
-     R"({"type":"object","properties":{"path":{"type":"string","description":"the recording"},"modes":{"type":"integer","description":"most modes to find, 1 to 64, default 12"},"seconds":{"type":"number","description":"how much of the recording to read, 0.25 to 10, default 2"}},"required":["path"]})"},
+    {"fit_modes", "Turn a recording of a struck object (a bell, a cowbell, a conga, a wood block) into the modes of a val:FreeModalBank: up to 64 damped sines, each with a frequency, a ring time (the time to fall 60 dB) and a starting level. Returns them as a val:modes string and a Turtle line to paste into a circuit, with the distance in dB between the recording and the bank struck by an impulse. Wire a short noise burst or an impulse into the bank to play it, and val:tune to play it at other pitches. The recording should be one struck sound without a held tone; it matches the spectrum and ring times, not the attack. The modes are measured over the first 1.5 seconds. A distance of 6 to 10 dB is usual for a real bell, whose strike noise no mode holds, and two modes a few Hz apart are usual too: they beat, as the bell does. Measured, not heard.",
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the recording"},"modes":{"type":"integer","description":"most modes to find, 1 to 64, default 12"},"seconds":{"type":"number","description":"how much of the recording the distance is taken over, 0.25 to 10, default 2"}},"required":["path"]})"},
+
+    {"trace_sound", "Turn a recording into a playable trace: every stretch that stands out from the background (a bird's call, a word, a cry) becomes a call on a key of its own, made of partials that move in pitch and level and of the noise between them. Writes a text file for a val:Partials element, which makes the sound again from sines and noise with no recording in it, so pitch, speed, brightness and variation are free. Use it for a sound whose pitch and colour move too fast for envelopes. Steady background is taken out. For each call the reply gives its key, where it is, its length, toneHz, between which nine tenths of its tone lies, how far it stands above the background (under 20 dB it has gaps: leave it out by tracing only the good stretches with start and end), the share of noise, and agreement, from 0 to 1, between the wave of the recording and the wave of the partials played back: over 0.8 is close; a noisy or distant call gives less.",
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the recording; its first two minutes are read"},"output":{"type":"string","description":"the trace to write, in the folder of the circuit that will play it: the turtle line in the reply names the file alone, which load_file finds beside the circuit"},"append":{"type":"boolean","description":"add to the trace that is there, on the keys after its last, so that several recordings make one instrument"},"first_key":{"type":"integer","description":"the key of the first call, default 60"},"calls":{"type":"integer","description":"most calls to keep, the loudest, default 12"},"start":{"type":"number","description":"seconds into the recording to begin at"},"end":{"type":"number","description":"seconds to stop at"},"low":{"type":"number","description":"Hz, default 300: what lies below is background, such as wind"},"high":{"type":"number","description":"Hz, default 12000"},"gap":{"type":"number","description":"seconds of quiet that end a call, default 0.15; smaller cuts a phrase into notes"},"longest":{"type":"number","description":"seconds, default 6: a longer call is cut"},"threshold":{"type":"number","description":"dB a call must stand above the background, default 12"}},"required":["path","output"]})"},
 
     {"fit_params", "Search the circuit's own parameters for the settings that sound nearest a recording. Plays one note on a fresh engine, scores each render against the recording by spectral distance in dB, and moves the parameters by a seeded search, so the same call gives the same answer. With 24 evaluations or more it first tries a spread of starting points and climbs from the best, so one poor start does not trap it. The note is released at 80% of a whole recording, and not inside the window when only the start of a longer recording is matched; give hold (seconds) if you know it. Reports the distance before and after and the value found for each parameter, and says so if the best match is still far off; it changes nothing, so apply the values with set_param or in the Turtle. Needs val:Param bindings. A render takes a fraction of a second, so 60 evaluations is a few seconds to a minute. The distance is measured, not heard: a small one means the spectra agree.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the recording to match"},"note":{"type":"integer","description":"MIDI note to play, 0-127"},"velocity":{"type":"number","description":"0-1, default 1"},"seconds":{"type":"number","description":"how much of the recording to match, 0.25 to 10, default 3"},"evaluations":{"type":"integer","description":"renders to spend, 2 to 400, default 60"},"slots":{"type":"array","items":{"type":"integer"},"description":"parameter slots to search; omit to search all"},"hold":{"type":"number","description":"seconds the note was held in the recording; omit to release at 80% of a whole recording, and not within the window when it is only the start of a longer one"}},"required":["path","note"]})"},
@@ -614,7 +620,7 @@ namespace {
 /// call stay responsive, and a slow one cannot starve them. They share one set of neural models, hence the lock.
 bool isFileTool(const juce::String& name)
 {
-    return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "find_sounds" || name == "fit_modes"
+    return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "find_sounds" || name == "fit_modes" || name == "trace_sound"
         || name == "freesound_search" || name == "freesound_download" || name == "read_song"
         || name == "render_song" || name == "mix_song" || name == "check_stems" || name == "check_song" || name == "build_song"
         || name == "reaper_project" || name == "score_song" || name == "transmission_parts";
@@ -727,6 +733,22 @@ juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const j
         return resultOf(ops.freesoundDownload(static_cast<int>(arguments["id"]), stringArgument(arguments, "directory"),
                                               stringArgument(arguments, "name")));
 
+    if (name == "trace_sound")
+    {
+        TraceOptions options;
+        const auto take = [&](const char* key, double& into) { if (arguments.hasProperty(key)) into = static_cast<double>(arguments[key]); };
+        take("start", options.startSeconds);
+        take("end", options.endSeconds);
+        take("low", options.lowHz);
+        take("high", options.highHz);
+        take("gap", options.gapSeconds);
+        take("longest", options.maxSeconds);
+        take("threshold", options.thresholdDb);
+        if (arguments.hasProperty("first_key")) options.firstKey = static_cast<int>(arguments["first_key"]);
+        if (arguments.hasProperty("calls")) options.maxCalls = static_cast<int>(arguments["calls"]);
+        return resultOf(ops.traceRecording(stringArgument(arguments, "path"), stringArgument(arguments, "output"), options, static_cast<bool>(arguments["append"])));
+    }
+
     if (name == "fit_modes")
         return resultOf(ops.fitModes(
             stringArgument(arguments, "path"),
@@ -819,6 +841,42 @@ juce::var McpServer::callTool(const std::shared_ptr<McpServer::Gate>& gate,
         if (*job == nullptr)
             return *prepared;                // the circuit would not build, or an argument was refused
         return resultOf((*job)->run());
+    }
+
+    if (name == "play_keys")
+    {
+        std::vector<int> keys;
+        std::vector<double> velocities;
+        if (const auto* list = arguments["keys"].getArray())
+            for (const auto& v : *list)
+                keys.push_back(static_cast<int>(v));
+        const bool range = arguments.hasProperty("from") || arguments.hasProperty("to");
+        const int from = static_cast<int>(arguments["from"]), to = static_cast<int>(arguments["to"]);
+        const int step = arguments.hasProperty("step") ? static_cast<int>(arguments["step"]) : 1;
+        if (range && (! keys.empty() || ! arguments.hasProperty("from") || ! arguments.hasProperty("to")
+                      || from < 0 || to > 127 || from > to || step < 1))
+            return resultOf(OpResult::failure("give either keys, or from and to within 0 to 127 with from not above to and a step of at least 1"));
+        if (range)
+            for (int key = from; key <= to; key += step)
+                keys.push_back(key);
+        if (const auto* list = arguments["velocities"].getArray())
+            for (const auto& v : *list)
+                velocities.push_back(static_cast<double>(v));
+        else
+            velocities.push_back(1.0);
+
+        const auto snapshot = takeSnapshot(gate, makeDispatcher, error);
+        if (! snapshot.has_value())
+            return {};                       // `error` says the message thread was late
+        const auto sentence = arguments.hasProperty("sentence") ? stringArgument(arguments, "sentence") : std::string();
+        const auto folder = arguments.hasProperty("folder") ? stringArgument(arguments, "folder") : std::string();
+        // The listening models are shared with the file tools, which take this lock too.
+        std::unique_lock<std::mutex> lock(fileToolMutex, std::defer_lock);
+        if (! sentence.empty())
+            lock.lock();
+        return resultOf(makeDispatcher().playKeys(*snapshot, keys, velocities,
+                                                  arguments.hasProperty("seconds") ? static_cast<double>(arguments["seconds"]) : 2.0,
+                                                  sentence, folder));
     }
 
     if (name == "check_stability" || name == "fit_params")
@@ -975,13 +1033,7 @@ juce::var McpServer::callTool(const std::shared_ptr<McpServer::Gate>& gate,
             return resultOf(ops.lint());
 
         if (name == "load_file")
-        {
-            const juce::File f(juce::String(stringArgument(arguments, "path")));
-            if (!f.existsAsFile())
-                return textContent("file not found: " + juce::String(stringArgument(arguments, "path")), true);
-            const auto content = f.loadFileAsString();
-            return resultOf(ops.setTurtle(content.toStdString()));
-        }
+            return resultOf(ops.loadFile(stringArgument(arguments, "path")));
 
         if (name == "list_element_types")
         {

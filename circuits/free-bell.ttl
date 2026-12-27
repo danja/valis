@@ -1,10 +1,20 @@
 # circuits/free-bell.ttl
 #
 # A small bell, as a val:FreeModalBank: eight resonances written one by one, each with its own frequency, ring time
-# and level, in place of the six fixed ratios of val:ModalBank. A short noise burst strikes it on every note-on.
+# and level, in place of the six fixed ratios of val:ModalBank. A val:Mallet strikes it on every note-on.
 # The numbers are a bell-like set (a hum, a prime, a tierce, a quint, a nominal and higher partials), chosen by hand.
 # To use a measured object, run fit_modes (or valis-shot) on a recording and paste the val:modes string it returns.
 # https://en.wikipedia.org/wiki/Bell_(instrument)
+#
+# It is the pattern for any struck object played from a keyboard:
+#
+#   the note      val:MidiPitch over the pitch the modes were written at gives the bank's tune: 1 at C6 (key 84),
+#                 where the prime is 1047 Hz. For other modes, change the b of :ratio to 1 over their pitch in Hz.
+#                 It reaches two octaves each way, keys 60 to 108.
+#   the size      val:size makes the low notes ring longer than the high ones, as a set of bells does.
+#   the strike    a harder one is louder and also brighter: val:Mallet touches for a shorter time when it hits hard.
+#   the voices    eight, so that a bell goes on ringing when the next is struck. In one bank for all, it would
+#                 bend to the new note.
 #
 # This is a synthesizer: it requires MIDI note-on to produce sound.
 
@@ -15,73 +25,78 @@
 @prefix trn:   <http://purl.org/stuff/transmissions/> .
 @prefix :      <urn:valis:free-bell#> .
 
+:Bell a val:Subcircuit ;
+    rdfs:label "One bell" ;
+
+    lv2:port [ a lv2:OutputPort , lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ;
+               val:node :bank ; val:port "out" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "ring" ; lv2:name "Ring" ;
+               lv2:default 1.0 ; lv2:minimum 0.2 ; lv2:maximum 4.0 ; lv2:portProperty lv2:logarithmic ;
+               val:node :bank ; val:port "decay" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "size" ; lv2:name "Size" ;
+               lv2:default 0.7 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :bank ; val:port "size" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "contact" ; lv2:name "Contact" ;
+               lv2:default 0.15 ; lv2:minimum 0.02 ; lv2:maximum 5.0 ; units:unit units:ms ;
+               lv2:portProperty lv2:logarithmic ;
+               val:node :mallet ; val:port "contact" ] ;
+
+    val:element :pitch , :ratio , :mallet , :bank ;
+    val:arc :s1 , :s2 , :s3 .
+
+:pitch a val:MidiPitch .
+:ratio a val:ControlMultiply ; val:b 0.00095557 .       # 1 / 1046.5
+
+# The strike: one short push, longer and so darker when it is soft.
+:mallet a val:Mallet ; val:touch 0.7 .
+
+# hertz:seconds:gain. Seconds is the time to fall 60 dB; gain is the level for a unit impulse.
+:bank a val:FreeModalBank ;
+    val:modes "523:3.2:0.35 1047:2.4:0.7 1318:1.6:0.6 1568:1.4:0.35 2093:1.1:0.8 2774:0.8:0.4 3520:0.5:0.4 4698:0.3:0.3" .
+
+:s1 a val:Arc ; val:from [ val:node :pitch ; val:port "out" ] ;
+            val:to   [ val:node :ratio ; val:port "a" ] .
+
+:s2 a val:Arc ; val:from [ val:node :ratio ; val:port "out" ] ;
+            val:to   [ val:node :bank ; val:port "tune" ] .
+
+:s3 a val:Arc ; val:from [ val:node :mallet ; val:port "out" ] ;
+            val:to   [ val:node :bank ; val:port "in" ] .
+
 :free_bell a val:Circuit , trn:PluginProfile ;
     rdfs:label "Free-mode bell" ;
     trn:role trn:AudioInstrument ;
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:genre "Bell", "Percussion", "Acoustic" ;
-    val:element :noise , :tone , :env , :vca , :bank , :vol , :out ;
-    val:arc :aNoiseTone , :aToneVca , :aVcaBank , :aBankVol , :aVolOut , :aEnvVca .
+    val:element :bells , :vol , :lim , :out ;
+    val:arc :a1 , :a2 , :a3 .
 
-:noise a val:Noise ; val:colour 0.2 .
-
-# The strike: noise through a low-pass, a few milliseconds wide.
-:tone a val:OnePole ;
-    val:cutoff 5000.0 ;
-    val:mode   0.0 .
-
-:env a val:Envelope ;
-    val:attack  0.1 ;
-    val:decay   6.0 ;
-    val:sustain 0.0 ;
-    val:release 1.0 .
-
-:vca a val:VCA .
-
-# hertz:seconds:gain. Seconds is the time to fall 60 dB; gain is the level for a unit impulse.
-:bank a val:FreeModalBank ;
-    val:modes "523:3.2:1 1047:2.4:0.7 1318:1.6:0.5 1568:1.4:0.4 2093:1.1:0.45 2774:0.8:0.3 3520:0.5:0.2 4698:0.3:0.12" .
-
-:vol a val:Gain ; val:gain -30.0 .   # a noise burst sets every mode ringing at once, so the sum is far above a unit impulse
-
+:bells a :Bell ; val:voices 8 .
+:vol a val:Gain ; val:gain -18.0 .
+:lim a val:Limiter .
 :out a val:Output .
 
-:aNoiseTone a val:Arc ;
-    val:from [ val:node :noise ; val:port "out" ] ;
-    val:to   [ val:node :tone  ; val:port "in"  ] .
+:a1 a val:Arc ; val:from [ val:node :bells ; val:port "out" ] ;
+            val:to   [ val:node :vol ; val:port "in" ] .
 
-:aToneVca a val:Arc ;
-    val:from [ val:node :tone ; val:port "out" ] ;
-    val:to   [ val:node :vca  ; val:port "in"  ] .
+:a2 a val:Arc ; val:from [ val:node :vol ; val:port "out" ] ;
+            val:to   [ val:node :lim ; val:port "in" ] .
 
-:aVcaBank a val:Arc ;
-    val:from [ val:node :vca  ; val:port "out" ] ;
-    val:to   [ val:node :bank ; val:port "in"  ] .
+:a3 a val:Arc ; val:from [ val:node :lim ; val:port "out" ] ;
+            val:to   [ val:node :out ; val:port "in" ] .
 
-:aBankVol a val:Arc ;
-    val:from [ val:node :bank ; val:port "out" ] ;
-    val:to   [ val:node :vol  ; val:port "in"  ] .
+:p0 a val:Param ; val:slot 0 ; val:target :bells ; val:property val:ring ;
+    lv2:name "Ring" ; lv2:symbol "ring" ; val:section "Bell" .
 
-:aVolOut a val:Arc ;
-    val:from [ val:node :vol ; val:port "out" ] ;
-    val:to   [ val:node :out ; val:port "in"  ] .
+:p1 a val:Param ; val:slot 1 ; val:target :bells ; val:property val:size ;
+    lv2:name "Size" ; lv2:symbol "size" ; val:section "Bell" .
 
-:aEnvVca a val:ControlArc ;
-    val:from [ val:node :env ; val:port "out" ] ;
-    val:to   [ val:node :vca ; val:port "cv"  ] .
-
-:p0 a val:Param ; val:slot 0 ; val:target :bank ; val:property val:tune ;
-    lv2:name "Tune" ; lv2:symbol "tune" ; val:section "Bell" ;
-    lv2:minimum 0.5 ; lv2:maximum 2.0 .
-
-:p1 a val:Param ; val:slot 1 ; val:target :bank ; val:property val:decay ;
-    lv2:name "Ring" ; lv2:symbol "ring" ; val:section "Bell" ;
-    lv2:minimum 0.2 ; lv2:maximum 4.0 .
-
-:p2 a val:Param ; val:slot 2 ; val:target :tone ; val:property val:cutoff ;
-    lv2:name "Hardness" ; lv2:symbol "hardness" ; val:section "Strike" ; units:unit units:hz ;
-    lv2:minimum 500.0 ; lv2:maximum 16000.0 .
+:p2 a val:Param ; val:slot 2 ; val:target :bells ; val:property val:contact ;
+    lv2:name "Contact" ; lv2:symbol "contact" ; val:section "Strike" ; units:unit units:ms .
 
 :p3 a val:Param ; val:slot 3 ; val:target :vol ; val:property val:gain ;
     lv2:name "Volume" ; lv2:symbol "volume" ; val:section "Output" ; units:unit units:db .

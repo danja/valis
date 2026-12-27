@@ -103,11 +103,12 @@ a tool first.
 | `get_sample` / `set_sample` | the sound file a `val:SampleLoad` or `val:TimeStretch` node plays, or the model a `val:NamModel` runs |
 | `morph` | move every parameter that has a `val:valueA` and `val:valueB` between them, 0 to 1 |
 | `randomize` | give the parameters new random values within their ranges, from a seed |
-| `load_file` / `save_file` | read or write a Turtle file on the server machine |
+| `load_file` / `save_file` | read or write a Turtle file on the server machine. Files the circuit names are looked for beside it first |
 | `note_on` / `note_off` / `all_notes_off` | play the circuit, as the editor's keyboard does |
 | `get_profile` | what the circuit says it is: role, signals, genre, cautions |
 | `read_outputs` | every control output's live value, or one node's |
 | `check_stability` | run the circuit on a fresh engine with random settings of its bound parameters, all moving at once partway through, and report runs that blow up, go non-finite, clip or fall silent, with the settings that did it |
+| `play_keys` | play the circuit on many keys and velocities in one call: a row for each with peak, loudness, pitch, brightness and, with a sentence, how far it is that sound; then the loudness spread and any keys that sound exactly alike |
 | `lint` | static checks on the loaded circuit: values an arc overwrites, knobs that do nothing, parts that cannot be heard, effects with nothing connected, nothing wired to the output |
 | `measure` | level, clipping, DC, pitch with note name and cents, octave levels, brightness, onsets, level over time and plain notes on anything wrong (under `signal`), plus loudness to BS.1770 (integrated LUFS, range, true peak) and the envelope (attack, decay, noise floor) |
 | `compare` | the spectral distance in dB between two files (0 is the same), and the differences in loudness and length |
@@ -115,6 +116,7 @@ a tool first.
 | `listen` | AudioSet labels for a file and a share for each sentence given; the same requirements as `sounds_like` |
 | `find_sounds` | the sound files below some folders nearest a sentence or, with `like`, nearest another file, with their licences; the same requirements as `sounds_like`. The first search of a folder hears each file; see [find](../shot.md#find) |
 | `fit_modes` | fit a recording of a struck object to `val:FreeModalBank` modes (frequency, ring time, level) and report how near the bank is |
+| `trace_sound` | turn a recording of something that moves (birdsong, a voice, an animal) into a trace of its partials and noise, one call a key, for `val:Partials` |
 | `fit_params` | search the circuit's `val:Param` settings for the render nearest a recording, by spectral distance; reports the values and changes nothing |
 | `render` | render the circuit offline to a wav and report peak and RMS, with the same analysis `measure` gives |
 | `get_diagnostics` | whether the circuit loaded, its size, latency, voices, and `problems`: what an element recovered from, such as a missing sound file |

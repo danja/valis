@@ -112,8 +112,8 @@ sound resembles a described sound, not whether a circuit is well made.
 
 ## Fitting a sound to a recording
 
-Two operations search for a circuit that matches a recording. Both change nothing: they report values for you to
-set.
+Three operations turn a recording into settings. The first two change nothing: they report values for you to set. The third
+writes a file.
 
 * `fit_params` (MCP) or `OpDispatcher::fitParams` plays one note through the circuit, scores each render against
   the recording by spectral distance, and searches the circuit's `val:Param` values. It is a seeded evolution
@@ -125,7 +125,11 @@ set.
   a `val:FreeModalBank`: frequency, ring time and level for each. It reports them as a `val:modes` string and a
   line of Turtle to paste.
 
-Both are ports of earshot ideas and are covered in more detail in [valis-shot](shot.md). `fit_modes` matches the
+* `trace_sound` (MCP), or `valis-shot trace`, follows the partials and the noise of a recording whose pitch and colour
+  move, such as birdsong or a voice, and writes them to a file that `val:Partials` plays. See
+  [tracing](shot.md#trace).
+
+The first two are ports of earshot ideas and are covered in more detail in [valis-shot](shot.md). `fit_modes` matches the
 spectrum and ring times, not the attack or the way the sound was played. The tests use known modes; real
 recordings are untried.
 

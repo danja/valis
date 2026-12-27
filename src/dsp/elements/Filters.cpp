@@ -525,6 +525,7 @@ public:
         sampleRate = rate;
         tuneIdx    = controlIndex(type, "tune");
         decayIdx   = controlIndex(type, "decay");
+        sizeIdx    = controlIndex(type, "size");
         reset();
     }
 
@@ -609,7 +610,8 @@ public:
             return;
 
         const float tune  = std::clamp(controlAt(args, tuneIdx,  1.0f), 0.25f, 4.0f);
-        const float decay = std::clamp(controlAt(args, decayIdx, 1.0f), 0.1f, 10.0f);
+        const float size  = std::clamp(controlAt(args, sizeIdx,  0.0f), 0.0f, 1.0f);
+        const float decay = std::clamp(controlAt(args, decayIdx, 1.0f), 0.1f, 10.0f) * std::pow(tune, -size);
         const float rate  = static_cast<float>(sampleRate);
         const float nyquist = rate * 0.45f;
 
@@ -654,7 +656,7 @@ private:
     std::array<Mode, kMaxModes> modes{};
     std::size_t count = 0;
     double sampleRate = 44100.0;
-    int tuneIdx = -1, decayIdx = -1;
+    int tuneIdx = -1, decayIdx = -1, sizeIdx = -1;
 };
 
 

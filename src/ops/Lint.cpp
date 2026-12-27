@@ -96,6 +96,15 @@ std::vector<LintFinding> lintCircuit(const CircuitModel& model)
         }
     }
 
+    // 1z. Inside a subcircuit, a value under a port that has another default.
+    std::set<std::string> reportedReplaced;
+    for (const auto& r : model.replacedValues())
+        if (reportedReplaced.insert(r.definition + " " + shortId(r.element) + " " + r.port).second)
+            add(Severity::warning, "port-default-overrides-value", r.element, r.port,
+                "val:" + r.port + " is " + number(r.written) + " on " + shortId(r.element) + " in " + shortId(r.definition) + ", but its port '"
+                + r.face + "' has the default " + number(r.used) + ", which replaces it, so the value is never used and editing it does "
+                "nothing. Change the port's lv2:default, and leave the value off the element.");
+
     // 1a. A value outside the port's declared range. Many elements clamp to it, so the value is not what plays, and
     // the knob view cannot show it. Info, not a warning: whether an element clamps is its own business, and a
     // voiced subcircuit repeats the same finding once per voice, so each is reported once.

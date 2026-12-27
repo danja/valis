@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "valis/SoundTrace.h"
 #include "valis/CircuitModel.h"
 
 #include <functional>
@@ -106,6 +107,11 @@ struct OpContext
     std::function<std::string()> readTurtle;
     std::function<bool(const std::string&, std::vector<Diagnostic>&)> writeTurtle;
 
+    /// The full path of the file the circuit came from, empty if it came from none. A file that the circuit names is
+    /// looked for beside it, so it is set before the circuit is written.
+    std::function<std::string()> readCircuitFile;
+    std::function<void(const std::string&)> writeCircuitFile;
+
     /// The model matching the Turtle currently installed.
     std::function<const CircuitModel*()> readModel;
 
@@ -152,6 +158,7 @@ struct CircuitSnapshot
 {
     bool loaded = false;
     std::string turtle;
+    std::string circuitFile;
     std::vector<ParamInfo> params;
 };
 
@@ -163,6 +170,10 @@ public:
     // -- circuit source ----------------------------------------------------
     OpResult getTurtle() const;
     OpResult setTurtle(const std::string& turtle);
+
+    /// Installs the circuit in a file and remembers the file, so that the sounds, models and traces it names are found
+    /// beside it. Refused, with the circuit and its file left as they were, if it will not compile.
+    OpResult loadFile(const std::string& path);
     OpResult validate(const std::string& turtle) const;
 
     // -- introspection -----------------------------------------------------
@@ -260,6 +271,14 @@ public:
     /// Reads the live circuit for the operations that take a snapshot. Message thread.
     CircuitSnapshot snapshot() const;
 
+    /// Plays each of `notes` at each of `velocities` alone on a fresh engine, `seconds` long with the note released at 80% of
+    /// it, and reports one row for each: peak, loudness, pitch and brightness, and with a `sentence` how far it is that sound
+    /// (as soundsLike). Then what the rows say together: how far apart the loudest and quietest keys are, and keys that
+    /// sound exactly alike. With a `folder` each is kept there as key60-v1.wav. At most kMostKeyRenders renders.
+    static constexpr std::size_t kMostKeyRenders = 64;
+    OpResult playKeys(const CircuitSnapshot& snapshot, const std::vector<int>& notes, const std::vector<double>& velocities,
+                      double seconds, const std::string& sentence, const std::string& folder) const;
+
     /// Searches the circuit's own parameters for the settings whose render is nearest a recording. Plays `note`
     /// on a fresh engine at the recording's sample rate for up to `seconds` of it, scores each render against the
     /// recording with the spectral distance in dB (include/valis/SpectralDistance.h), and moves the parameters
@@ -285,6 +304,11 @@ public:
     /// impulse, is from the recording in dB of spectral distance. Reads up to `seconds` of the file. Measured,
     /// not heard: it matches the spectrum and ring times, not the attack or the way the sound is played.
     OpResult fitModes(const std::string& path, int modes = 12, double seconds = 2.0) const;
+
+    /// Follows the partials and noise of a recording and writes them to `output`, a trace that val:Partials plays (include/valis/SoundTrace.h).
+    /// Each stretch that stands out from the background becomes a call on a key of its own. With `append` the calls join those of a trace that
+    /// exists, on the keys after its last. A file that is not a trace is never replaced. Says of each call how near the trace played back is.
+    OpResult traceRecording(const std::string& path, const std::string& output, const TraceOptions& options, bool append) const;
 
     /// Static checks on the loaded circuit: values a control arc overwrites, knobs that move
     /// nothing, parts that cannot be heard, effects with nothing to process, nothing wired to
@@ -421,6 +445,11 @@ private:
     /// Makes the history's current version match the circuit's text, if that text is a circuit.
     /// Returns whether the history now ends at the circuit's text.
     bool syncHistory();
+
+    std::string circuitFile() const;
+
+    /// Writes a circuit that came from `file`, or from none, and leaves the file as it was if the circuit is refused.
+    bool install(const std::string& turtle, const std::string& file, std::vector<Diagnostic>& diagnostics);
 
     OpContext ctx;
     int editDepth = 0;

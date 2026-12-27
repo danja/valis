@@ -8,6 +8,7 @@
 #include "valis/Vocabulary.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <tuple>
 #include <utility>
@@ -476,6 +477,9 @@ public:
             if (! port.desc.input || ! port.desc.control)
                 continue;
 
+            if (port.hasDefault && voice <= 0)               // every voice is alike
+                noteReplaced(def, port.desc, port.targets, rename);
+
             std::optional<double> value;
             if (port.hasDefault)
                 value = port.desc.defaultValue;
@@ -487,6 +491,19 @@ public:
                     pending.push_back({ rename(target), key, *value });
         }
     }
+
+    template <typename Targets, typename Rename>
+    void noteReplaced(const SubcircuitDef& def, const PortDesc& face, const Targets& targets, const Rename& rename)
+    {
+        for (const auto& [target, key] : targets)
+            for (const auto& element : elements)
+                if (element.id == rename(target))
+                    if (const auto it = element.properties.find(key);
+                        it != element.properties.end() && std::abs(it->second - face.defaultValue) > 1.0e-9 * std::abs(it->second))
+                        replaced.push_back({def.id, element.id, key, face.symbol, it->second, face.defaultValue});
+    }
+
+    std::vector<ReplacedValue> replaced;
 
     /// Follows the port map until every branch lands on a port of a real
     /// element, so an instance port that exposes a nested instance port
@@ -621,6 +638,8 @@ bool CircuitModel::build(const rdf::TurtleStore& store,
         if (auto instance = readElement(store, ontology, elementNode, diagnostics))
             elementList.push_back(std::move(*instance));
     }
+
+    replacedList = std::move(expander.replaced);
 
     if (elementList.empty())
     {

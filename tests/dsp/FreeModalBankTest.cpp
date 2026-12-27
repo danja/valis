@@ -147,6 +147,33 @@ void testDecayScalesTheRing()
     assert(levelAt(0.5f) < levelAt(1.0f) * 0.3f);
 }
 
+void testSizeMakesLowNotesRingLonger()
+{
+    // Decibels lost between a tenth and three tenths of a second: 24 at 0.5 s for 60 dB.
+    const auto lost = [](float tune, float size)
+    {
+        ElementTestFixture rig("FreeModalBank", kRate);
+        std::string error;
+        const bool ok = rig.element->setOption("modes", "1000:0.5:1", error);
+        assert(ok);
+        rig.set("tune", tune);
+        if (size >= 0.0f) rig.set("size", size);
+        const auto out = rig.run(impulse(static_cast<int>(kRate)));
+        const auto peakFrom = [&](double from)
+        {
+            float peak = 0.0f;
+            for (auto i = static_cast<std::size_t>(from * kRate); i < static_cast<std::size_t>((from + 0.01) * kRate); ++i)
+                peak = std::max(peak, std::abs(out[i]));
+            return static_cast<double>(peak);
+        };
+        return 20.0 * std::log10(peakFrom(0.1) / peakFrom(0.3));
+    };
+    const auto near = [](double a, double b) { return std::abs(a - b) < 0.5; };
+    assert(near(lost(0.5f, -1.0f), 24.0) && near(lost(2.0f, -1.0f), 24.0));      // left alone, tune changes no ring time
+    assert(near(lost(0.5f, 1.0f), 12.0) && near(lost(2.0f, 1.0f), 48.0));        // an octave: twice, and half
+    assert(near(lost(0.5f, 0.5f), 24.0 / std::sqrt(2.0)) && near(lost(1.0f, 1.0f), 24.0));
+}
+
 void testSilenceWithoutExcitationOrModes()
 {
     ElementTestFixture rig("FreeModalBank", kRate);
@@ -204,6 +231,7 @@ int main()
     testEachModeSoundsAtItsOwnFrequency();
     testTuneMovesEveryMode();
     testDecayScalesTheRing();
+    testSizeMakesLowNotesRingLonger();
     testSilenceWithoutExcitationOrModes();
     testBadModesAreRefusedWithAReason();
     std::puts("FreeModalBankTest passed");

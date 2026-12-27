@@ -27,6 +27,7 @@ set(VALIS_TESTS
   dsp/ClarinetTest.cpp
   dsp/BrassTest.cpp
   dsp/ShakerTest.cpp
+  dsp/MalletTest.cpp
   dsp/PluckTest.cpp
   dsp/CelloTest.cpp
   dsp/FMTest.cpp
@@ -57,6 +58,7 @@ set(VALIS_TESTS
   dsp/MidiCCTest.cpp
   dsp/GlottalTest.cpp
   dsp/SampleHoldTest.cpp
+  dsp/PartialsTest.cpp
   dsp/BurstVCATest.cpp
   dsp/StepSequencerTest.cpp
   dsp/WavetableTest.cpp
@@ -76,6 +78,8 @@ set(VALIS_TESTS
   engine/UnitDelayLoopTest.cpp
   engine/FmExamplesTest.cpp
   engine/SampledStringsTest.cpp
+  engine/MagpieTest.cpp
+  engine/FreeBellTest.cpp
   engine/ElectroInstrumentsTest.cpp
   engine/NurseryInstrumentsTest.cpp
   engine/InfernoChoirTest.cpp
@@ -98,9 +102,12 @@ set(VALIS_TESTS
   shot/SoundIndexTest.cpp
   shot/SectionCompareTest.cpp
   shot/ModalFitTest.cpp
+  shot/SoundTraceTest.cpp
   ops/ContextWiringTest.cpp
   net/FreesoundTest.cpp
   ops/CircuitHistoryTest.cpp
+  ops/CircuitFileTest.cpp
+  ops/PlayKeysTest.cpp
   ops/CircuitDiffTest.cpp
   ops/AgentResourcesTest.cpp
   ops/LintTest.cpp

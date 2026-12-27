@@ -1332,6 +1332,84 @@ private:
     int freqIdx = -1, pressureIdx = -1, lipIdx = -1, dampingIdx = -1, breathIdx = -1;
 };
 
+/// The push of a hammer, a stick or a clapper: one raised cosine as long as the two touch, whose samples add up to the
+/// velocity. Short against a mode's period it is an impulse, which is what val:modes gains are written for.
+class Mallet final : public DspElement
+{
+public:
+    void prepare(const ElementType& type, double rate, int) override
+    {
+        sampleRate  = rate;
+        triggerIdx  = controlIndex(type, "trigger");
+        velocityIdx = controlIndex(type, "velocity");
+        contactIdx  = controlIndex(type, "contact");
+        touchIdx    = controlIndex(type, "touch");
+        reset();
+    }
+
+    void reset() override
+    {
+        wasOn = false;
+        struckNote = -1;
+        length = 0.0;
+        at = 0;
+    }
+
+    void process(const ProcessArgs& args) noexcept override
+    {
+        if (args.numAudioOut < 1)
+            return;
+
+        // The engine splits a block where a note starts, so a strike falls on the first sample of a slice. A second key
+        // pressed while the first is held is a new strike.
+        const float trigger = controlAt(args, triggerIdx, -1.0f);
+        const bool on = trigger >= 0.0f ? trigger > 0.5f : args.gate;
+        if (on && (! wasOn || (trigger < 0.0f && args.noteNumber != struckNote)))
+        {
+            const float given = controlAt(args, velocityIdx, -1.0f);
+            const float velocity = std::clamp(given >= 0.0f ? given : args.velocity, 0.0f, 1.0f);
+            const float contact = std::clamp(controlAt(args, contactIdx, 0.1f), 0.02f, 20.0f);
+            const float touch = std::clamp(controlAt(args, touchIdx, 0.5f), 0.0f, 1.0f);
+            const float held = std::min(20.0f, contact * std::pow(std::max(velocity, 0.01f), -touch));
+            length = std::max(1.0, static_cast<double>(held) * 0.001 * sampleRate);
+            // The cosine's samples add up to half its length, but only nearly so when they are few.
+            double total = 0.5 * length;
+            if (length < 32.0)
+            {
+                total = shape(0);
+                for (int n = 1; pushingAt(n); ++n)
+                    total += shape(n);
+            }
+            strength = static_cast<double>(velocity) / total;
+            at = 0;
+        }
+        wasOn = on;
+        struckNote = args.noteNumber;
+
+        float* out = args.audioOut[0];
+        for (int i = 0; i < args.numSamples; ++i)
+        {
+            const bool pushing = length > 0.0 && (at == 0 || pushingAt(at));
+            out[i] = pushing ? static_cast<float>(strength * shape(at)) : 0.0f;
+            if (pushing)
+                ++at;
+            else
+                length = 0.0, at = 0;
+        }
+    }
+
+private:
+    bool pushingAt(int n) const noexcept { return length >= 2.0 && n + 0.5 < length; }
+    double shape(int n) const noexcept { return 0.5 * (1.0 - std::cos(6.283185307179586 * (n + 0.5) / length)); }
+
+    double sampleRate = 48000.0;
+    int triggerIdx = -1, velocityIdx = -1, contactIdx = -1, touchIdx = -1;
+    bool wasOn = false;
+    int struckNote = -1;
+    double length = 0.0, strength = 0.0;   ///< in samples; the peak
+    int at = 0;
+};
+
 /// A shaken or scraped container of small particles: maracas, a cabasa, a guiro, a rain stick.
 ///
 /// A shake puts energy into the system. The energy dies away, and while it lasts the particles collide at random,
@@ -1577,6 +1655,7 @@ void registerSources(ElementRegistry& registry)
     registry.add("Bow",           &make<elements::Bow>);
     registry.add("Reed",         &make<elements::Reed>);
     registry.add("Brass",        &make<elements::Brass>);
+    registry.add("Mallet",       &make<elements::Mallet>);
     registry.add("Shaker",       &make<elements::Shaker>);
     registry.add("Pluck",        &make<elements::Pluck>);
     registry.add("Flute",        &make<elements::Flute>);

@@ -1,0 +1,98 @@
+# circuits/brass-handbell.ttl
+#
+# A brass handbell, tuned to the keyboard. Peasant's /instrument command made it from the pattern in free-bell.ttl.
+# The 32 modes of its val:FreeModalBank were fitted by fit_modes to a recording of one real bell, a G6 at 1578 Hz, and are
+# 6.6 dB of spectral distance from it. Nothing is sampled.
+#
+# The recording: "handbell_g" by Faranta, CC0, https://freesound.org/s/448510/
+#
+#   the note      the modes are as recorded on key 79 (G5), an octave below their pitch, so every key sounds an octave up.
+#                 Good from key 55 to 95. Above that the highest modes pass 20 kHz and the tone thins; past 103 it stops rising.
+#   the size      val:size makes the low notes ring longer than the high ones.
+#   the strike    a harder one is louder and also brighter: val:Mallet touches for a shorter time when it hits hard.
+#   the voices    eight, so that a bell goes on ringing when the next is struck.
+#
+# This is a synthesizer: it requires MIDI note-on to produce sound.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:brass-handbell#> .
+
+:Handbell a val:Subcircuit ;
+    rdfs:label "One handbell" ;
+
+    lv2:port [ a lv2:OutputPort , lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ;
+               val:node :bank ; val:port "out" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "ring" ; lv2:name "Ring" ;
+               lv2:default 1.0 ; lv2:minimum 0.2 ; lv2:maximum 4.0 ; lv2:portProperty lv2:logarithmic ;
+               val:node :bank ; val:port "decay" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "size" ; lv2:name "Size" ;
+               lv2:default 0.7 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+               val:node :bank ; val:port "size" ] ,
+
+             [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "contact" ; lv2:name "Contact" ;
+               lv2:default 0.02 ; lv2:minimum 0.02 ; lv2:maximum 5.0 ; units:unit units:ms ;
+               lv2:portProperty lv2:logarithmic ;
+               val:node :mallet ; val:port "contact" ] ;
+
+    val:element :pitch , :ratio , :mallet , :bank ;
+    val:arc :s1 , :s2 , :s3 .
+
+:pitch a val:MidiPitch .
+:ratio a val:ControlMultiply ; val:b 0.00126765 .       # 1 / 788.86 (half of 1577.72)
+
+# The strike: one short push, longer and so darker when it is soft.
+:mallet a val:Mallet ; val:touch 0.7 .
+
+# hertz:seconds:gain. Seconds is the time to fall 60 dB; gain is the level for a unit impulse.
+:bank a val:FreeModalBank ;
+    val:modes "1547.56:5.257:0.0004626 1563.36:7.231:0.00712 1576.82:5.170:0.01867 1590.51:5.238:0.006958 4690.45:1.878:0.0005688 4706.37:2.321:0.006693 4716.96:2.378:0.01023 4733.31:2.372:0.002303 5415.97:0.474:0.0005429 5498.49:1.212:0.0006965 5514.87:0.483:0.002499 5525.19:0.472:0.01631 5538.80:0.465:0.08752 5552.81:0.463:0.2376 5565.49:0.483:0.09679 5577.43:0.338:0.01945 5597.62:0.333:0.002701 5649.92:0.427:0.0007439 6289.68:1.682:0.0005113 6588.81:1.195:0.00227 6599.25:1.215:0.0036 6616.24:1.398:0.001008 7407.63:0.449:0.003729 7423.12:0.346:0.05508 7435.63:0.331:0.1429 7450.24:0.320:0.05629 7464.33:0.323:0.005857 7550.49:0.234:0.02064 7571.30:0.344:0.02672 7585.92:0.313:0.0152 9791.65:0.576:0.001108 10804.32:0.088:0.2115" .
+
+:s1 a val:Arc ; val:from [ val:node :pitch ; val:port "out" ] ;
+            val:to   [ val:node :ratio ; val:port "a" ] .
+
+:s2 a val:Arc ; val:from [ val:node :ratio ; val:port "out" ] ;
+            val:to   [ val:node :bank ; val:port "tune" ] .
+
+:s3 a val:Arc ; val:from [ val:node :mallet ; val:port "out" ] ;
+            val:to   [ val:node :bank ; val:port "in" ] .
+
+:brass_handbell a val:Circuit , trn:PluginProfile ;
+    rdfs:label "Brass handbell" ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "Bell", "Percussion", "Acoustic" ;
+    val:element :bells , :vol , :lim , :out ;
+    val:arc :a1 , :a2 , :a3 .
+
+:bells a :Handbell ; val:voices 8 .
+:vol a val:Gain ; val:gain -3.0 .
+:lim a val:Limiter .
+:out a val:Output .
+
+:a1 a val:Arc ; val:from [ val:node :bells ; val:port "out" ] ;
+            val:to   [ val:node :vol ; val:port "in" ] .
+
+:a2 a val:Arc ; val:from [ val:node :vol ; val:port "out" ] ;
+            val:to   [ val:node :lim ; val:port "in" ] .
+
+:a3 a val:Arc ; val:from [ val:node :lim ; val:port "out" ] ;
+            val:to   [ val:node :out ; val:port "in" ] .
+
+:p0 a val:Param ; val:slot 0 ; val:target :bells ; val:property val:ring ;
+    lv2:name "Ring" ; lv2:symbol "ring" ; val:section "Bell" .
+
+:p1 a val:Param ; val:slot 1 ; val:target :bells ; val:property val:size ;
+    lv2:name "Size" ; lv2:symbol "size" ; val:section "Bell" .
+
+:p2 a val:Param ; val:slot 2 ; val:target :bells ; val:property val:contact ;
+    lv2:name "Contact" ; lv2:symbol "contact" ; val:section "Strike" ; units:unit units:ms .
+
+:p3 a val:Param ; val:slot 3 ; val:target :vol ; val:property val:gain ;
+    lv2:name "Volume" ; lv2:symbol "volume" ; val:section "Output" ; units:unit units:db .

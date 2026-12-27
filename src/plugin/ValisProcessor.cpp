@@ -1,6 +1,7 @@
 // src/plugin/ValisProcessor.cpp
 
 #include "plugin/ValisProcessor.h"
+#include "dsp/ResolveFile.h"
 
 #include "ui/ValisEditor.h"
 #include "valis/AiProviders.h"
@@ -173,6 +174,7 @@ ValisProcessor::ValisProcessor()
             restored = true;
             // Before the circuit is installed, so the chosen files load with it.
             samplesFromString(settings->getValue("samples"));
+            setCircuitFile(settings->getValue("circuitFile"));
             setTurtle(saved);
 
             // Restore knob positions on top of the circuit's own defaults.
@@ -233,6 +235,8 @@ OpDispatcher ValisProcessor::ops()
     {
         return setTurtle(juce::String(turtle), out);
     };
+    ctx.readCircuitFile  = [this] { return getCircuitFile().toStdString(); };
+    ctx.writeCircuitFile = [this](const std::string& path) { setCircuitFile(juce::String(path)); };
     ctx.readModel = [this]() -> const CircuitModel* { return &model; };
     ctx.readSample  = [this](const std::string& nodeId) { return sampleFor(nodeId); };
     ctx.writeSample = [this](const std::string& nodeId, const std::string& path,
@@ -423,6 +427,9 @@ bool ValisProcessor::setTurtle(const juce::String& turtle, std::vector<Diagnosti
     }
 
     out.clear();
+
+    // The elements read their files as they are loaded, on this thread.
+    const dsp::ScopedFileSearch search(dsp::foldersBeside(getCircuitFile().toStdString()));
 
     rdf::TurtleStore store;
     std::vector<rdf::ParseError> parseErrors;
@@ -781,6 +788,7 @@ void ValisProcessor::timerCallback()
         {
             settings->setValue("turtle", getTurtle());
             settings->setValue("samples", samplesAsString());
+            settings->setValue("circuitFile", getCircuitFile());
 
             // Save the APVTS state so knob positions survive focus loss.
             if (const auto xml = apvts.copyState().createXml())
@@ -832,8 +840,8 @@ void ValisProcessor::setStateInformation(const void* data, int sizeInBytes)
     auto tree = juce::ValueTree::fromXml(*xml);
     // Before the circuit is installed, so the chosen files are read with it.
     samplesFromString(tree.getProperty("samples", juce::String()).toString());
-    setTurtle(tree.getProperty("turtle", juce::String()).toString());
     setCircuitFile(tree.getProperty("circuitFile", juce::String()).toString());
+    setTurtle(tree.getProperty("turtle", juce::String()).toString());
     // A state with no parameter values (one written by a tool, such as valis-song reaper) keeps the
     // defaults setTurtle just took from the circuit; replacing the tree would reset every slot to zero.
     if (tree.getChildWithName("PARAM").isValid())

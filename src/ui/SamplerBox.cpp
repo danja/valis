@@ -125,6 +125,7 @@ void SamplerBox::chooseFor(int pad)
     if (pad < 0 || pad >= static_cast<int>(pads.size()))
         return;
 
+    const dsp::ScopedFileSearch search(dsp::foldersBeside(processor.getCircuitFile().toStdString()));
     auto start = dsp::resolveFile(pads[static_cast<std::size_t>(pad)].file).getParentDirectory();
     if (! start.isDirectory())
         start = juce::File(VALIS_ROOT_DIR).getChildFile("audio");

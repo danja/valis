@@ -54,7 +54,7 @@ asking the running program:
 | tool | what it does |
 |---|---|
 | `get_turtle`, `set_turtle`, `validate` | read the circuit's source, replace it, or check source without installing it |
-| `load_file`, `save_file` | read a Turtle file from disk into the circuit, or write the circuit to one |
+| `load_file`, `save_file` | read a Turtle file from disk into the circuit, or write the circuit to one. A sound, trace or model that the circuit names by a relative path is looked for beside the loaded file first, and still is after an edit or an undo |
 | `list_element_types` | every element class with its ports, ranges and units |
 | `describe_element` | one class in full: what it is for, every port with its range, unit, choices and description, and the options it takes |
 | `get_graph` | the circuit as JSON: elements, properties, arcs |
@@ -69,11 +69,13 @@ asking the running program:
 | `get_sample`, `set_sample` | the file a player or model element is using, and a different one |
 | `get_diagnostics` | whether the circuit loaded, its size and latency, and `problems`: what an element recovered from |
 | `lint` | static checks for things that compile and still do not do what was meant |
+| `play_keys` | play many keys and velocities in one call and get a table of loudness, pitch, brightness and, with a sentence, whether each is that sound |
 | `check_stability` | run the circuit with random settings of its knobs, all jumping at once, and report any that blow up |
 | `get_profile` | what the circuit says it is: its role, signals and cautions |
 | `note_on`, `note_off`, `all_notes_off` | play the circuit as a keyboard would |
 | `read_outputs` | the live value of every control output, or one node's |
 | `fit_modes` | turn a recording of a struck bell or drum into the modes of a `val:FreeModalBank`; returns a `val:modes` string and a line of Turtle |
+| `trace_sound` | turn a recording of something whose pitch moves fast, such as birdsong or a voice, into a text file of moving partials and noise that a `val:Partials` plays from notes; says how close each call is |
 | `fit_params` | search the circuit's parameters for the settings that sound nearest a recording; reports the values, changes nothing |
 | `render` | render the circuit offline to a wav file; reports peak, RMS and a full analysis |
 | `measure` | measure any wav file: pitch, octave levels, brightness, onsets, clipping, loudness (LUFS, true peak), attack and decay times |
@@ -284,6 +286,7 @@ Before calling a circuit finished, also run `check_stability`.
 |---|---|---|
 | `nothing-reaches-output` | error | nothing is connected to the output, so the circuit is silent |
 | `control-overrides-value` | warning | a value is set on a port that a control arc replaces every block, so it is never used |
+| `port-default-overrides-value` | warning | inside a subcircuit, a value on an element whose port has another default: the default plays, and editing the value does nothing |
 | `knob-overridden` | warning | a parameter is bound to a port that a control arc replaces, so the knob does nothing |
 | `not-heard` | warning | an element has no path to the output, so it cannot be heard |
 | `mixed-rate-arc` | warning | an arc joins an audio port to a control port, so the compiler drops it |
@@ -559,6 +562,7 @@ This table is a start for common jobs. Each port named in it exists; the test
 | `val:ToneStack` | Fender Bassman treble, middle and bass network | `in`, `treble`, `middle`, `bass`, `out` |
 | `val:Reed` | waveguide clarinet voice | `frequency`, `pressure`, `stiffness`, `damping`, `out` |
 | `val:Brass` | lip-reed waveguide trumpet or horn voice | `frequency`, `pressure`, `lip`, `breath`, `damping`, `out` |
+| `val:Mallet` | one smooth push for each note, to strike a modal bank evenly; a shorter contact is a harder strike | `trigger`, `velocity`, `contact`, `touch`, `out` |
 | `val:Shaker` | PhISEM shaken-particle percussion (maracas, cabasa, guiro) | `trigger`, `velocity`, `particles`, `shake`, `sound`, `frequency`, `resonance`, `regularity`, `scrape`, `out` |
 | `val:Pluck` | short plucked-string exciter for a string or comb; position and hardness set the tone | `trigger`, `velocity`, `frequency`, `position`, `hardness`, `out` |
 | `val:TwinTBridge` | bridged-T drum resonator | `frequency`, `decay`, `trigger`, `velocity`, `out` |

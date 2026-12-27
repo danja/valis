@@ -39,6 +39,14 @@ private:
     std::vector<juce::File> saved;
 };
 
+/// The folder of the file a circuit came from, for a ScopedFileSearch; none if it came from no file.
+inline std::vector<juce::File> foldersBeside(const std::string& circuitFile)
+{
+    if (! juce::File::isAbsolutePath(juce::String(circuitFile)))
+        return {};
+    return {juce::File(juce::String(circuitFile)).getParentDirectory()};
+}
+
 /// The folders named by the environment variable VALIS_FILE_DIRS, separated by ':'. It does for a whole process what
 /// ScopedFileSearch does for a thread: valis-song sets it for the Valis plugin it runs inside Transmission, which is
 /// handed the circuit as text and so does not know where the file was.

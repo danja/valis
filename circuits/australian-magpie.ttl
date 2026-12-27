@@ -1,0 +1,98 @@
+# circuits/australian-magpie.ttl
+#
+# The calls of an Australian magpie (Gymnorhina tibicen), one a key.
+#
+# A magpie sings with both sides of its syrinx, often two notes at once, and its
+# pitch and colour change many times a second, which no envelope follows. So this
+# is val:Partials, which makes each call from moving sines and filtered noise. Their
+# movements were traced from recordings with trace_sound; no recording is played.
+#
+#   60 to 64  long warbles, 5 to 6 seconds
+#   65        a high whistle, 3 seconds
+#   66        a phrase of 6 seconds
+#   67        a single bird, 2.5 seconds
+#
+# Any other key plays the nearest call, transposed. A short note is enough: a call
+# plays to its end, unless another note takes over, since Mono is on (one throat).
+# Vary makes every call a little different. Repeat, with Gap, sings while a key is held.
+#
+# Traced from two CC0 recordings on Freesound:
+#   https://freesound.org/s/728269/ by lunasonik (60 to 66)
+#   https://freesound.org/s/231302/ by Metalman101 (67)
+# Written by an agent, peasant, with its /instrument command. Test: tests/engine/MagpieTest.cpp
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix :      <urn:valis:australian-magpie#> .
+
+:australian-magpie a val:Circuit ;
+    rdfs:label "Australian Magpie" ;
+    val:element :calls , :gain , :verb , :lim , :out ;
+    val:arc :a1 , :a2 , :a3 , :a4 .
+
+:calls a val:Partials ;
+    val:file "australian-magpie.partials" ;
+    val:tune 0.0 ;
+    val:speed 1.0 ;
+    val:brightness 0.0 ;
+    val:noise 1.0 ;
+    val:vary 0.3 ;
+    val:velocity 1.0 ;
+    val:keytrack 1.0 ;
+    val:mono 1.0 ;
+    val:oneshot 1.0 ;
+    val:repeat 0.0 ;
+    val:gap 300.0 ;
+    val:seed 1.0 .
+
+:gain a val:Gain ; val:gain 0.0 .
+
+:verb a val:Reverb ;
+    val:size 0.8 ;
+    val:decay 1.2 ;
+    val:damping 0.35 ;
+    val:mix 0.15 .
+
+:lim a val:Limiter ; val:ceiling -0.3 ; val:release 60.0 .
+
+:out a val:Output .
+
+:a1 a val:Arc ; val:from [ val:node :calls ; val:port "out" ] ;
+                val:to   [ val:node :gain  ; val:port "in"  ] .
+:a2 a val:Arc ; val:from [ val:node :gain  ; val:port "out" ] ;
+                val:to   [ val:node :verb  ; val:port "in"  ] .
+:a3 a val:Arc ; val:from [ val:node :verb  ; val:port "out" ] ;
+                val:to   [ val:node :lim   ; val:port "in"  ] .
+:a4 a val:Arc ; val:from [ val:node :lim   ; val:port "out" ] ;
+                val:to   [ val:node :out   ; val:port "in"  ] .
+
+:pTune a val:Param ; val:slot 0 ; val:target :calls ; val:property val:tune ;
+    lv2:name "Tune" ; lv2:symbol "tune" .
+:pSpeed a val:Param ; val:slot 1 ; val:target :calls ; val:property val:speed ;
+    lv2:name "Speed" ; lv2:symbol "speed" .
+:pBrightness a val:Param ; val:slot 2 ; val:target :calls ; val:property val:brightness ;
+    lv2:name "Brightness" ; lv2:symbol "brightness" .
+:pNoise a val:Param ; val:slot 3 ; val:target :calls ; val:property val:noise ;
+    lv2:name "Noise" ; lv2:symbol "noise" .
+:pVary a val:Param ; val:slot 4 ; val:target :calls ; val:property val:vary ;
+    lv2:name "Vary" ; lv2:symbol "vary" .
+:pMono a val:Param ; val:slot 5 ; val:target :calls ; val:property val:mono ;
+    lv2:name "Mono" ; lv2:symbol "mono" .
+:pRepeat a val:Param ; val:slot 6 ; val:target :calls ; val:property val:repeat ;
+    lv2:name "Repeat" ; lv2:symbol "repeat" .
+:pGap a val:Param ; val:slot 7 ; val:target :calls ; val:property val:gap ;
+    lv2:name "Gap" ; lv2:symbol "gap" ; units:unit units:ms .
+:pVerbMix a val:Param ; val:slot 8 ; val:target :verb ; val:property val:mix ;
+    lv2:name "Reverb Mix" ; lv2:symbol "reverbMix" .
+:pVerbDecay a val:Param ; val:slot 9 ; val:target :verb ; val:property val:decay ;
+    lv2:name "Reverb Decay" ; lv2:symbol "reverbDecay" ; units:unit units:s .
+:pVerbSize a val:Param ; val:slot 10 ; val:target :verb ; val:property val:size ;
+    lv2:name "Reverb Size" ; lv2:symbol "reverbSize" .
+:pLevel a val:Param ; val:slot 11 ; val:target :gain ; val:property val:gain ;
+    lv2:name "Level" ; lv2:symbol "level" ; units:unit units:db .
+:pVelocity a val:Param ; val:slot 12 ; val:target :calls ; val:property val:velocity ;
+    lv2:name "Velocity Follow" ; lv2:symbol "velocity" .
+:pCeiling a val:Param ; val:slot 13 ; val:target :lim ; val:property val:ceiling ;
+    lv2:name "Limiter Ceiling" ; lv2:symbol "ceiling" ; units:unit units:db .

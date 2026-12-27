@@ -71,6 +71,7 @@ add_library(valis_core STATIC
   src/dsp/elements/PitchTracker.cpp
   src/dsp/elements/OctaveDivider.cpp
   src/dsp/elements/SampleHold.cpp
+  src/dsp/elements/Partials.cpp
   src/dsp/elements/BurstVCA.cpp
   src/dsp/elements/Utility.cpp
   src/engine/ValisEngine.cpp
@@ -83,6 +84,7 @@ add_library(valis_core STATIC
   src/shot/ShotReport.cpp
   src/shot/SoundIndex.cpp
   src/shot/ModalFit.cpp
+  src/shot/SoundTrace.cpp
   src/shot/EnvelopeTimes.cpp
   src/shot/SpectralDistance.cpp
   src/shot/SectionCompare.cpp

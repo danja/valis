@@ -38,6 +38,12 @@ The [manual](manual/index.md) has case studies for some of them.
   uses a bank of resonators tuned to a chosen object, and `rings-reed.ttl` is a
   waveguide clarinet. [Case study](manual/rings.md).
 
+**Traced**
+
+- `australian-magpie.ttl`: the calls of an Australian magpie, one a key from 60 to 67, made from sines and filtered noise by
+  `val:Partials`. Their movements were traced from two CC0 recordings with `trace_sound` ([how](shot.md#trace)); no recording is played.
+  Written by an agent with peasant's `/instrument`. Test: `tests/engine/MagpieTest.cpp`.
+
 **Granular**
 
 - `grist.ttl`: a grain delay after the Grist plugin in downspout. Grains read a short
@@ -146,7 +152,8 @@ instruments that read as played, not synthesised, so each is a physical model ra
   Play it from C1 to C3. Measured only; the neural check of it did not finish (see the dub-metal report).
 - `dub-delay.ttl`: an echo return for a send: a dotted eighth at 85 bpm (529 ms) on a bucket-brigade delay, with a low cut, wet only.
 - `free-bell.ttl`: eight resonances written one by one in a `val:FreeModalBank` (`val:modes`, hertz:seconds:gain), struck
-  by a noise burst. The pattern for a measured object: run `fit_modes` on a recording and paste the string it returns.
+  by a `val:Mallet` and played from the keyboard: the note tunes the bank, low bells ring longer, and eight voices let them overlap. The pattern for a measured object: run `fit_modes` on a recording and paste the string it returns.
+- `brass-handbell.ttl`: a real handbell, 32 modes fitted to one CC0 recording by `fit_modes`, tuned to the keyboard. An LLM made it from `free-bell.ttl` with these tools.
 - `vocal-guide.ttl`: a plain "ah" voice for a guide track. Deliberately synthetic; keep it out of the final mix.
 
 ## Nursery instruments for a 140 bpm dance track

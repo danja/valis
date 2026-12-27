@@ -1,5 +1,6 @@
 // src/ops/OpDispatcher.cpp
 
+#include "../dsp/ResolveFile.h"
 #include "valis/Ops.h"
 
 #include "valis/Analysis.h"
@@ -21,6 +22,7 @@
 #include "valis/SongTransmission.h"
 #include "valis/SongRender.h"
 #include "valis/Lint.h"
+#include "valis/Loudness.h"
 #include "valis/MidiScore.h"
 #include "valis/ModalFit.h"
 #include "valis/ShotReport.h"
@@ -722,7 +724,7 @@ bool OpDispatcher::syncHistory()
     if (! validate(text).ok)
         return false;
 
-    ctx.history->sync(text);
+    ctx.history->sync(text, circuitFile());
     return true;
 }
 
@@ -739,8 +741,48 @@ OpResult OpDispatcher::recorded(const std::string& label, Run&& run)
     --editDepth;
 
     if (result.ok)
-        ctx.history->record(label, ctx.readTurtle());
+        ctx.history->record(label, ctx.readTurtle(), circuitFile());
     return result;
+}
+
+std::string OpDispatcher::circuitFile() const
+{
+    return ctx.readCircuitFile ? ctx.readCircuitFile() : std::string();
+}
+
+bool OpDispatcher::install(const std::string& turtle, const std::string& file, std::vector<Diagnostic>& diagnostics)
+{
+    const auto before = circuitFile();
+    if (ctx.writeCircuitFile)
+        ctx.writeCircuitFile(file);
+    if (ctx.writeTurtle(turtle, diagnostics))
+        return true;
+    if (ctx.writeCircuitFile)
+        ctx.writeCircuitFile(before);
+    return false;
+}
+
+OpResult OpDispatcher::loadFile(const std::string& path)
+{
+    if (! ctx.writeTurtle)
+        return OpResult::failure("this circuit is read only");
+
+    const auto file = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(path));
+    if (! file.existsAsFile())
+        return OpResult::failure("file not found: " + path);
+
+    return recorded("load " + file.getFileName().toStdString(), [&]
+    {
+        const auto before = ctx.readTurtle ? ctx.readTurtle() : std::string();
+        OpResult result;
+        result.ok = install(file.loadFileAsString().toStdString(), file.getFullPathName().toStdString(), result.diagnostics);
+        if (! result.ok && ctx.readTurtle)                  // or Save would write the refused text over the file that is open
+        {
+            std::vector<Diagnostic> ignored;
+            ctx.writeTurtle(before, ignored);
+        }
+        return result;
+    });
 }
 
 OpResult OpDispatcher::setTurtle(const std::string& turtle)
@@ -812,7 +854,7 @@ OpResult OpDispatcher::undo()
     {
         const auto& last = *ctx.history->current();
         std::vector<Diagnostic> diagnostics;
-        if (! ctx.writeTurtle(last.turtle, diagnostics))
+        if (! install(last.turtle, last.file, diagnostics))
             return OpResult::failure("the circuit's text does not compile and the last good version could not be restored");
         return OpResult::success("{\"version\":" + std::to_string(last.id) + ",\"restored\":" + jsonString(last.label)
                                  + ",\"note\":\"the circuit's text did not compile, so the last version that did was restored\"}");
@@ -825,7 +867,7 @@ OpResult OpDispatcher::undo()
     const auto* target = ctx.history->undo();
 
     std::vector<Diagnostic> diagnostics;
-    if (! ctx.writeTurtle(target->turtle, diagnostics))
+    if (! install(target->turtle, target->file, diagnostics))
     {
         ctx.history->redo();
         OpResult failure = OpResult::failure("the earlier version could not be installed");
@@ -853,7 +895,7 @@ OpResult OpDispatcher::redo()
 
     const auto* target = ctx.history->redo();
     std::vector<Diagnostic> diagnostics;
-    if (! ctx.writeTurtle(target->turtle, diagnostics))
+    if (! install(target->turtle, target->file, diagnostics))
     {
         ctx.history->undo();
         OpResult failure = OpResult::failure("the later version could not be installed");
@@ -1269,9 +1311,12 @@ struct FreshRig
 };
 
 /// Builds a private model, compiler and engine from `turtle`. Nothing live is read, so it is the message thread's
-/// only because it parses and compiles; on a worker it works from a snapshot's text (see CircuitSnapshot).
-OpResult buildFreshRig(const OpContext& ctx, const std::string& turtle, double sampleRate, int block, FreshRig& rig)
+/// only because it parses and compiles; on a worker it works from a snapshot's text (see CircuitSnapshot). The files
+/// it names are read here, and looked for first beside `circuitFile`.
+OpResult buildFreshRig(const OpContext& ctx, const std::string& turtle, const std::string& circuitFile, double sampleRate, int block,
+                       FreshRig& rig)
 {
+    const dsp::ScopedFileSearch search(dsp::foldersBeside(circuitFile));
     if (ctx.ontology == nullptr || ctx.registry == nullptr)
         return OpResult::failure("no ontology or registry");
     if (turtle.empty())
@@ -1367,7 +1412,7 @@ std::unique_ptr<RenderJob> OpDispatcher::beginRender(const std::string& path, do
         failure = OpResult::failure("no circuit is loaded");
         return nullptr;
     }
-    if (auto built = buildFreshRig(ctx, ctx.readTurtle(), impl->sampleRate, kBlock, impl->rig); ! built.ok)
+    if (auto built = buildFreshRig(ctx, ctx.readTurtle(), circuitFile(), impl->sampleRate, kBlock, impl->rig); ! built.ok)
     {
         failure = std::move(built);
         return nullptr;
@@ -2371,6 +2416,7 @@ CircuitSnapshot OpDispatcher::snapshot() const
     if (snap.loaded)
     {
         snap.turtle = ctx.readTurtle();
+        snap.circuitFile = circuitFile();
         snap.params = listParams();
     }
     return snap;
@@ -2454,7 +2500,7 @@ OpResult OpDispatcher::fitParams(const CircuitSnapshot& snap, const std::string&
     const auto distanceAt = [&](const std::vector<double>& unit, OpResult& failure) -> double
     {
         FreshRig rig;
-        if (auto built = buildFreshRig(ctx, snap.turtle, rate, kBlock, rig); ! built.ok)
+        if (auto built = buildFreshRig(ctx, snap.turtle, snap.circuitFile, rate, kBlock, rig); ! built.ok)
         {
             failure = built;
             return -1.0;
@@ -2645,6 +2691,203 @@ OpResult OpDispatcher::fitModes(const std::string& path, int modes, double secon
                              + "}");
 }
 
+OpResult OpDispatcher::traceRecording(const std::string& path, const std::string& output, const TraceOptions& options, bool append) const
+{
+    if (path.empty() || output.empty())
+        return OpResult::failure("trace_sound needs the path of a recording and an output file, such as calls.partials");
+    if (options.firstKey < 0 || options.firstKey > 127 || options.maxCalls < 1 || options.lowHz < 20.0 || options.highHz <= options.lowHz
+        || (options.endSeconds > 0.0 && options.endSeconds <= options.startSeconds))
+        return OpResult::failure("first_key lies in 0 to 127, calls is at least 1, low is at least 20 and below high, and end is after start");
+
+    // The calls already there, which also says whether the file is a trace.
+    const juce::File target(juce::File::isAbsolutePath(juce::String(output)) ? juce::File(juce::String(output))
+                                                                             : juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(output)));
+    std::vector<TraceCall> calls;
+    std::string error;
+    if (target.exists() && ! (target.existsAsFile() && parseTraces(target.loadFileAsString().toStdString(), calls, error)))
+        return OpResult::failure(target.getFullPathName().toStdString() + " exists and is not a trace, so it was left alone");
+    if (! append)
+        calls.clear();
+    TraceOptions asked = options;
+    for (const auto& call : calls)
+        asked.firstKey = std::max(asked.firstKey, call.key + 1);
+
+    double rate = 0.0;
+    std::vector<float> mono;
+    if (! readMonoFile(path, 120.0, rate, mono, error))
+        return OpResult::failure(error);
+    const auto traced = traceSound(mono, rate, asked);
+    if (traced.empty())
+        return OpResult::failure("nothing stands out from the background between " + number(options.lowHz) + " and " + number(options.highHz)
+                                 + " Hz. Lower threshold, or widen low and high, or choose a cleaner recording.");
+    if (asked.firstKey + static_cast<int>(traced.size()) > 128)
+        return OpResult::failure("the keys run out: " + std::to_string(traced.size()) + " calls from key " + std::to_string(asked.firstKey));
+
+    std::string rows;
+    const auto stem = juce::File::createFileWithoutCheckingPath(juce::String(path)).getFileNameWithoutExtension().replaceCharacter(' ', '-').toStdString();
+    for (const auto& t : traced)
+    {
+        calls.push_back(t.call);
+        calls.back().name = stem + "@" + number(std::round(t.startSeconds * 100.0) / 100.0);
+        rows += std::string(rows.empty() ? "" : ",") + "{\"key\":" + std::to_string(t.call.key) + ",\"startSeconds\":" + number(t.startSeconds)
+              + ",\"seconds\":" + number(t.call.seconds) + ",\"partials\":" + std::to_string(t.call.partials.size())
+              + ",\"toneHz\":[" + number(std::round(t.lowestHz)) + "," + number(std::round(t.highestHz)) + "]"
+              + ",\"aboveBackgroundDb\":" + number(t.aboveBackgroundDb) + ",\"noiseShare\":" + number(t.noiseShare)
+              + ",\"agreement\":" + number(std::round(t.agreement * 1000.0) / 1000.0) + "}";
+    }
+    target.getParentDirectory().createDirectory();
+    if (! target.replaceWithText("# Traced by trace_sound. val:Partials plays it; include/valis/SoundTrace.h in Valis says how to read it.\n" + juce::String(tracesToString(calls)), false, false, "\n"))
+        return OpResult::failure("cannot write " + target.getFullPathName().toStdString());
+    return OpResult::success("{\"file\":" + jsonString(target.getFullPathName().toStdString()) + ",\"calls\":[" + rows + "],\"callsInFile\":" + std::to_string(calls.size())
+                             + ",\"turtle\":" + jsonString(":calls a val:Partials ; val:file \"" + target.getFileName().toStdString() + "\" .") + "}");
+}
+
+OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<int>& notes, const std::vector<double>& velocities,
+                                double seconds, const std::string& sentence, const std::string& folder) const
+{
+    constexpr double kRate = 48000.0;
+    constexpr double kSilentDb = -90.0;
+
+    if (! snap.loaded)
+        return OpResult::failure("no circuit is loaded");
+    if (notes.empty() || velocities.empty())
+        return OpResult::failure("play_keys needs at least one key and one velocity");
+    if (notes.size() * velocities.size() > kMostKeyRenders)
+        return OpResult::failure("that is " + std::to_string(notes.size() * velocities.size()) + " renders and " + std::to_string(kMostKeyRenders)
+                                 + " is the most for one call: give fewer keys or velocities");
+    for (const int note : notes)
+        if (note < 0 || note > 127)
+            return OpResult::failure("a key lies in 0 to 127, and " + std::to_string(note) + " does not");
+    for (const double velocity : velocities)
+        if (! (velocity > 0.0 && velocity <= 1.0))
+            return OpResult::failure("a velocity lies above 0 and up to 1, and " + number(velocity) + " does not");
+    if (! (seconds >= 0.25 && seconds <= 20.0))
+        return OpResult::failure("seconds lies in 0.25 to 20");
+    if (! sentence.empty())
+        if (std::string reason; ! shotCanListen(reason))
+            return OpResult::failure(reason);
+
+    const auto decibels = [](double x) { return x > 0.0 ? 20.0 * std::log10(x) : -120.0; };
+    const auto tenth = [](double x) { return number(std::round(x * 10.0) / 10.0); };
+
+    struct Row { int note; double velocity, lufs, hz; bool silent; StereoAudio audio; };
+    std::vector<Row> played;
+    std::string rows;
+    const auto total = static_cast<std::size_t>(seconds * kRate);
+
+    for (const double velocity : velocities)
+        for (const int note : notes)
+        {
+            FreshRig rig;
+            if (auto built = buildFreshRig(ctx, snap.turtle, snap.circuitFile, kRate, 512, rig); ! built.ok)
+                return built;
+
+            BlockRun run;
+            run.sampleRate = kRate;
+            Row row{note, velocity, -120.0, 0.0, false, {}};
+            renderBlocks(rig.engine, std::vector<float>(total, 0.0f),
+                         {{0, true, note, static_cast<float>(velocity)}, {static_cast<long long>(static_cast<double>(total) * 0.8), false, note, 0.0f}},
+                         run, row.audio);
+            row.audio.sampleRate = kRate;
+
+            const auto report = analyseSignal(row.audio.left, row.audio.right, kRate);
+            row.lufs = measureLoudness(row.audio.left, row.audio.right, kRate).integratedLufs;
+            row.silent = decibels(report.peak) < kSilentDb;
+            row.hz = report.pitch.found && ! row.silent ? report.pitch.hz : 0.0;
+
+            rows += std::string(rows.empty() ? "" : ",") + "{\"key\":" + std::to_string(note) + ",\"name\":" + jsonString(noteName(note)) + ",\"velocity\":" + number(velocity)
+                  + ",\"peakDb\":" + tenth(decibels(report.peak)) + ",\"lufs\":" + tenth(row.lufs)
+                  + ",\"pitch\":" + (report.pitch.found ? jsonString(noteName(report.pitch.midiNote)) : std::string("null"))
+                  + ",\"pitchHz\":" + (report.pitch.found ? tenth(report.pitch.hz) : std::string("null"))
+                  + ",\"centroidHz\":" + number(std::round(report.centroidHz));
+            if (report.clipped > 0)
+                rows += ",\"clipped\":" + std::to_string(report.clipped);
+            if (report.nonFinite > 0)
+                rows += ",\"nonFinite\":" + std::to_string(report.nonFinite);
+
+            if (! folder.empty() || ! sentence.empty())
+            {
+                const auto name = juce::String("key") + juce::String(note) + "-v" + juce::String(number(velocity));
+                const juce::TemporaryFile scratch(".wav");
+                const auto file = folder.empty() ? scratch.getFile()
+                                                 : juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(folder)).getChildFile(name + ".wav");
+                std::string error;
+                if (! writeWavFile(file.getFullPathName().toStdString(), row.audio, error))
+                    return OpResult::failure(error);
+                if (! folder.empty())
+                    rows += ",\"path\":" + jsonString(file.getFullPathName().toStdString());
+                if (! sentence.empty())
+                {
+                    const auto heard = shotIs(file.getFullPathName().toStdString(), sentence);
+                    if (! heard.ok)
+                        return OpResult::failure(heard.error);
+                    const auto answer = juce::JSON::parse(juce::String::fromUTF8(heard.json.c_str()));
+                    rows += ",\"verdict\":" + jsonString(answer["verdict"].toString().toStdString())
+                          + ",\"share\":" + number(std::round(static_cast<double>(answer["share"]) * 1000.0) / 1000.0);
+                }
+            }
+            rows += "}";
+            played.push_back(std::move(row));
+        }
+
+    // What the rows say together. Loudness is compared at the hardest velocity, where the instrument is at its fullest.
+    std::vector<std::string> remarks;
+    const double hardest = *std::max_element(velocities.begin(), velocities.end());
+    const Row* loudest = nullptr;
+    const Row* quietest = nullptr;
+    std::string silent;
+    for (const auto& row : played)
+    {
+        if (row.silent)
+        {
+            silent += (silent.empty() ? "" : ", ") + std::to_string(row.note) + " at " + number(row.velocity);
+            continue;
+        }
+        if (row.velocity < hardest)
+            continue;
+        if (loudest == nullptr || row.lufs > loudest->lufs) loudest = &row;
+        if (quietest == nullptr || row.lufs < quietest->lufs) quietest = &row;
+    }
+    if (! silent.empty())
+        remarks.push_back("silent: key " + silent);
+
+    // A transposed instrument: most keys are off by one interval, whatever the octave, which an estimator may mistake.
+    int off[12] = {}, pitched = 0;
+    for (const auto& row : played)
+        if (row.hz > 0.0)
+        {
+            const double semitones = 12.0 * std::log2(row.hz / 440.0) + 69.0 - row.note;
+            ++off[((static_cast<int>(std::lround(semitones)) % 12) + 12) % 12];
+            ++pitched;
+        }
+    const int common = static_cast<int>(std::max_element(off, off + 12) - off);
+    if (common != 0 && off[common] >= 3 && 2 * off[common] > pitched)
+        remarks.push_back("out of tune with the keys: on " + std::to_string(off[common]) + " of " + std::to_string(pitched) + " the pitch heard is "
+                          + std::to_string(common) + " semitones above the key's (or " + std::to_string(12 - common)
+                          + " below), octaves aside. If a key should sound its own note, multiply the pitch by " + number(std::round(std::pow(2.0, -common / 12.0) * 1.0e4) / 1.0e4)
+                          + ", or by twice that");
+
+    const auto alike = [](const Row& a, const Row& b) { return ! a.silent && a.audio.left == b.audio.left && a.audio.right == b.audio.right; };
+    for (std::size_t i = 0; i < played.size(); ++i)
+        for (std::size_t j = i + 1; j < played.size(); ++j)
+        {
+            const auto &a = played[i], &b = played[j];
+            if (a.velocity == b.velocity && a.note != b.note && alike(a, b))
+                remarks.push_back("keys " + std::to_string(a.note) + " and " + std::to_string(b.note) + " sound exactly the same: the note does not reach the pitch there, or a port has reached the end of its range");
+            else if (a.note == b.note && a.velocity != b.velocity && alike(a, b))
+                remarks.push_back("key " + std::to_string(a.note) + " sounds exactly the same at velocities " + number(a.velocity) + " and " + number(b.velocity));
+        }
+
+    std::string json = "{\"seconds\":" + number(seconds) + ",\"rows\":[" + rows + "]";
+    if (loudest != nullptr && loudest != quietest)
+        json += ",\"loudness\":{\"velocity\":" + number(hardest) + ",\"spreadLu\":" + tenth(loudest->lufs - quietest->lufs)
+              + ",\"loudestKey\":" + std::to_string(loudest->note) + ",\"quietestKey\":" + std::to_string(quietest->note) + "}";
+    json += ",\"remarks\":[";
+    for (std::size_t i = 0; i < remarks.size() && i < 12; ++i)
+        json += (i == 0 ? "" : ",") + jsonString(remarks[i]);
+    return OpResult::success(json + "]}");
+}
+
 OpResult OpDispatcher::checkStability(int trials, double seconds, int note) const
 {
     return checkStability(snapshot(), trials, seconds, note);
@@ -2704,7 +2947,7 @@ OpResult OpDispatcher::checkStability(const CircuitSnapshot& snap, int trials, d
         trial.seed = t;   // 0 is the declared settings
 
         FreshRig rig;
-        if (auto built = buildFreshRig(ctx, snap.turtle, kRate, kBlock, rig); ! built.ok)
+        if (auto built = buildFreshRig(ctx, snap.turtle, snap.circuitFile, kRate, kBlock, rig); ! built.ok)
             return built;
 
         dsp::Random random(static_cast<std::uint32_t>(t) * 2654435761u + 0x9E3779B9u);

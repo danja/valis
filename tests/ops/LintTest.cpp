@@ -294,6 +294,34 @@ void testTheJson()
 }
 
 /// The shipped circuits are what an agent starts from. They have to pass their own lint.
+void testAValueUnderAPortDefaultIsFound()
+{
+    const auto voice = [](const std::string& port, const std::string& cutoff, const std::string& instance)
+    {
+        return lintText(R"(
+:V a val:Subcircuit ;
+  lv2:port [ a lv2:InputPort , lv2:AudioPort ; lv2:symbol "in" ; val:node :f ; val:port "in" ] ,
+           [ a lv2:OutputPort , lv2:AudioPort ; lv2:symbol "out" ; val:node :f ; val:port "out" ] ,
+           [ a lv2:InputPort , lv2:ControlPort ; lv2:symbol "tone" ;)" + port + R"( lv2:minimum 20.0 ; lv2:maximum 20000.0 ; val:node :f ; val:port "cutoff" ] ;
+  val:element :f .
+:f a val:OnePole)" + cutoff + R"( .
+:c a val:Circuit ; rdfs:label "V" ; val:element :in , :v , :out ; val:arc :a1 , :a2 .
+:in a val:Input .
+:v a :V)" + instance + R"( .
+:out a val:Output .
+:a1 a val:Arc ; val:from [ val:node :in ; val:port "left" ] ; val:to [ val:node :v ; val:port "in" ] .
+:a2 a val:Arc ; val:from [ val:node :v ; val:port "out" ] ; val:to [ val:node :out ; val:port "in" ] .
+)");
+    };
+    const char* const code = "port-default-overrides-value";
+    assert(count(voice(" lv2:default 900.0 ;", " ; val:cutoff 5000.0", ""), code) == 1);
+    assert(count(voice(" lv2:default 900.0 ;", " ; val:cutoff 5000.0", " ; val:voices 4"), code) == 1);        // once, not once a voice
+    assert(count(voice(" lv2:default 900.0 ;", " ; val:cutoff 5000.0", " ; val:tone 700.0"), code) == 1);      // dead all the same
+    assert(count(voice(" lv2:default 900.0 ;", " ; val:cutoff 900.0", ""), code) == 0);                        // said twice, and true
+    assert(count(voice(" lv2:default 900.0 ;", "", ""), code) == 0);
+    assert(count(voice("", " ; val:cutoff 5000.0", ""), code) == 0);                                           // no default: the value is it
+}
+
 void testEveryShippedExampleIsClean()
 {
     int checked = 0, dirty = 0;
@@ -346,6 +374,7 @@ int main()
     testDuplicateParameterSymbols();
     testMissingProfileIsOnlyInformation();
     testTheJson();
+    testAValueUnderAPortDefaultIsFound();
     testEveryShippedExampleIsClean();
 
     std::puts("LintTest PASSED");

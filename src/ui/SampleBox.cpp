@@ -48,6 +48,7 @@ void SampleBox::chooseFile()
 {
     const bool model = kind == Kind::Model;
 
+    const dsp::ScopedFileSearch search(dsp::foldersBeside(processor.getCircuitFile().toStdString()));
     // Start where the file was, if that directory exists here.
     auto start = dsp::resolveFile(processor.sampleFor(nodeId)).getParentDirectory();
     if (! start.isDirectory())

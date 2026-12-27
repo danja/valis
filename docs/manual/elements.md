@@ -412,6 +412,11 @@ FM matrix. Nonlinear.
 
 | symbol | name | default | range | unit |
 |---|---|---|---|---|
+| `detune2` | Detune 2 | 0 | -100 to 100 | ct |
+| `level2` | Level 2 | 99 | 0 to 99 |  |
+| `amp2` | Amp 2 | 1 | 0 to 1 |  |
+| `carrier2` | Carrier 2 | 0 | 0 to 1 |  |
+| `ratio3` | Ratio 3 | 1 | 0 to 32 |  |
 | `detune3` | Detune 3 | 0 | -100 to 100 | ct |
 | `level3` | Level 3 | 99 | 0 to 99 |  |
 | `amp3` | Amp 3 | 1 | 0 to 1 |  |
@@ -477,11 +482,6 @@ FM matrix. Nonlinear.
 | `amp1` | Amp 1 | 1 | 0 to 1 |  |
 | `carrier1` | Carrier 1 | 0 | 0 to 1 |  |
 | `ratio2` | Ratio 2 | 1 | 0 to 32 |  |
-| `detune2` | Detune 2 | 0 | -100 to 100 | ct |
-| `level2` | Level 2 | 99 | 0 to 99 |  |
-| `amp2` | Amp 2 | 1 | 0 to 1 |  |
-| `carrier2` | Carrier 2 | 0 | 0 to 1 |  |
-| `ratio3` | Ratio 3 | 1 | 0 to 32 |  |
 
 ## val:FMOperator
 
@@ -566,6 +566,7 @@ Linear.
 |---|---|---|---|---|
 | `tune` | Tune | 1 | 0.25 to 4 |  |
 | `decay` | Decay | 1 | 0.1 to 10 |  |
+| `size` | Size | 0 | 0 to 1 |  |
 
 ## val:FreqAnalyzer
 
@@ -785,6 +786,21 @@ Nonlinear.
 | `ceiling` | Ceiling | -0.3 | -24 to 0 | dB |
 | `release` | Release | 60 | 1 to 1000 | ms |
 
+## val:Mallet
+
+Nonlinear.
+
+**Audio out**: `out`
+
+**Controls**
+
+| symbol | name | default | range | unit |
+|---|---|---|---|---|
+| `trigger` | Trigger | -1 | -1 to 1 |  |
+| `velocity` | Velocity | -1 | -1 to 1 |  |
+| `contact` | Contact | 0.1 | 0.02 to 20 | ms |
+| `touch` | Touch | 0.5 | 0 to 1 |  |
+
 ## val:MidiCC
 
 Nonlinear.
@@ -981,6 +997,30 @@ Linear.
 | symbol | name | default | range | unit |
 |---|---|---|---|---|
 | `pan` | Pan | 0 | -1 to 1 |  |
+
+## val:Partials
+
+Nonlinear.
+
+**Audio out**: `out`
+
+**Controls**
+
+| symbol | name | default | range | unit |
+|---|---|---|---|---|
+| `tune` | Tune | 0 | -24 to 24 |  |
+| `speed` | Speed | 1 | 0.1 to 8 |  |
+| `brightness` | Brightness | 0 | -12 to 12 |  |
+| `noise` | Noise | 1 | 0 to 4 |  |
+| `vary` | Vary | 0.3 | 0 to 1 |  |
+| `velocity` | Velocity | 1 | 0 to 1 |  |
+| `keytrack` | Key track | 1 | 0 to 1 |  |
+| `mono` | Mono | 0 | 0 to 1 |  |
+| `oneshot` | One shot | 1 | 0 to 1 |  |
+| `release` | Release | 60 | 1 to 5000 | ms |
+| `repeat` | Repeat | 0 | 0 to 1 |  |
+| `gap` | Gap | 300 | 0 to 10000 | ms |
+| `seed` | Seed | 1 | 0 to 65535 |  |
 
 ## val:Phaser
 

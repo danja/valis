@@ -77,7 +77,7 @@
 :b a val:Bow ; val:velocity 0.5 ; val:damping 0.3 ; val:position 0.09 .
 
 # The coupling depth, and the same amount coming back the other way.
-:cross a val:Gain ; val:gain -6.0 .
+:cross a val:Gain .
 :backA a val:Gain ; val:gain -6.0 .
 
 # The loop needs a unit delay to be causal, which is the compiler's rule for

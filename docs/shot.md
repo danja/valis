@@ -92,6 +92,35 @@ rain is a low rumble. Kits are the weak spot, where a snare, a hat or a crash wa
 
 The idea of searching a library this way is [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI)'s. No code was taken from it.
 
+### trace
+
+Turns a recording into a playable trace: a text file of partials (sines whose pitch and level move) and of the noise between them, which
+`val:Partials` makes into sound again from MIDI notes. The recording is not in it.
+
+```sh
+valis-shot trace magpie.ogg magpie.partials --low 700 --calls 6
+valis-shot trace other.ogg magpie.partials --append --start 1 --end 7
+```
+
+Each stretch that stands out from the background becomes a call on a key of its own. The reply gives, for each:
+
+| Field | Meaning | Warning sign |
+|---|---|---|
+| `agreement` | correlation of the wave of the partials with the recording's, 1 when they are the same | under 0.7: noisy, distant, or two birds at once |
+| `aboveBackgroundDb` | the loudest moment over the background | under 30: quiet partials are lost |
+| `noiseShare` | the part of the power that is noise | |
+| `toneHz` | the range that holds nine tenths of the tone | not the range you expected: something else was singing |
+
+* `--gap` (0.15 s) ends a call: 0.04 cuts a phrase into its notes. `--longest` (6 s) cuts a long one.
+* `--low` and `--high` (300 and 12000 Hz) set aside what lies outside, such as wind.
+* The background is taken out, so a trace of a field recording is dry. Give it a val:Reverb.
+* The phase of each partial is followed as well as its pitch, because a growl or a trill is partials that beat.
+* It tries three analysis windows (11, 21 and 43 ms) for each call and keeps the one that agrees best.
+* A fast slide loses about a tenth of its level, and a click is spread over the window.
+
+Tried on 27 December 2026 with four phrases of Australian magpies from [Freesound](https://freesound.org/): agreement 0.91 to 0.96, and `is` heard "the
+song of an Australian magpie" in all four, at a share of 0.99 to 1.00. The recordings themselves scored 1.00.
+
 ### Matching a recording with the circuit's own knobs
 
 `fit_params` (MCP) or `OpDispatcher::fitParams` plays one note, scores the render against a recording by spectral

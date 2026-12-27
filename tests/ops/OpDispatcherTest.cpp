@@ -1243,7 +1243,7 @@ void testFitModes()
     auto ops = host.ops();
     const auto path = std::string(VALIS_ROOT_DIR) + "/build/op-fitmodes-test.wav";
 
-    const auto rendered = ops.render(path, 3.0, 48000.0, 60, 1.0);
+    const auto rendered = ops.render(path, 3.0, 48000.0, 84, 1.0);     // the key at which the modes sound as written
     assert(rendered.ok);
 
     // The bell must not clip: a clipped recording has sum and difference tones that are not in the bank.

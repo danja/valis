@@ -25,6 +25,9 @@ struct FittedMode
 /// peak, for up to 1.5 seconds. Modes closer than about 10 Hz are merged into the stronger, and a mode that rings
 /// for under about 0.1 second is measured coarsely, since the analysis window is 85 ms long. Returns an empty
 /// list for silence or a recording under 4096 samples.
+///
+/// A subspace method (ESPRIT in bands of 100 Hz, over 5 seconds) was tried on 27 December 2026 on four recordings of
+/// handbells. It came no nearer: 4.7 to 9.1 dB from them against 5.5 to 8.9 for this one, better on two and worse on two.
 std::vector<FittedMode> fitModes(const std::vector<float>& mono, double sampleRate, int maxModes);
 
 /// The same modes written as a val:modes value: "hertz:seconds:gain" apiece, separated by spaces.
