@@ -614,6 +614,12 @@ public:
         // a semitone sharp. It is already very dark by then.
         loss.setPole(waveguide::poleAtRate(std::clamp(0.4f + 0.45f * damping, 0.05f, 0.85f), sampleRate));
 
+        // The tuning below was measured with the blocker's corner at 38 Hz, and at middle C and above its phase is part of
+        // it. Under that the corner goes down with the note, which holds the phase where it was measured.
+        const float corner = std::min(1.0f, frequency / kBlockerFollowsBelow);
+        feedbackBlock.setCorner(sampleRate, corner);
+        outputBlock.setCorner(sampleRate, corner);
+
         // The jet delay is inside the feedback loop, so the loop is longer than
         // the air column and the instrument would play sharp. The correction is
         // measured rather than derived: see tests/dsp/FluteTest.cpp, which
@@ -711,6 +717,7 @@ private:
     static constexpr float kTuningConstant = 1.2006f;
 
     /// And then across the playing range, in kilohertz.
+    static constexpr float kBlockerFollowsBelow = 261.6f;
     static constexpr float kResidualQuadratic = 21.85f;
     static constexpr float kResidualLinear    = -10.57f;
     static constexpr float kResidualConstant  = 3.80f;

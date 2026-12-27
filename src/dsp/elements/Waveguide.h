@@ -151,6 +151,10 @@ public:
     /// Sets the corner to the same frequency at every rate (about 38 Hz); see poleAtRate.
     void prepare(double rate) noexcept { coefficient = poleAtRate(kDesignCoefficient, rate); }
 
+    /// Moves the corner to `fraction` of that frequency. In a loop the corner has to stay well under the note: near it
+    /// the blocker advances the phase, which plays sharp, and takes the gain that keeps the note going.
+    void setCorner(double rate, float fraction) noexcept { coefficient = std::pow(kDesignCoefficient, static_cast<float>(kDesignRate / rate) * fraction); }
+
     float process(float input) noexcept
     {
         const float output = input - previous + coefficient * state;

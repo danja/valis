@@ -347,6 +347,26 @@ void testHoldsPitchAtOtherRates()
     }
 }
 
+/// An organ pipe goes two octaves below a flute. There the loop's DC blocker, whose corner was fixed at 38 Hz, took the note
+/// itself: C2 was silent and E2 38 cents sharp.
+void testSpeaksInTheBass()
+{
+    for (const double rate : {44100.0, 48000.0, 96000.0})
+        for (const double hz : {65.4, 82.4, 110.0, 146.8})
+        {
+            ElementTestFixture rig("Flute", rate);
+            rig.set("frequency", static_cast<float>(hz));
+            rig.set("pressure", 0.6f);
+            std::vector<float> out;
+            for (int i = 0; i < static_cast<int>(2.5 * rate / 4096); ++i)
+                out = rig.run(std::vector<float>(4096, 0.0f));
+            const double cents = 1200.0 * std::log2(fineDominantFrequency(out, rate, hz) / hz);
+            const float level = ElementTestFixture::measureRms(out);
+            std::printf("  flute %.1f Hz at %.0f Hz: %+.1f cents, rms %.3f\n", hz, rate, cents, level);
+            assert(std::abs(cents) < 18.0 && level > 0.1f);
+        }
+}
+
 int main()
 {
     testSilentUntilBlown();
@@ -358,6 +378,7 @@ int main()
     testBreathNoiseFollowsPressure();
     testSoundsTheSameAtOtherRates();
     testHoldsPitchAtOtherRates();
+    testSpeaksInTheBass();
 
     std::printf("FluteTest PASSED\n");
     return 0;
