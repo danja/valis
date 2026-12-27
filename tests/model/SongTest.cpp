@@ -193,6 +193,9 @@ int main()
     // Two stems of one name, from IRIs that differ only in their namespace.
     assert(fails(std::string(kGood) + "<urn:other#bass> a val:Part ; val:circuit \"x.ttl\" .\n:s val:hasPart <urn:other#bass> .",
                  "two stems are called bass"));
+    // A part and a section of one name are one subject with two levels: a rain part was mixed 31 dB too loud this way.
+    assert(fails(without(":kit-echo a val:Return", ":verse a val:Part ; val:recorded true ; val:level -33 . :s val:hasPart :verse .\n:kit-echo a val:Return"),
+                 "part verse has the same name as a section"));
 
     // A song with no parts or no sections is refused, not accepted empty.
     assert(fails(":s a val:Song ; val:tempo 100 ; val:hasSection :a .\n:a a val:Section ; val:index 1 ; val:bars 4 .",

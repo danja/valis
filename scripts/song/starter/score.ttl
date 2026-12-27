@@ -1,0 +1,96 @@
+# score.ttl
+#
+# "TITLE": the notes, as chords, patterns and a plan of who plays what where. Every pattern here is in 4/4 with sixteen steps to a bar:
+# x is a hit, X an accented hit, . a rest, and | is only there for the eye.
+
+@prefix val:  <http://purl.org/stuff/valis/> .
+@prefix :     <urn:song:SLUG-score#> .
+
+:score a val:Score ; val:seed 1 ;
+    val:progression "Am F C G" ;                       # a chord a bar, from the start of each section; a play may have its own
+    val:hasChord :Am , :F , :C , :G ;
+    val:hasPattern :beat , :lift , :hats , :fill , :walk , :push , :held , :comp , :tune , :hook ;
+    val:hasFeel :kit-feel , :bass-feel , :keys-feel , :lead-feel ;
+    val:hasPlay :p1 , :p2 , :p3 , :p4 , :p5 , :p6 , :p7 , :p8 , :p9 , :p10 , :p11 , :p12 , :p13 , :p14 , :p15 , :p16 , :p17 , :p18 , :p19 , :p20 .
+
+# Chords: the root is for the bass, the tones are the voicing, as MIDI keys (60 is middle C).
+:Am a val:Chord ; val:root 33 ; val:tones "57 60 64" .
+:F  a val:Chord ; val:root 29 ; val:tones "57 60 65" .
+:C  a val:Chord ; val:root 36 ; val:tones "55 60 64" .
+:G  a val:Chord ; val:root 31 ; val:tones "55 59 62" .
+
+# The kit: 36 kick, 38 snare, 42 closed hat, 46 open hat, 41 to 50 toms, 49 crash.
+:beat a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X...|....|x.x.|...." ; val:velocity 100 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..." ; val:velocity 90 ] ,
+    [ val:key 42 ; val:steps "x.x.|x.x.|x.x.|x.x." ; val:velocity 60 ] .
+:lift a val:Pattern ; val:hasLane
+    [ val:key 36 ; val:steps "X..x|....|x.x.|..x." ; val:velocity 104 ] ,
+    [ val:key 38 ; val:steps "....|X...|....|X..x" ; val:velocity 96 ] ,
+    [ val:key 42 ; val:steps "xxx.|xxx.|xxx.|xxx." ; val:velocity 62 ] ,
+    [ val:key 46 ; val:steps "...x|...x|...x|...x" ; val:velocity 64 ] .
+:hats a val:Pattern ; val:hasLane
+    [ val:key 42 ; val:steps "x...|x...|x...|x.x." ; val:velocity 56 ] .
+:fill a val:Pattern ; val:hasLane
+    [ val:key 45 ; val:steps "....|....|..xx|...." ; val:velocity 92 ] ,
+    [ val:key 41 ; val:steps "....|....|....|x.xx" ; val:velocity 100 ] .
+
+# The bass
+:walk a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x...|....|x...|...." ; val:length 6 ; val:velocity 96 ] ,
+    [ val:voice "root" ; val:steps "....|....|....|..x." ; val:length 2 ; val:octave 1 ; val:velocity 80 ] .
+:push a val:Pattern ; val:hasLane
+    [ val:voice "root" ; val:steps "x..x|..x.|x..x|..x." ; val:length 2 ; val:velocity 100 ] .
+
+# Chords, held and played
+:held a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|....|....|...." ; val:length 16 ; val:gate 0.96 ; val:velocity 72 ] .
+:comp a val:Pattern ; val:hasLane
+    [ val:voice "chord" ; val:steps "x...|..x.|....|x..." ; val:length 3 ; val:velocity 78 ] .
+
+# Tunes: four bars, a lane for each key.
+:tune a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:key 76 ; val:steps "x...|....|....|....|....|....|....|....|x...|....|....|....|....|....|....|...." ; val:length 4 ] ,
+    [ val:key 74 ; val:steps "....|..x.|....|....|....|....|....|....|....|..x.|....|....|x...|....|....|...." ; val:length 4 ] ,
+    [ val:key 72 ; val:steps "....|....|x...|....|x...|....|....|....|....|....|x...|....|....|....|....|...." ; val:length 6 ] ,
+    [ val:key 69 ; val:steps "....|....|....|....|....|....|x...|....|....|....|....|....|....|....|....|...." ; val:length 6 ] ,
+    [ val:key 71 ; val:steps "....|....|....|....|....|....|....|....|....|....|....|....|....|....|x...|...." ; val:length 6 ] .
+:hook a val:Pattern ; val:bars 4 ; val:hasLane
+    [ val:key 81 ; val:steps "X..x|....|....|....|....|....|....|....|X...|....|x...|....|....|....|....|...." ; val:length 4 ] ,
+    [ val:key 79 ; val:steps "....|..x.|....|....|X..x|....|....|....|....|..x.|....|..x.|....|....|....|...." ; val:length 3 ] ,
+    [ val:key 77 ; val:steps "....|....|x...|....|....|....|....|....|....|....|....|....|....|....|....|...." ; val:length 6 ] ,
+    [ val:key 76 ; val:steps "....|....|....|....|....|..x.|....|....|....|....|....|....|X...|....|....|...." ; val:length 6 ] ,
+    [ val:key 74 ; val:steps "....|....|....|....|....|....|x...|....|....|....|....|....|....|....|x...|...." ; val:length 6 ] .
+
+# How loosely each part is played
+:kit-feel  a val:Feel ; val:part "kit"  ; val:timing 4 ; val:velocity 5 ; val:swing 0.53 .
+:bass-feel a val:Feel ; val:part "bass" ; val:timing 5 ; val:velocity 4 .
+:keys-feel a val:Feel ; val:part "keys" ; val:timing 7 ; val:velocity 6 .
+:lead-feel a val:Feel ; val:part "lead" ; val:timing 8 ; val:velocity 6 .
+
+# The plan: which part plays which pattern in which section. This is the arrangement.
+:p1  a val:Play ; val:section "intro"    ; val:part "keys" ; val:pattern :comp .
+:p2  a val:Play ; val:section "intro"    ; val:part "kit"  ; val:pattern :hats ; val:fromBar 3 .
+
+:p3  a val:Play ; val:section "verse"    ; val:part "kit"  ; val:pattern :beat .
+:p4  a val:Play ; val:section "verse"    ; val:part "bass" ; val:pattern :walk .
+:p5  a val:Play ; val:section "verse"    ; val:part "keys" ; val:pattern :comp .
+:p6  a val:Play ; val:section "verse"    ; val:part "lead" ; val:pattern :tune ; val:fromBar 5 .
+:p7  a val:Play ; val:section "verse"    ; val:part "kit"  ; val:pattern :fill ; val:fromBar 8 .
+
+:p8  a val:Play ; val:section "chorus"   ; val:part "kit"  ; val:pattern :lift .
+:p9  a val:Play ; val:section "chorus"   ; val:part "bass" ; val:pattern :push ; val:progression "F G Am C" .
+:p10 a val:Play ; val:section "chorus"   ; val:part "pad"  ; val:pattern :held ; val:progression "F G Am C" .
+:p11 a val:Play ; val:section "chorus"   ; val:part "lead" ; val:pattern :hook .
+
+:p12 a val:Play ; val:section "verse-2"  ; val:part "kit"  ; val:pattern :beat .
+:p13 a val:Play ; val:section "verse-2"  ; val:part "bass" ; val:pattern :walk .
+:p14 a val:Play ; val:section "verse-2"  ; val:part "lead" ; val:pattern :tune .
+
+:p15 a val:Play ; val:section "chorus-2" ; val:part "kit"  ; val:pattern :lift .
+:p16 a val:Play ; val:section "chorus-2" ; val:part "bass" ; val:pattern :push ; val:progression "F G Am C" .
+:p17 a val:Play ; val:section "chorus-2" ; val:part "pad"  ; val:pattern :held ; val:progression "F G Am C" .
+:p18 a val:Play ; val:section "chorus-2" ; val:part "lead" ; val:pattern :hook .
+:p19 a val:Play ; val:section "chorus-2" ; val:part "keys" ; val:pattern :comp ; val:progression "F G Am C" ; val:fromBar 5 .
+
+:p20 a val:Play ; val:section "outro"    ; val:part "keys" ; val:pattern :held .

@@ -416,6 +416,46 @@ void testCheckWarnsAboutSamplesThatAreNotCleared()
     assert(found);
 }
 
+/// The song in scripts/song/starter, which an agent copies and changes: it reads with nothing missing, and its score
+/// plays every part it has.
+void testTheStarterSongIsCompleteAndItsScorePlaysEveryPart()
+{
+    Rig rig;
+    const juce::File repository(VALIS_ROOT_DIR);
+    for (const auto* name : { "song.ttl", "score.ttl" })
+        writeText(rig.directory.getChildFile(name),
+                  repository.getChildFile("scripts/song/starter").getChildFile(name).loadFileAsString().toStdString());
+    const bool copied = repository.getChildFile("circuits").copyDirectoryTo(rig.directory.getChildFile("circuits"));
+    assert(copied);
+
+    const auto scored = rig.ops().scoreSong(rig.song());
+    assert(scored.ok);
+    const auto read = rig.ops().readSong(rig.song());
+    assert(read.ok);
+    const auto song = juce::JSON::parse(juce::String(read.value));
+    assert(song["problems"].getArray() != nullptr && song["problems"].getArray()->isEmpty());
+    const auto played = juce::JSON::parse(juce::String(scored.value));
+    assert(played["parts"].getArray() != nullptr && played["parts"].getArray()->size() == 5);
+}
+
+void testTheBriefStemCheckLeavesOutTheBars()
+{
+    Rig rig;
+    writeText(rig.directory.getChildFile("song.ttl"), songText());
+    writeMidi(rig.directory.getChildFile("midi/lead.mid"), {{0.0, 1.0, 60}});
+    writeMidi(rig.directory.getChildFile("midi/pad.mid"), {{0.0, 1.0, 48}});
+    const auto rendered = rig.ops().renderSong(rig.song(), {}, 2);
+    assert(rendered.ok);
+    const auto stem = [](const OpResult& result)
+    {
+        assert(result.ok);
+        return (*juce::JSON::parse(juce::String(result.value))["stems"].getArray())[0];
+    };
+    const auto full = stem(rig.ops().checkSongStems(rig.song())), brief = stem(rig.ops().checkSongStems(rig.song(), {}, true));
+    assert(full.hasProperty("bars") && ! brief.hasProperty("bars"));
+    assert(brief.hasProperty("problems") && brief["notes"] == full["notes"]);
+}
+
 } // namespace
 
 int main()
@@ -427,6 +467,8 @@ int main()
     testTheMixIsWrittenOnceAndEveryVersionKept();
     testASongsSamplesAreFoundFromAnyWorkingDirectory();
     testCheckWarnsAboutSamplesThatAreNotCleared();
+    testTheStarterSongIsCompleteAndItsScorePlaysEveryPart();
+    testTheBriefStemCheckLeavesOutTheBars();
     std::printf("SongRenderTest: passed\n");
     return 0;
 }

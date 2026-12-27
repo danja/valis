@@ -17,7 +17,7 @@ struct BarCheck
 {
     int    bar = 0;             ///< from 1
     std::string section;
-    int    notes = 0;           ///< note-ons in the MIDI file that start in this bar
+    int    notes = 0;           ///< note-ons in the MIDI file that start in this bar, or up to 40 ms before it
     double rmsDb = -120.0;      ///< of the stem over the bar, both channels
 };
 

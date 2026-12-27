@@ -494,7 +494,10 @@ const ToolSpec kTools[] = {
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to render; default all"},"workers":{"type":"integer","description":"renders at once, 1 to 8, default 3"},"wav_directory":{"type":"string","description":"default wavs beside the song file"}},"required":["path"]})"},
 
     {"check_stems", "Check a song's rendered stems against its score before mixing: for each stem the notes in its MIDI file and its level, bar by bar, so a stem that is silent where the score has notes, clipped, holds a NaN, or has an empty MIDI file is named. Also lists clashes: pairs of parts whose energy is mostly in the same band (40-160, 160-640, 640-2500 or 2500-10000 Hz, after each part's high-pass) in the same bars, with the bars, sections and the fraction of onsets they share; clashes are hints, not failures. Reads files only. Fails, naming each problem, when any stem has one. Measured, not heard.",
-     R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"wav_directory":{"type":"string","description":"where the stems are; wavs beside the song file by default"}},"required":["path"]})"},
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"wav_directory":{"type":"string","description":"where the stems are; wavs beside the song file by default"},"brief":{"type":"boolean","description":"leave out the bar by bar figures"}},"required":["path"]})"},
+
+    {"check_song", "Check a song as music from its rendered stems: how much each section differs from the one before (loudness, attacks per beat, tone, parts that come in and go out), rhythmic density, how much of each part the others cover and which ones do it, how much repeats, and loudness. The stems are levelled, high-passed and panned as mix_song does it, or give mix, a finished mix, to measure that. hints says in words what passed a limit: a reason to listen, not a fault. Use it after check_stems on a draft, and again on the mix. Runs Jiggy's song check with node (Jiggy at $JIGGY_DIR, else ~/github/jiggy); its docs/song-check.md says what each figure means. Reads files only. Measured, not heard.",
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"wav_directory":{"type":"string","description":"where the stems are; wavs beside the song file by default"},"mix":{"type":"string","description":"a finished mix, as a wav; without it the stems are added up"},"arc":{"type":"boolean","description":"without a mix: apply each section's val:level"}},"required":["path"]})"},
 
     {"reaper_project", "Write a Reaper project from a song file: one track per rendered stem with its wav at the start, the track's volume and pan set from the song's mix (the loudest stem at 0 dB) and the song's tempo and meter. A starting point for mixing by ear. The high-pass is not written. Refuses to replace a project that exists unless overwrite is true, since it may have been edited in Reaper. Open it in Reaper, or build on it through reaper-mcp.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"wav_directory":{"type":"string"},"output":{"type":"string","description":"the .rpp to write; <title>.rpp beside the song file by default"},"overwrite":{"type":"boolean"},"midi":{"type":"boolean","description":"put each part's MIDI file on its track instead of its stem, for an instrument to play, with the part's circuit loaded; a part with val:plugin gets that Downspout plugin, set up from the downspout catalog. The reply names each track's circuit and plugin"}},"required":["path"]})"},
@@ -607,7 +610,7 @@ bool isFileTool(const juce::String& name)
 {
     return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "fit_modes"
         || name == "freesound_search" || name == "freesound_download" || name == "read_song"
-        || name == "render_song" || name == "mix_song" || name == "check_stems"
+        || name == "render_song" || name == "mix_song" || name == "check_stems" || name == "check_song"
         || name == "reaper_project" || name == "score_song" || name == "transmission_parts";
 }
 
@@ -654,7 +657,11 @@ juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const j
                                     stringArgument(arguments, "wav_directory"), stringArgument(arguments, "output")));
 
     if (name == "check_stems")
-        return resultOf(ops.checkSongStems(stringArgument(arguments, "path"), stringArgument(arguments, "wav_directory")));
+        return resultOf(ops.checkSongStems(stringArgument(arguments, "path"), stringArgument(arguments, "wav_directory"), static_cast<bool>(arguments["brief"])));
+
+    if (name == "check_song")
+        return resultOf(ops.songQuality(stringArgument(arguments, "path"), stringArgument(arguments, "wav_directory"), stringArgument(arguments, "mix"),
+                                        static_cast<bool>(arguments["arc"])));
 
     if (name == "score_song")
     {

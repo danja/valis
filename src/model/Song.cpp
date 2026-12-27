@@ -341,6 +341,10 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
             stem.name = localName(stem.id);
             stem.isReturn = isReturn;
             const std::string kind = isReturn ? "return " : "part ";
+            // One name for both is one thing with two of each setting, and which of the two is read is chance.
+            for (const auto& section : song.sections)
+                if (section.id == stem.id)
+                    r.fail(kind + stem.name + " has the same name as a section, so their val:level and val:index are mixed up; rename one", stem.id);
             stem.circuit = r.text(p, vocab::song::circuit);
             if (const auto recorded = store.object(p, vocab::song::recorded))
             {

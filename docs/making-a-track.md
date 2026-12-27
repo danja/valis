@@ -100,7 +100,7 @@ valis-song score artifacts/<track>/song.ttl          # one MIDI file for each pa
 
 `valis-song` is `build/valis_song_artefacts/Debug/valis_song` (or the Release one, which is several times faster for rendering; rebuild it
 with `cmake --build build-release --target valis_song valis_render valis_shot` after any change to the code, or it is stale). The same
-operations are MCP tools (`score_song`, `render_song`, `transmission_parts`, `check_stems`, `mix_song`, `reaper_project`).
+operations are MCP tools (`score_song`, `render_song`, `transmission_parts`, `check_stems`, `check_song`, `mix_song`, `reaper_project`).
 
 ## 5. Render the stems
 

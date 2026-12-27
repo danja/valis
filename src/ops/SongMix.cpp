@@ -234,6 +234,13 @@ bool stemGains(std::vector<MixStem>& stems, double rate, std::vector<double>& ga
     return true;
 }
 
+std::pair<double, double> sideGains(double gainDb, double pan)
+{
+    const double g = std::pow(10.0, gainDb / 20.0) * std::sqrt(2.0);
+    const double theta = (std::clamp(pan, -1.0, 1.0) + 1.0) * kPi / 4.0;
+    return { g * std::cos(theta), g * std::sin(theta) };
+}
+
 } // namespace songmix
 
 bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& options, MixReport& report,
@@ -272,10 +279,8 @@ bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& o
         const auto& stem = stems[k];
         report.stems[k].gainDb = gains[k];
 
-        // constant power, with a stereo stem keeping its image and taking the pan as a balance
-        const double g = std::pow(10.0, gains[k] / 20.0) * std::sqrt(2.0);
-        const double theta = (std::clamp(stem.pan, -1.0, 1.0) + 1.0) * kPi / 4.0;
-        const auto gl = static_cast<float>(g * std::cos(theta)), gr = static_cast<float>(g * std::sin(theta));
+        const auto sides = songmix::sideGains(gains[k], stem.pan);
+        const auto gl = static_cast<float>(sides.first), gr = static_cast<float>(sides.second);
         for (std::size_t i = 0; i < stem.audio.frames() && i < left.size(); ++i)
         {
             left[i] += stem.audio.left[i] * gl;
@@ -369,10 +374,8 @@ bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& o
     return true;
 }
 
-MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, const std::string& outputPath,
-                            const MixOptions& options)
+std::vector<MixStem> readMixStems(const Song& song, const std::string& wavDirectory, std::vector<std::string>& missing)
 {
-    MixFilesResult result;
     std::vector<MixStem> stems;
     for (const auto& s : song.stems)
     {
@@ -383,7 +386,7 @@ MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, c
         std::string error;
         if (! readAudioFile(path, stem.audio, error))
         {
-            result.missing.push_back(s.name);
+            missing.push_back(s.name);
             continue;
         }
         stem.name = s.name;
@@ -393,6 +396,14 @@ MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, c
         stem.follows = s.follows;
         stems.push_back(std::move(stem));
     }
+    return stems;
+}
+
+MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, const std::string& outputPath,
+                            const MixOptions& options)
+{
+    MixFilesResult result;
+    auto stems = readMixStems(song, wavDirectory, result.missing);
     if (stems.empty())
     {
         result.error = "no stem wavs in " + wavDirectory + " (render the song first)";

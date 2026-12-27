@@ -96,6 +96,7 @@ add_library(valis_core STATIC
   src/model/Score.cpp
   src/ops/ScoreWrite.cpp
   src/ops/SongCheck.cpp
+  src/ops/SongQuality.cpp
   src/ops/SongReaper.cpp
   src/ops/DownspoutPlugin.cpp
   src/ops/PluginState.cpp

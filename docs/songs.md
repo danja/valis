@@ -138,6 +138,12 @@ note plays them.
 `valis-song score song.ttl` writes the MIDI files; `valis-song score song.ttl --only kit` writes one part. Then render
 and check the stems as before.
 
+### A song to start from
+
+`scripts/song/starter/` holds a `song.ttl` and a `score.ttl` that already render and check with no problems: five parts, a
+return and six sections. Copy both to a new folder with the circuits they name in `circuits/`, replace `TITLE` and `SLUG`, and
+change the music. [Peasant](https://github.com/danja/peasant)'s `/song` command begins there.
+
 ## Checking a file
 
 The `read_song` tool takes a path, reads the file, and returns the song as JSON together with a list of problems. It
@@ -155,6 +161,7 @@ code:
 | `render_song` | `valis-song render song.ttl [--only a,b]` | Writes `wavs/<stem>.wav` for each stem |
 | `score_song` | `valis-song score song.ttl [--only a,b]` | Plays the song's score into a MIDI file for each part it plays (see below) |
 | `check_stems` | `valis-song stems song.ttl` | Compares each stem with its MIDI file bar by bar and reports silence where there are notes (a note counts as heard if the stem sounds from its onset to 100 ms past the end of its bar), clipping and non-finite samples. Also lists clashes (see below), which are not problems |
+| `check_song` | `valis-song quality song.ttl [--mix file.wav] [--arc]` | Checks the song as music from its stems, levelled as the mix does it: change between sections, attacks per beat, which parts cover which, what repeats, and loudness, with hints. Runs [Jiggy](https://github.com/danja/jiggy)'s song check with node (`$JIGGY_DIR`, else `~/github/jiggy`), so the figures mean the same in Jiggy and Reaper |
 | `reaper_project` | `valis-song reaper song.ttl [--output f.rpp] [--overwrite]` | Writes `<title>.rpp` beside the song: a track per stem with the mix's volume (the loudest at 0 dB) and pan, the tempo and the meter. The high-pass is not written, and an existing project is never replaced. With `--midi` each track holds a Valis instrument already loaded with the part's circuit and its MCP server switched on, at port 7677 for the first track and up, so the project opens ready to play and each instance can be found by its track name at `/health`. A `val:plugin` part's track holds that Downspout plugin, set up from its settings, before its circuit |
 | `transmission_parts` | `valis-song transmission song.ttl [--only a,b] [--projects-only] [--takes N]` | Renders the parts a Downspout plugin plays to `wavs/<part>.wav` with [Transmission](https://github.com/danja/transmission), keeping each part's Transmission project in `transmission/<part>.json` (see below) |
 | `mix_song` | `valis-song mix song.ttl --version v1 [--arc] [--lufs N]` | Writes `mixes/<title>-<version>.wav` and reports the loudness and each section's level |

@@ -3,6 +3,36 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## A loose downbeat reported as a silent bar
+
+**What happened.** `check_stems` failed a correct flute part: "is silent in bars that have notes: 8". An agent spent several minutes
+looking for a fault in the score.
+
+**Root cause.** The part is played loosely (`val:timing`), so the first note of bar 9 started 13 ms before the bar line. The check gave it
+to bar 8 and listened until 100 ms after the line, when a flute has hardly begun to sound.
+
+**Prevention.** A note up to 40 ms before a bar line belongs to the bar after it. `tests/ops/SongCheckTest.cpp` plays a note 15 ms and
+100 ms early into an instrument that speaks late.
+
+## Two full builds at once ran the machine out of memory
+
+**What happened.** The Debug and Release trees were built at the same moment, each with ninja's default of a job per core. Memory ran out
+and the kernel stopped an unrelated local model server that other programs were using.
+
+**Root cause.** A JUCE translation unit takes over a gigabyte to compile, so forty jobs need more than the 30 GB there is.
+
+**Prevention.** Build one tree at a time, and with `-j4` when a model or a DAW is loaded. Nothing checks this.
+
+## A part and a section of one name
+
+**What happened.** "Skylight" had a section `:rain` and a part `:rain`. The part was meant to sit at -33 dB and was mixed at the section's
+-2, so the released mix was mostly rain. Nothing complained: the file parses, and the mix report gives the stem's gain without saying it is
+wrong. It was found when a new check said the rain covered everything.
+
+**Root cause.** The two are one IRI, so one subject with two `val:level` and two `val:index`. Which of two values is read is chance.
+
+**Prevention.** `Song::read` refuses a part or return that is also a section, tested in `tests/model/SongTest.cpp`.
+
 ## A follower set to a target level
 
 **What happened.** In "All Fall Down" the snare and hat were set to `val:follows :kick` with levels of -19 and -27, read as

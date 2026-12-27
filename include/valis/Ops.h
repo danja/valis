@@ -326,7 +326,13 @@ public:
     /// Checks a song's rendered stems against its score (see SongCheck.h): per stem the notes and level, the bars that
     /// have notes and no sound, non-finite samples, clipping, and a stem that is silent throughout or has no notes. Fails
     /// when any stem has a problem, and names it. Reads files only.
-    OpResult checkSongStems(const std::string& path, const std::string& wavDirectory = {}) const;
+    /// `brief` leaves out the bar by bar figures, for a caller that can hold little.
+    OpResult checkSongStems(const std::string& path, const std::string& wavDirectory = {}, bool brief = false) const;
+
+    /// The musical checks of the song from its rendered stems (see SongQuality.h): contrast between sections, attacks per beat, how much of each part the others
+    /// cover, repetition and loudness, with hints in words. `mix` is a finished mix to measure; without one the stems are added up, and `arc` applies the sections'
+    /// levels. Needs Jiggy ($JIGGY_DIR, else ~/github/jiggy) and node. A hint is not a failure.
+    OpResult songQuality(const std::string& path, const std::string& wavDirectory = {}, const std::string& mix = {}, bool arc = false) const;
 
     /// Plays the song's score (the file named by `val:score`: patterns, chords and a plan, see docs/songs.md) into notes and
     /// writes the MIDI file of each part it plays, or of those in `only`. A part the score does not play is left alone, so its

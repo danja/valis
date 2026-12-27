@@ -1,0 +1,34 @@
+# song.ttl
+#
+# "TITLE": the layout and the mix. The notes are in score.ttl. See docs/songs.md in Valis for every term.
+
+@prefix val:  <http://purl.org/stuff/valis/> .
+@prefix :     <urn:song:SLUG#> .
+
+:piece a val:Song ;
+    val:title "TITLE" ;
+    val:score "score.ttl" ;
+    val:tempo 96 ;
+    val:tonality "A minor" ;
+    val:loudness -14 ;
+    val:tailSeconds 6 ;
+    val:hasSection :intro , :verse , :chorus , :verse-2 , :chorus-2 , :outro ;
+    val:hasPart :kit , :bass , :pad , :keys , :lead ;
+    val:hasReturn :lead-hall .
+
+# Sections: numbered from 1 in order. The level is a gain in dB on the whole mix.
+:intro    a val:Section ; val:index 1 ; val:bars 4 ; val:level 1.5 .
+:verse    a val:Section ; val:index 2 ; val:bars 8 ; val:level -1.5 .
+:chorus   a val:Section ; val:index 3 ; val:bars 8 ; val:level 0.5 .
+:verse-2  a val:Section ; val:index 4 ; val:bars 8 ; val:level -1 .
+:chorus-2 a val:Section ; val:index 5 ; val:bars 8 ; val:level 1 .
+:outro    a val:Section ; val:index 6 ; val:bars 4 ; val:level 2 .
+
+# Parts: no part may have the name of a section. The level is the loudness of the part where it plays, in dB.
+:kit  a val:Part ; val:index 1 ; val:circuit "circuits/drum-machine.ttl"   ; val:level -20 ; val:pan 0 ; val:highpass 35 .
+:bass a val:Part ; val:index 2 ; val:circuit "circuits/dub-bass.ttl"       ; val:level -21 ; val:pan 0 ; val:highpass 30 .
+:pad  a val:Part ; val:index 3 ; val:circuit "circuits/quadra-strings.ttl" ; val:level -29 ; val:pan -0.2 ; val:highpass 180 .
+:keys a val:Part ; val:index 4 ; val:circuit "circuits/dx7-epiano.ttl"     ; val:level -25 ; val:pan 0.3 ; val:highpass 150 .
+:lead a val:Part ; val:index 5 ; val:circuit "circuits/harp.ttl"           ; val:level -22 ; val:pan -0.1 ; val:highpass 200 .
+
+:lead-hall a val:Return ; val:source :lead ; val:circuit "circuits/reverb-return.ttl" ; val:level -32 ; val:pan 0.35 .

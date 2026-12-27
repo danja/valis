@@ -25,6 +25,9 @@ double toDb(double meanSquare)
     return meanSquare > 1.0e-12 ? 10.0 * std::log10(meanSquare) : -120.0;
 }
 
+/// How far before a bar line a note may start and still be the first note of the bar after it, in seconds.
+constexpr double kAnticipation = 0.04;
+
 std::string barList(const std::vector<int>& bars)
 {
     std::string out;
@@ -156,9 +159,13 @@ SongCheckResult checkSongStems(const Song& song, const std::string& songDirector
             if (n.on && n.velocity > 0.0f)
             {
                 ++report.notes;
-                // The note's sample is its exact time rounded to a whole sample, which can fall a fraction of a sample
-                // before the bar line it sits on. A note a sample or two short of a line belongs to the bar after it.
-                const auto bar = static_cast<long long>(std::floor((static_cast<double>(n.sample) + 2.0) / barSamples));
+                // A note on a bar line can start a little before it: by a fraction of a sample from rounding, or by some
+                // milliseconds when the part is played loosely (val:timing). It belongs to the bar after the line, and is
+                // listened for there; an instrument with a slow attack has hardly begun by the line.
+                const auto start = static_cast<double>(n.sample);
+                auto bar = static_cast<long long>(std::floor((start + kAnticipation * audio.sampleRate) / barSamples));
+                if (bar == totalBars)       // no bar after the last line
+                    bar = static_cast<long long>(std::floor(start / barSamples));
                 if (bar < 0 || bar >= totalBars)
                     continue;
                 ++noteCount[static_cast<std::size_t>(bar)];

@@ -25,13 +25,16 @@ void usage()
         "  valis-song score  <song.ttl> [--only a,b]\n"
         "  valis-song render <song.ttl> [--only a,b] [--workers N]\n"
         "  valis-song stems  <song.ttl>\n"
+        "  valis-song quality <song.ttl> [--mix file.wav | --arc]\n"
         "  valis-song reaper <song.ttl> [--midi] [--output file.rpp] [--overwrite]\n"
         "  valis-song transmission <song.ttl> [--only a,b] [--projects-only] [--takes N]\n"
         "  valis-song mix    <song.ttl> [--version vN] [--arc] [--lufs N] [--overwrite]\n"
         "\n"
         "check prints the layout and any file the song names that is missing, and lists the sounds in the song's samples/\n"
         "folder with their credits, warning about any with no credit record or a licence a release cannot use. stems compares each rendered wav with its\n"
-        "MIDI file, bar by bar, and reports silence where there are notes, clipping and non-finite samples. render writes one wav per stem to wavs/\n"
+        "MIDI file, bar by bar, and reports silence where there are notes, clipping and non-finite samples. quality checks the song as music from its stems: how much the\n"
+        "sections differ, attacks per beat, which parts cover which, what repeats, and loudness, with hints where a limit is passed. It adds the stems up as mix\n"
+        "does, or measures a finished --mix. It finds Jiggy, whose check it runs, at $JIGGY_DIR (else ~/github/jiggy). render writes one wav per stem to wavs/\n"
         "beside the song file. mix writes mixes/<title>-<version>.wav and will not replace an existing one unless\n"
         "--overwrite. Both take --wavs <dir>; mix takes --output <file>. Relative paths are read against the working\n"
         "directory. transmission renders the parts a Downspout plugin plays (val:plugin) with Transmission, to wavs/ like\n"
@@ -53,7 +56,7 @@ int main(int argc, char** argv)
 
     const std::string command = args[0], song = args[1];
     std::vector<std::string> only;
-    std::string version, wavs, output;
+    std::string version, wavs, output, finished;
     std::optional<double> lufs;
     int workers = 3;
     int takes = 1;
@@ -71,6 +74,7 @@ int main(int argc, char** argv)
         else if (a == "--version")   version = next();
         else if (a == "--lufs")      lufs = std::stod(next());
         else if (a == "--wavs")      wavs = next();
+        else if (a == "--mix")       finished = next();
         else if (a == "--output")    output = next();
         else if (a == "--arc")       arc = true;
         else if (a == "--overwrite") overwrite = true;
@@ -107,6 +111,7 @@ int main(int argc, char** argv)
     else if (command == "reaper")  result = ops.reaperProject(song, wavs, output, overwrite, midi);
     else if (command == "transmission") result = ops.transmissionParts(song, only, wavs, ! projectsOnly, takes);
     else if (command == "stems")   result = ops.checkSongStems(song, wavs);
+    else if (command == "quality") result = ops.songQuality(song, wavs, finished, arc);
     else if (command == "mix")     result = ops.mixSong(song, version, arc, lufs, overwrite, wavs, output);
     else
     {

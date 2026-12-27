@@ -245,6 +245,24 @@ Then judge each part on its own, because other parts hide a fault:
 
 A number that does not move when the inputs move means the wrong binary is running. Fix stems before mixing them.
 
+### Check it as music
+
+```sh
+valis-song quality artifacts/<track>/song.ttl --arc
+```
+
+This is `check_song` over MCP. It measures what a listener notices before any detail of the sound: whether each section differs from
+the one before, how busy the rhythm is, which parts cover which, what goes round unchanged, and loudness. `hints` says in words where a
+limit was passed. Do it now, while a change is a line in the score:
+
+* a join between sections that is **flat**: bring a part in or out, or change the pattern or the section's level;
+* sections that are all **as busy** as each other: thin one out, usually the verse or the break;
+* a part that is **covered**: move it in pitch, thin out the part named in `by`, or let the two take turns, before turning it up;
+* **nothing changes** for many bars, or **nothing comes back**: vary every second time round, or bring back an earlier section.
+
+A hint is a reason to listen and not a fault. Some music does each of these on purpose, so change what the brief asks for and note the
+hints you left alone, with the reason. Change one thing at a time, render the parts it touches, and check again.
+
 ## 9. Mix, and check the balance
 
 ```sh
@@ -262,6 +280,9 @@ The report does not say whether the parts balance. Check it by applying each ste
 over a drop. The WAVs are 32-bit integer, so divide by 2^31. This is how the first "All Fall Down" mix showed
 the snare 25 dB and the hat 45 dB under the kick. A loudness range above about 12 LU for a dance track usually
 means the intro and break are too low: raise their section levels.
+
+Then check the finished mix as music too: `valis-song quality artifacts/<track>/song.ttl --mix artifacts/<track>/mixes/<title>-v1.wav`.
+With a finished mix the loudness, the range and the change between sections are the mix's own, and a true peak above -1 dBTP is named.
 
 Listen to the result if you can, and report what you measured if you cannot.
 
@@ -310,7 +331,8 @@ drop its connection; retry once, then ask the user to open the file by hand.
 | A stem is missing from `wavs/` | it failed to load, or its MIDI file is absent | read the render log, run `valis-song check`, render that part alone |
 | A bar is silent where the score has notes | a gate that overlaps, too few `--seconds`, a part that played once | check the gate, the pattern restart and the stem with `stems` |
 | A stem sits at the limiter on every note | gain staging in the circuit | lower a gain before the limiter, render again |
-| A part is inaudible in the mix | its level, or a follower set to a target | print the per-stem RMS over a drop |
+| A part is inaudible in the mix | its level, a follower set to a target, or parts that cover it | print the per-stem RMS over a drop, and read `masking` in `quality` |
+| "has the same name as a section" | a part and a section share an IRI, so each reads the other's `val:level` | rename one, for example `:rain-bed` |
 | A measured number does not move | the wrong binary is running | rebuild everything, then measure again |
 | The mix is too quiet or too loud | the loudness target, or the true peak ceiling | read the reply: it says when the ceiling set the gain |
 | `is` calls the instrument a synthesizer preset | the model, not the level | change the excitation or physical model, measure again |
@@ -323,5 +345,6 @@ drop its connection; retry once, then ask the user to open the file by hand.
 * Circuits: lint and stability pass, silent with no note, tuned across the range, engine tests added.
 * Score and song: one generator, seeded, gates under the note length, levels and followers set on purpose.
 * Stems: no `nan`, no silent bars, nothing at the limiter on every note, each stem measured and named.
+* Music: `valis-song quality` run on the stems and on the mix, each hint acted on or answered in the README.
 * Mix: a new version, reasonable loudness range, per-stem balance printed, FLAC kept, README written.
 * Reaper: project regenerated after any change, ports checked, and the user told it is measured and not heard.

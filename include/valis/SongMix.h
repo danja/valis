@@ -69,7 +69,10 @@ struct MixFilesResult
     MixReport report;
 };
 
-/// Reads `<wavDirectory>/<stem>.wav` for each stem of the song, mixes them, and writes a 24-bit wav to `outputPath`.
+/// Reads `<wavDirectory>/<stem>.wav` for each stem of the song that is heard in the mix, with its settings. Names those it could not read in `missing`.
+std::vector<MixStem> readMixStems(const Song& song, const std::string& wavDirectory, std::vector<std::string>& missing);
+
+/// Reads those stems, mixes them, and writes a 24-bit wav to `outputPath`.
 MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, const std::string& outputPath,
                             const MixOptions& options);
 
@@ -92,6 +95,9 @@ void highpass(std::vector<float>& x, double cornerHz, double sampleRate);
 /// with each stem's measurement. False, with the reason, if a leader is not among the stems.
 bool stemGains(std::vector<MixStem>& stems, double sampleRate, std::vector<double>& gains,
                std::vector<MixStemReport>& levels, std::string& error);
+
+/// What the mix multiplies a stem's left and right by: constant power, with a stereo stem keeping its image and taking the pan as a balance.
+std::pair<double, double> sideGains(double gainDb, double pan);
 
 /// Gain curve (linear) that steps between the sections' levels and is smoothed over about two seconds.
 std::vector<float> arcCurve(const Song& song, double sampleRate, std::size_t length);

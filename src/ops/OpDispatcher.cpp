@@ -13,6 +13,7 @@
 #include "valis/Score.h"
 #include "valis/ScoreWrite.h"
 #include "valis/SongCheck.h"
+#include "valis/SongQuality.h"
 #include "valis/SongMix.h"
 #include "valis/SongReaper.h"
 #include "valis/SongTransmission.h"
@@ -1772,7 +1773,7 @@ OpResult OpDispatcher::renderSong(const std::string& path, const std::vector<std
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
 }
 
-OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string& wavDirectory) const
+OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string& wavDirectory, bool brief) const
 {
     Song song;
     juce::File file;
@@ -1803,7 +1804,8 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
                 bo->setProperty("rmsDb", b.rmsDb);
                 bars.add(juce::var(bo));
             }
-            o->setProperty("bars", bars);
+            if (! brief)
+                o->setProperty("bars", bars);
         }
         juce::Array<juce::var> problems;
         for (const auto& p : r.problems)
@@ -1835,10 +1837,42 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
     root->setProperty("ok", result.ok);
     root->setProperty("stems", stems);
     root->setProperty("clashes", clashes);
-    const auto json = juce::JSON::toString(juce::var(root)).toStdString();
+    const auto json = juce::JSON::toString(juce::var(root), brief).toStdString();
     if (! result.ok)
         return OpResult::failure("the stems have problems:" + failures + "\n" + json);
     return OpResult::success(json);
+}
+
+OpResult OpDispatcher::songQuality(const std::string& path, const std::string& wavDirectory, const std::string& mix, bool arc) const
+{
+    Song song;
+    juce::File file;
+    if (auto loaded = loadSongFile(path, song, file); ! loaded.ok)
+        return loaded;
+
+    SongQualityOptions options;
+    options.arc = arc;
+    if (! mix.empty())
+    {
+        const auto finished = juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(mix));
+        if (! finished.existsAsFile())
+            return OpResult::failure("no mix at " + finished.getFullPathName().toStdString());
+        options.mixPath = finished.getFullPathName().toStdString();
+    }
+    const auto result = checkSongQuality(song, file.getParentDirectory().getFullPathName().toStdString(),
+                                         inSongDirectory(file, wavDirectory, "wavs").toStdString(), options);
+    if (! result.ok)
+        return OpResult::failure(result.error);
+
+    auto report = juce::JSON::parse(juce::String::fromUTF8(result.json.c_str()));
+    if (report.getDynamicObject() == nullptr)
+        return OpResult::failure("the song check gave no result");
+    juce::Array<juce::var> missing;
+    for (const auto& name : result.missing)
+        missing.add(juce::String(name));
+    report.getDynamicObject()->setProperty("missing", missing);
+    // On one line, since an agent may keep only so many characters of a reply.
+    return OpResult::success(juce::JSON::toString(report, true).toStdString());
 }
 
 OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std::string>& only) const

@@ -183,6 +183,53 @@ int main()
         assert(p->problems.empty());
     }
 
+    // A note played 15 ms ahead of bar 3 by an instrument that is slow to speak belongs to bar 3, and bar 2 is not
+    // called silent. One played 100 ms ahead belongs to bar 2, which is.
+    for (const double ahead : { 0.015, 0.1 })
+    {
+        rdf::TurtleStore store;
+        std::vector<rdf::ParseError> errors;
+        const char* text = R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix : <urn:test:ahead#> .
+:s a val:Song ; val:tempo 120 ; val:hasSection :a ; val:hasPart :p .
+:a a val:Section ; val:index 1 ; val:bars 4 .
+:p a val:Part ; val:index 1 ; val:circuit "x.ttl" .
+)";
+        const bool loaded = store.parse(text, "urn:test:fast", errors);
+        assert(loaded);
+        Song looseSong;
+        std::vector<Diagnostic> looseDiagnostics;
+        const bool read = Song::read(store, looseSong, looseDiagnostics);
+        assert(read);
+
+        juce::MidiMessageSequence sequence;
+        const double tick = (4.0 - ahead) * 960.0;      // 480 ticks a beat, two beats a second
+        sequence.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), tick);
+        sequence.addEvent(juce::MidiMessage::noteOff(1, 60), tick + 960.0);
+        juce::MidiFile midi;
+        midi.setTicksPerQuarterNote(480);
+        midi.addTrack(sequence);
+        const auto file = directory.getChildFile("midi/p.mid");
+        file.deleteFile();
+        {
+            juce::FileOutputStream out(file);
+            midi.writeTo(out);
+        }
+        auto audio = tone(9.0, 9.0);
+        const auto speaks = static_cast<std::size_t>(4.2 * kRate);
+        std::fill_n(audio.left.begin(), speaks, 0.0f);
+        std::fill_n(audio.right.begin(), speaks, 0.0f);
+        written = writeWavFile(root + "/wavs/p.wav", audio, error);
+        assert(written);
+
+        const auto looseResult = checkSongStems(looseSong, root, root + "/wavs");
+        const auto* p = find(looseResult, "p");
+        assert(p != nullptr && p->notes == 1);
+        const auto expected = ahead < 0.05 ? std::vector<int>{} : std::vector<int>{ 2 };
+        assert(p->silentBars == expected);
+    }
+
     // Clashes: two parts with most of their energy in the same band in the same bars. A part in another band, and one
     // whose high-pass in the mix takes it out of the band, are not counted.
     {

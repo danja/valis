@@ -155,6 +155,13 @@ valis-shot is artifacts/<track>/wavs/guitar.wav "a plucked nylon string guitar"
 Other parts hide a fault, so judge a stem alone. Keep the earlier render when you change something, so the next
 `compare` has something to compare with.
 
+## Checking a song as music
+
+`valis-song quality song.ttl` (MCP `check_song`) measures the arrangement and not the sound of a part: the change from each section to the
+next, attacks per beat, how much of each part the others cover, what repeats, and loudness. `--arc` applies the sections' levels, and `--mix`
+measures a finished mix. The figures are described in [Jiggy's document](https://github.com/danja/jiggy/blob/main/docs/song-check.md),
+whose code does the measuring. Its `masking` says more than the clashes of `stems`: which part is hidden, how much of it, and by which others.
+
 ## A working order
 
 1. **Build everything first** (`cmake --build build`, no target). A targeted test build can leave a tool linked
