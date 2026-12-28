@@ -91,6 +91,8 @@ The [manual](manual/index.md) has case studies for some of them.
   so that all three bands carry the same phase shift and add back to a flat response.
 - `noise-gate.ttl`: an envelope follower driving a `val:Expander`, with threshold, ratio and release as parameters.
 - `ducking.ttl`: sidechain ducking. The left input channel drives an envelope follower that turns down the right channel.
+- `bass-compressor.ttl`: 4 to 1 above -20 dB with a warmth knob that leaves quiet notes alone. The pattern for one knob that turns two gains opposite ways. Made by an LLM with `test_effect`.
+- `tape-echo.ttl`: a tape echo whose dry sound is never touched, with repeats that darken and waver a little. The pattern for an insert effect. Made by an LLM with `test_effect`.
 - `dd3.ttl`: a bucket-brigade delay pedal in the manner of the Boss DD-3, using `val:BucketBrigade`. Long delays and repeats go dark. The range switch and hold mode are not modelled.
 - `timestretch.ttl`: a sound file at a different speed from its pitch, using `val:TimeStretch`: a phase vocoder with optional formant preservation. Speed 0 holds one moment of the file.
 - `grain-clouds.ttl`: one `val:GrainBuffer` holding the bell, read by three `val:GrainCloud` elements at once through buffer arcs: a drone an octave down, a shimmer an octave up, and a scattering middle cloud.
@@ -154,6 +156,7 @@ instruments that read as played, not synthesised, so each is a physical model ra
 - `free-bell.ttl`: eight resonances written one by one in a `val:FreeModalBank` (`val:modes`, hertz:seconds:gain), struck
   by a `val:Mallet` and played from the keyboard: the note tunes the bank, low bells ring longer, and eight voices let them overlap. The pattern for a measured object: run `fit_modes` on a recording and paste the string it returns.
 - `brass-handbell.ttl`: a real handbell, 32 modes fitted to one CC0 recording by `fit_modes`, tuned to the keyboard. An LLM made it from `free-bell.ttl` with these tools.
+- `wooden-flue-pipe.ttl`: one organ stop, `val:Flute` with a chiff of noise, eight voices and a little room. The pattern for a held sound that plays chords. Made by an LLM with these tools.
 - `vocal-guide.ttl`: a plain "ah" voice for a guide track. Deliberately synthetic; keep it out of the final mix.
 
 ## Nursery instruments for a 140 bpm dance track

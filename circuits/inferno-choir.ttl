@@ -422,7 +422,8 @@
     val:min 1.6 ;
     val:max 14.0 .
 
-:burn a val:Tanh .
+# ADAA2 by name: it stays within plus and minus 1 however hard it is driven, and :scorch folds what goes past.
+:burn a val:Tanh ; val:antialiasing val:ADAA2 .
 
 :foldG a val:Scale ;
     val:min 1.0 ;

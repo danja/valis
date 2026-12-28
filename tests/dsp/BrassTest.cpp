@@ -110,7 +110,7 @@ void testSpeaksAtTheGivenPitch()
 
     const double spread = 20.0 * std::log10(loudest / quietest);
     std::printf("  brass: worst tuning error %.1f cents, level spread %.1f dB over G3 to G6\n", worst, spread);
-    assert(worst < 30.0);
+    assert(worst < 15.0);
     assert(spread < 14.0);
 }
 
@@ -175,6 +175,45 @@ void testSoundsTheSameAtOtherRates()
     }
 }
 
+/// Nothing sounds under the note, over the whole range and however it is blown. The valve once hit a stop inside the loop, and
+/// about half the notes from E flat 4 up carried a tone near 58 Hz, 5 to 30 dB below the note; the tests looked near the note only.
+void testNothingGrowlsUnderTheNote()
+{
+    double worst = -200.0;
+    int silent = 0;
+    for (int key = 41; key <= 91; key += 2)
+        for (const float lip : {0.4f, 0.55f, 0.7f})
+            for (const float pressure : {0.45f, 0.7f, 1.0f})
+            {
+                const double frequency = 440.0 * std::pow(2.0, (key - 69) / 12.0);
+                auto rig = player(frequency, pressure);
+                rig.set("lip", lip);
+                rig.set("breath", 0.0f);
+                const auto out = settled(rig, 14);
+                if (ElementTestFixture::measureRms(out) < 0.02f)
+                {
+                    ++silent;
+                    std::printf("  brass: silent at key %d, lip %.2f, pressure %.2f\n", key, lip, pressure);
+                    continue;
+                }
+                const auto bins = ElementTestFixture::computeSpectrum(out, 12);
+                const double width = kRate / kBlock;
+                double under = 0.0, total = 0.0;
+                for (std::size_t b = 2; b < bins.size(); ++b)
+                {
+                    const double e = static_cast<double>(bins[b]) * bins[b];
+                    total += e;
+                    if (b * width < frequency - 3.0 * width) under += e;
+                }
+                worst = std::max(worst, 10.0 * std::log10((under + 1.0e-20) / total));
+                const double cents = 1200.0 * std::log2(dominantFrequency(out, frequency) / frequency);
+                if (key >= 53) assert(std::abs(cents) < 20.0);          // below that a bin is a semitone wide
+            }
+    std::printf("  brass: loudest sound under a note %.1f dB\n", worst);
+    assert(worst < -30.0);
+    assert(silent == 0);
+}
+
 }  // namespace
 
 int main()
@@ -184,6 +223,7 @@ int main()
     testBrighterWhenBlownHarder();
     testHasManyHarmonics();
     testSoundsTheSameAtOtherRates();
+    testNothingGrowlsUnderTheNote();
     std::printf("BrassTest PASSED\n");
     return 0;
 }

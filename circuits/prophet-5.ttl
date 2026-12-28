@@ -197,6 +197,7 @@
     val:mix 0.3 .
 
 :room a val:Reverb ;
+    val:movement 1.0 ;          # milliseconds: without it, neighbouring held notes differ in level
     val:size 0.8 ;
     val:decay 1.8 ;
     val:damping 0.5 ;

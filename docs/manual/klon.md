@@ -74,7 +74,7 @@ silicon pair, or with `val:HardClip` for the most aggressive square-wave style.
 
 **Symmetric clipping:** set `val:posVf` and `val:negVf` to the same value.
 
-**Richer saturation:** insert a `val:Tanh` with `val:antialiasing val:ADAA2`
+**Richer saturation:** insert a `val:Tanh`
 between `preGain` and `clip` to add tube-like compression before the diode stage.
 
 **Stereo:** duplicate the chain for a second channel; the Input and Output

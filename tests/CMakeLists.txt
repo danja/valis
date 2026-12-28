@@ -80,6 +80,7 @@ set(VALIS_TESTS
   engine/SampledStringsTest.cpp
   engine/MagpieTest.cpp
   engine/FreeBellTest.cpp
+  engine/OrganPipeTest.cpp
   engine/ElectroInstrumentsTest.cpp
   engine/NurseryInstrumentsTest.cpp
   engine/InfernoChoirTest.cpp
@@ -108,6 +109,8 @@ set(VALIS_TESTS
   ops/CircuitHistoryTest.cpp
   ops/CircuitFileTest.cpp
   ops/PlayKeysTest.cpp
+  ops/EffectTestTest.cpp
+  ops/KnobReloadTest.cpp
   ops/CircuitDiffTest.cpp
   ops/AgentResourcesTest.cpp
   ops/LintTest.cpp

@@ -1,0 +1,92 @@
+# circuits/tape-echo.ttl
+#
+# A tape echo for guitar, made with Peasant's /effect command and set by the figures of test_effect. The dry sound goes
+# straight to the mixer and is never touched. The wet path is a val:BucketBrigade at 380 ms: each trip round its feedback
+# is quieter by 3.7 dB and darker, as on a tape. A slow val:LFO moves the delay by 1.5 ms, which bends the pitch of the repeats by
+# about 4 cents, a well kept machine.
+#
+# Mix is the level of the repeats alone, so turning it leaves the dry sound where it is; val:DryWet would turn the dry
+# sound down. At its resting value the first repeat is about 9 dB under the dry sound.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:tapeecho#> .
+
+:tapeecho a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioEffect ;
+    trn:accepts trn:Audio ;
+    trn:produces trn:Audio ;
+    trn:genre "Rock", "Ambient" ;
+    rdfs:label "Tape echo" ;
+    val:element :in , :hp , :tape , :wetGain , :wetLim , :mixGain , :blend , :out ,
+                :wow , :wowDepth , :timeAdd ;
+    val:arc :aInHp , :aHpTape , :aTapeGain , :aGainLim , :aLimMix , :aMixBlend , :aInBlend , :aBlendOut ,
+            :aWowDepth , :aDepthTime , :aTimeTape .
+
+:in      a val:Input .
+:hp      a val:OnePole ; val:cutoff 40.0 ; val:mode 1 .   # highpass: take DC and rumble out of the tape path
+:tape    a val:BucketBrigade ; val:feedback 0.55 ; val:bandwidth 0.45 ;
+                               val:noise -75.0 ; val:compander 1 ; val:seed 7 .
+         # val:time is set by the :timeAdd control arc, not here
+:wetGain a val:Gain ; val:gain 0.0 .   # the tape loses level; the Mix knob sets the wet level
+:wetLim  a val:Limiter ; val:ceiling -0.3 .   # wet path only: the dry path stays untouched
+:mixGain a val:Gain ; val:gain 0.3 .  # the Mix knob: wet level only, the dry sound stays at full level
+:blend   a val:Mixer .                  # dry in at full level, wet in at the Mix level
+:out     a val:Output .
+
+:wow     a val:LFO ; val:rate 0.25 ; val:shape 0 .       # sine, one wobble every four seconds
+:wowDepth a val:ControlMultiply ; val:b 1.5 .            # LFO (-1..1) x 1.5 ms: a few cents of wavering
+:timeAdd a val:ControlAdd ; val:a 380.0 .                # base time + wow wobble
+
+# ── Audio arcs ───────────────────────────────────────────────────────────────
+
+:aInHp a val:Arc ; val:from [ val:node :in   ; val:port "out" ] ;
+                   val:to   [ val:node :hp   ; val:port "in"  ] .
+:aHpTape a val:Arc ; val:from [ val:node :hp   ; val:port "out" ] ;
+                    val:to   [ val:node :tape ; val:port "in"  ] .
+:aTapeGain a val:Arc ; val:from [ val:node :tape    ; val:port "out" ] ;
+                       val:to   [ val:node :wetGain ; val:port "in"  ] .
+:aGainLim  a val:Arc ; val:from [ val:node :wetGain ; val:port "out" ] ;
+                       val:to   [ val:node :wetLim  ; val:port "in"  ] .
+:aLimMix   a val:Arc ; val:from [ val:node :wetLim  ; val:port "out" ] ;
+                       val:to   [ val:node :mixGain ; val:port "in"  ] .
+:aMixBlend a val:Arc ; val:from [ val:node :mixGain ; val:port "out" ] ;
+                       val:to   [ val:node :blend   ; val:port "in"  ] .
+:aInBlend a val:Arc ; val:from [ val:node :in    ; val:port "out" ] ;
+                    val:to   [ val:node :blend ; val:port "in"  ] .
+:aBlendOut a val:Arc ; val:from [ val:node :blend ; val:port "out" ] ;
+                      val:to   [ val:node :out   ; val:port "in"  ] .
+
+# ── Control arcs ─────────────────────────────────────────────────────────────
+
+:aWowDepth a val:ControlArc ; val:from [ val:node :wow     ; val:port "out" ] ;
+                             val:to   [ val:node :wowDepth ; val:port "a"   ] .
+:aDepthTime a val:ControlArc ; val:from [ val:node :wowDepth ; val:port "out" ] ;
+                              val:to   [ val:node :timeAdd  ; val:port "b"   ] .
+:aTimeTape a val:ControlArc ; val:from [ val:node :timeAdd ; val:port "out" ] ;
+                             val:to   [ val:node :tape    ; val:port "time" ] .
+
+# ── Host parameters ──────────────────────────────────────────────────────────
+
+:p0 a val:Param ; val:slot 0 ; val:target :timeAdd ; val:property val:a ;
+    lv2:name "Time" ; lv2:symbol "time" ; units:unit units:ms ;
+    lv2:minimum 100.0 ; lv2:maximum 800.0 ; lv2:default 380.0 .
+
+:p1 a val:Param ; val:slot 1 ; val:target :tape ; val:property val:feedback ;
+    lv2:name "Repeats" ; lv2:symbol "repeats" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.85 ; lv2:default 0.55 .
+
+:p2 a val:Param ; val:slot 2 ; val:target :tape ; val:property val:bandwidth ;
+    lv2:name "Tone" ; lv2:symbol "tone" ;
+    lv2:minimum 0.15 ; lv2:maximum 0.6 ; lv2:default 0.45 .
+
+:p3 a val:Param ; val:slot 3 ; val:target :wowDepth ; val:property val:b ;
+    lv2:name "Wow" ; lv2:symbol "wow" ; units:unit units:ms ;
+    lv2:minimum 0.0 ; lv2:maximum 2.5 ; lv2:default 1.5 .
+
+:p4 a val:Param ; val:slot 4 ; val:target :mixGain ; val:property val:gain ;
+    lv2:name "Mix" ; lv2:symbol "mix" ; units:unit units:db ;
+    lv2:minimum -30.0 ; lv2:maximum 3.0 ; lv2:default 0.3 .

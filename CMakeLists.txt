@@ -95,6 +95,7 @@ add_library(valis_core STATIC
   src/ops/MidiScore.cpp
   src/ops/AudioFile.cpp
   src/ops/OfflineRender.cpp
+  src/ops/EffectTest.cpp
   src/ops/KnobMoves.cpp
   src/ops/SongMix.cpp
   src/model/Score.cpp

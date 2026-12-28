@@ -1,4 +1,5 @@
 @prefix val:   <http://purl.org/stuff/valis/> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix trn:   <http://purl.org/stuff/transmissions/> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
 @prefix units: <http://lv2plug.in/ns/extensions/units#> .
@@ -31,6 +32,7 @@
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:genre "Orchestral", "Jazz", "Folk" ;
+    rdfs:label "Clarinet" ;
     val:element :pitch, :env, :blowScale, :reed, :body, :amp, :out ;
     val:arc :aPitchReed, :aEnvBlow, :aBlowReed, :aReedBody, :aBodyAmp, :aEnvAmp, :aAmpOut .
 

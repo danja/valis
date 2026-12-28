@@ -4,6 +4,7 @@
 #include "dsp/ResolveFile.h"
 
 #include "ui/ValisEditor.h"
+#include "valis/KnobReload.h"
 #include "valis/AiProviders.h"
 #include "valis/FileOption.h"
 #include "valis/ProviderBudgets.h"
@@ -238,6 +239,11 @@ OpDispatcher ValisProcessor::ops()
     ctx.readCircuitFile  = [this] { return getCircuitFile().toStdString(); };
     ctx.writeCircuitFile = [this](const std::string& path) { setCircuitFile(juce::String(path)); };
     ctx.readModel = [this]() -> const CircuitModel* { return &model; };
+    ctx.writeParam = [this](int index, double value)
+    {
+        if (auto* parameter = slot(index); parameter != nullptr && parameter->isBound())
+            parameter->setRealValue(value);
+    };
     ctx.readSample  = [this](const std::string& nodeId) { return sampleFor(nodeId); };
     ctx.writeSample = [this](const std::string& nodeId, const std::string& path,
                              std::string& error) { return setSample(nodeId, path, error); };
@@ -700,12 +706,11 @@ ValisParameter* ValisProcessor::slot(int index)
 void ValisProcessor::rebindParameters()
 {
     // Snapshot current bindings so a sampleRate-change (prepareToPlay → setTurtle)
-    // does not clobber whatever the user has dialled in.
-    struct Snapshot { std::string node, property; float normalised; };
-    std::array<Snapshot, kNumParamSlots> snap{};
+    // does not clobber whatever the user has dialled in. See KnobReload.h.
+    std::array<KnobState, kNumParamSlots> snap{};
     for (int i = 0; i < kNumParamSlots; ++i)
         if (auto* p = slot(i); p != nullptr && p->isBound())
-            snap[static_cast<std::size_t>(i)] = { p->targetNode(), p->targetProperty(), p->get() };
+            snap[static_cast<std::size_t>(i)] = { p->targetNode(), p->targetProperty(), p->declaredValue(), p->realValue() };
 
     for (int i = 0; i < kNumParamSlots; ++i)
         if (auto* parameter = slot(i))
@@ -733,13 +738,10 @@ void ValisProcessor::rebindParameters()
                         juce::String(port->unitSymbol),
                         port->logarithmic);
 
-        // If this slot was already bound to the same target, keep the user's value.
-        // Otherwise take the circuit's declared default.
-        const auto& s = snap[static_cast<std::size_t>(binding.slot)];
-        if (s.node == binding.targetNode && s.property == binding.propertySymbol)
-            parameter->setValueNotifyingHost(s.normalised);
-        else
-            parameter->setRealValue(element->valueOf(binding.propertySymbol));
+        const double declared = element->valueOf(binding.propertySymbol);
+        parameter->setDeclaredValue(declared);
+        parameter->setRealValue(knobAfterReload(snap[static_cast<std::size_t>(binding.slot)],
+                                                binding.targetNode, binding.propertySymbol, declared));
     }
 
     updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}

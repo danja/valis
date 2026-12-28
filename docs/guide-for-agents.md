@@ -69,6 +69,7 @@ asking the running program:
 | `get_sample`, `set_sample` | the file a player or model element is using, and a different one |
 | `get_diagnostics` | whether the circuit loaded, its size and latency, and `problems`: what an element recovered from |
 | `lint` | static checks for things that compile and still do not do what was meant |
+| `test_effect` | measure the circuit as an effect with signals made for the purpose: dry sound, echoes, decay, response, movement, compression, distortion and noise, and what each knob does |
 | `play_keys` | play many keys and velocities in one call and get a table of loudness, pitch, brightness and, with a sentence, whether each is that sound |
 | `check_stability` | run the circuit with random settings of its knobs, all jumping at once, and report any that blow up |
 | `get_profile` | what the circuit says it is: its role, signals and cautions |
@@ -337,7 +338,19 @@ compile and be silent, or clip.
   repeats at the lower pitch, and that is the pitch the analysis names.
 - `measure` does the same for a file you already have, such as a recording to
   match or the render of an earlier version to compare with.
-- A circuit that processes audio needs an input to process. `render` has none, so
+- To check an effect use `test_effect`, not a recording. It sends signals made for the purpose through the circuit on a
+  fresh engine and takes about a second:
+
+  | signal | what it shows |
+  |---|---|
+  | a 5 ms click | `dry` (gain, and what is left when the input is taken away), `echoes` (time, `db` over the whole band, `bodyDb` from 200 Hz to 2 kHz, brightness), `tail` with its decay |
+  | steady noise at -39 dBFS, under most thresholds | `response` in third octaves, `widthDb`, and `movingDelay`: how far a delay of 2 ms or more moves, in ms and in cents of pitch, and how fast |
+  | a tone at five levels | `levels`: gain and distortion at each, so compression and drive; `attackMs` and `releaseMs` (the time for 63% of the change) when the gain follows the level; `levelMoves` for a tremolo |
+  | silence | `noiseDb`, the effect's own noise |
+
+  With `knobs` true it tries every bound parameter at both ends of its range and gives the figures that move, and
+  `knobsThatDoNothing`. An echo of a click is quiet when it is dark, so judge how loud a repeat seems by `bodyDb`.
+- `render` has no input, so
   an effect renders silence unless it generates sound itself. The `valis-render`
   tool takes `--tone HZ` for a sine, `-i FILE` for a recording, and `--tempo` and
   `--rolling` for a playing host. It also reads any Turtle file without the
@@ -413,6 +426,16 @@ Input.out ──Arc──► [effect chain] ──Arc──► Output.in
 Use `val:Input` for the plugin's audio input and `val:Output` for its output.
 To keep the dry signal at full level and add an effect to it, send both to a
 `val:Mixer`; `circuits/dd3.ttl` does this.
+
+A drive that leaves quiet notes alone takes a gain up before the clipper and the same gain down after it. To turn both
+from one knob, bind it to a `val:ControlAdd` and send the negative to the second:
+
+```
+drive (ControlAdd, val:a is the knob)  ──ControlArc──► up.gain
+drive.out ──ControlArc──► undo.a   (ControlMultiply, val:b -1.0)
+undo.out  ──ControlArc──► down.gain
+Input ──► up ──► Tanh ──► down ──► Output
+```
 
 ### LFO modulation
 
@@ -552,7 +575,7 @@ This table is a start for common jobs. Each port named in it exists; the test
 | `val:Tape` | saturation, wow, flutter and hiss | `in`, `drive`, `wow`, `flutter`, `hiss`, `out` |
 | `val:Delay` | clean delay line with feedback | `in`, `time`, `feedback`, `out` |
 | `val:BucketBrigade` | analogue-style delay that darkens as it lengthens | `in`, `time`, `feedback`, `bandwidth`, `out` |
-| `val:Reverb` | feedback delay network reverb | `in`, `size`, `decay`, `damping`, `mix`, `out` |
+| `val:Reverb` | feedback delay network reverb | `in`, `size`, `decay`, `damping`, `mix`, `movement`, `out` |
 | `val:Compressor` | compressor with an optional upward stage | `in`, `threshold`, `ratio`, `attack`, `release`, `out` |
 | `val:Limiter` | lookahead brickwall limiter | `in`, `ceiling`, `release`, `out` |
 | `val:PitchShift` | pitch shift in semitones | `in`, `pitch`, `mix`, `out` |
@@ -648,7 +671,7 @@ A circuit that compiles can still be silent or clip. Run `lint`, render it, and
 read the analysis's `notes` before saying it is done.
 
 **Forgetting that an effect needs input.**
-`render` feeds an effect nothing. Use `valis-render --tone` or `-i` to run audio
+`render` feeds an effect nothing. Use `test_effect` to measure one, or `valis-render --tone` or `-i` to run audio
 through it.
 
 **An unreadable option.**

@@ -116,12 +116,13 @@ size. A test renders the same circuit at two block sizes and compares.
 **Band-limited oscillators.** PolyBLEP correction, measured: alias energy
 relative to the fundamental drops 17 times for a saw and 29 for a square.
 
-**Two answers to nonlinear aliasing.** `val:antialiasing` applies
+**Two answers to nonlinear aliasing.** `val:antialiasing` can apply
 [antiderivative anti-aliasing](https://en.wikipedia.org/wiki/Aliasing) to a
 memoryless curve, measured at 4.2 and 16.4 times less alias energy for the first
 and second order. `val:oversampling` runs any element at 2 to 16 times the rate,
-measured at 185 times less through a hard-driven tanh at 8x. The first is far
-cheaper; the second is for elements with memory, where the first does not apply.
+measured at 184 times less through a hard-driven tanh at 2x, which is what
+`val:Tanh` does by default. The first never passes full scale but dulls the treble;
+the second keeps the treble and also suits elements with memory.
 
 **Latency is declared and reported.** Each element reports its own, the engine
 sums it per circuit and the plugin tells the host, so delay is compensated

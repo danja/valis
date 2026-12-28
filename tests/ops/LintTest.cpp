@@ -337,12 +337,25 @@ void testEveryShippedExampleIsClean()
         rdf::TurtleStore store;
         std::vector<rdf::ParseError> parseErrors;
         if (! store.parse(text.str(), "urn:valis:example", parseErrors))
+        {
+            std::printf("  %s does not parse\n", entry.path().filename().string().c_str());
+            ++dirty;
             continue;
+        }
         CircuitModel model;
         std::vector<Diagnostic> diagnostics;
         if (! model.build(store, ontology(), diagnostics))
+        {
+            std::printf("  %s does not build: %s\n", entry.path().filename().string().c_str(), diagnostics.empty() ? "" : diagnostics.front().message.c_str());
+            ++dirty;
             continue;
+        }
         ++checked;
+        for (const auto& d : diagnostics)       // it was built all the same, and load_file reports these
+        {
+            std::printf("  %s: %s\n", entry.path().filename().string().c_str(), d.message.c_str());
+            ++dirty;
+        }
 
         for (const auto& f : lintCircuit(model))
         {

@@ -49,7 +49,9 @@
     val:release 2000.0 .        # must outlast the TwinTBridge decay (500 ms)
 
 # Output stage saturation — models the clipping in the original's output amp.
+# ADAA2 by name: it cannot pass full scale, and a kick has no treble for it to dull.
 :sat a val:Tanh ;
+    val:antialiasing val:ADAA2 ;
     val:gain 5.0 .
 
 :vca a val:VCA .

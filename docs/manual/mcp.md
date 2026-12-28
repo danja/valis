@@ -108,7 +108,8 @@ a tool first.
 | `get_profile` | what the circuit says it is: role, signals, genre, cautions |
 | `read_outputs` | every control output's live value, or one node's |
 | `check_stability` | run the circuit on a fresh engine with random settings of its bound parameters, all moving at once partway through, and report runs that blow up, go non-finite, clip or fall silent, with the settings that did it |
-| `play_keys` | play the circuit on many keys and velocities in one call: a row for each with peak, loudness, pitch, brightness and, with a sentence, how far it is that sound; then the loudness spread and any keys that sound exactly alike |
+| `test_effect` | send a click, noise, tones and silence through the circuit as an effect and report the dry sound, each echo, the decay, the response, a delay that moves, gain and distortion by level, and its own noise; with `knobs`, what each knob does at both ends |
+| `play_keys` | play the circuit on many keys and velocities in one call: a row for each with peak, loudness, pitch, brightness and, with a sentence, how far it is that sound; then the loudness spread, and remarks on keys that are alike, silent, out of tune or unlike their neighbours |
 | `lint` | static checks on the loaded circuit: values an arc overwrites, knobs that do nothing, parts that cannot be heard, effects with nothing connected, nothing wired to the output |
 | `measure` | level, clipping, DC, pitch with note name and cents, octave levels, brightness, onsets, level over time and plain notes on anything wrong (under `signal`), plus loudness to BS.1770 (integrated LUFS, range, true peak) and the envelope (attack, decay, noise floor) |
 | `compare` | the spectral distance in dB between two files (0 is the same), and the differences in loudness and length |

@@ -18,6 +18,7 @@
 
 #include "valis/DspElement.h"
 #include "valis/Ontology.h"
+#include "valis/Vocabulary.h"
 
 #include <juce_dsp/juce_dsp.h>
 
@@ -49,6 +50,14 @@ public:
 
         error = "val:oversampling must be 1, 2, 4, 8 or 16, not '" + text + "'";
         return false;
+    }
+
+    /// The factor a val:antialiasing strategy asks for: 1 for one the element carries out itself.
+    static int factorOf(std::string_view antialiasing)
+    {
+        if (antialiasing == vocab::valTerm("Oversample2x")) return 2;
+        if (antialiasing == vocab::valTerm("Oversample4x")) return 4;
+        return 1;
     }
 
     Oversampled(std::unique_ptr<DspElement> element, int oversamplingFactor)

@@ -59,6 +59,9 @@ public:
 
     /// The slot's value in the property's own units.
     double realValue() const;
+    /// What the circuit's text gives this knob, as against where it stands.
+    double declaredValue() const { return declared; }
+    void setDeclaredValue(double v) { declared = v; }
     void setRealValue(double value);
 
     juce::String getName(int maximumLength) const override;
@@ -72,7 +75,7 @@ private:
     std::string node, property;
     std::vector<std::pair<std::string, std::string>> extraTargets;
     juce::String label, unitSymbol;
-    double lo = 0.0, hi = 1.0;
+    double lo = 0.0, hi = 1.0, declared = 0.0;
 };
 
 class ValisProcessor final : public juce::AudioProcessor,

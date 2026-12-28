@@ -115,6 +115,10 @@ struct OpContext
     /// The model matching the Turtle currently installed.
     std::function<const CircuitModel*()> readModel;
 
+    /// Moves the host's knob for a slot, in the port's own unit, so that a value set by an operation is saved with the
+    /// project and outlives the next touch of another knob. Null where there are no knobs, as in a test.
+    std::function<void(int slot, double value)> writeParam;
+
     /// The versions the circuit has had, lent by whoever owns the circuit. Null means no history is
     /// kept, and the history ops say so. Every Op that changes the circuit adds a version to it.
     CircuitHistory* history = nullptr;
@@ -278,6 +282,13 @@ public:
     static constexpr std::size_t kMostKeyRenders = 64;
     OpResult playKeys(const CircuitSnapshot& snapshot, const std::vector<int>& notes, const std::vector<double>& velocities,
                       double seconds, const std::string& sentence, const std::string& folder) const;
+
+    /// Sends signals made for the purpose through the circuit as an effect and reports what it does to them (see EffectTest.h):
+    /// the dry sound, each echo, the decay, the response, a delay that moves, gain and distortion by level, and its own noise.
+    /// `seconds` is how long to listen after the click. With `knobs`, every bound parameter is tried at both ends of its
+    /// range, and the figures that move are given for each; at most kMostKnobs of them.
+    static constexpr std::size_t kMostKnobs = 16;
+    OpResult testEffect(const CircuitSnapshot& snapshot, double seconds, bool knobs) const;
 
     /// Searches the circuit's own parameters for the settings whose render is nearest a recording. Plays `note`
     /// on a fresh engine at the recording's sample rate for up to `seconds` of it, scores each render against the

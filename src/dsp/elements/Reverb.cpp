@@ -12,6 +12,7 @@
 
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace valis::elements {
@@ -28,6 +29,10 @@ class Reverb final : public DspElement
     static constexpr std::size_t kDiffusers    = 4;
     static constexpr float kMaxSize      = 2.0f;
     static constexpr float kDiffuserGain = 0.6f;
+    static constexpr float kMaxMovementMs = 2.0f;
+
+    /// How fast each line wanders, in hertz. No two share a period, so the lines never move together.
+    static constexpr std::array<float, kLines> kWander { 0.31f, 0.37f, 0.43f, 0.53f, 0.59f, 0.67f, 0.73f, 0.83f };
 
     // Mutually prime lengths at 44.1 kHz, scaled to the engine's rate.
     static constexpr std::array<int, kLines>     kLineBase     { 1087, 1283, 1487, 1721, 1987, 2281, 2593, 2909 };
@@ -41,6 +46,7 @@ public:
         decayIndex   = controlIndex(type, "decay");
         dampingIndex = controlIndex(type, "damping");
         mixIndex     = controlIndex(type, "mix");
+        movementIndex = controlIndex(type, "movement");
         rightOut     = audioOutIndex(type, "right");
         mixCoefficient = timeToCoeff(10.0f, rate);
 
@@ -50,7 +56,11 @@ public:
             // Whole samples at size 1: linear interpolation of a fractional delay is
             // a lowpass, which would shorten the tail below the time asked for.
             baseLength[i] = std::round(static_cast<float>(kLineBase[i] * scale));
-            line[i].assign(static_cast<std::size_t>(baseLength[i] * kMaxSize) + 4, 0.0f);
+            line[i].assign(static_cast<std::size_t>(baseLength[i] * kMaxSize + 0.001f * kMaxMovementMs * static_cast<float>(rate)) + 6, 0.0f);
+
+            const double turn = 2.0 * std::numbers::pi * kWander[i] / rate;
+            turnCos[i] = std::cos(turn);
+            turnSin[i] = std::sin(turn);
         }
         for (std::size_t i = 0; i < kDiffusers; ++i)
         {
@@ -69,6 +79,13 @@ public:
         diffuserPos.fill(0);
         damped.fill(0.0f);
         mixGlide.reset();
+        smoothedDepth = -1.0f;
+        for (std::size_t i = 0; i < kLines; ++i)
+        {
+            const double phase = 2.0 * std::numbers::pi * static_cast<double>(i) / static_cast<double>(kLines);
+            wanderCos[i] = std::cos(phase);
+            wanderSin[i] = std::sin(phase);
+        }
     }
 
     void process(const ProcessArgs& args) noexcept override
@@ -85,6 +102,14 @@ public:
         // moving knob changes the read points smoothly instead of with a click.
         if (smoothedSize < 0.0f)
             smoothedSize = sizeTarget;
+
+        // How far the lines wander, in samples. It glides over a block, as the size does.
+        const float depthTarget = std::clamp(controlAt(args, movementIndex, 0.0f), 0.0f, kMaxMovementMs)
+                                * 0.001f * static_cast<float>(sampleRate);
+        if (smoothedDepth < 0.0f)
+            smoothedDepth = depthTarget;
+        const float depthStep = (depthTarget - smoothedDepth) / static_cast<float>(std::max(args.numSamples, 1));
+        const bool wandering = depthTarget > 0.0f || smoothedDepth > 0.0f;
 
         // A line that sits still is read at a whole number of samples. A fractional read
         // interpolates, and linear interpolation is a lowpass, so the tail would fall a
@@ -113,7 +138,8 @@ public:
 
         for (int n = 0; n < args.numSamples; ++n)
         {
-            smoothedSize += sizeStep;
+            smoothedSize  += sizeStep;
+            smoothedDepth += depthStep;
 
             float x = in[n];
             for (std::size_t d = 0; d < kDiffusers; ++d)
@@ -134,19 +160,26 @@ public:
                 auto& buf = line[i];
                 const int len = static_cast<int>(buf.size());
 
-                float delay = std::min(baseLength[i] * smoothedSize, static_cast<float>(len - 3));
-                if (steady)
-                    delay = std::round(delay);
-                const int   whole = static_cast<int>(delay);
-                const float frac  = delay - static_cast<float>(whole);
+                const float still = baseLength[i] * smoothedSize;
+                float read = 0.0f;
+                if (wandering)
+                    read = readWandering(i, still);
+                else
+                {
+                    float delay = std::min(still, static_cast<float>(len - 3));
+                    if (steady)
+                        delay = std::round(delay);
+                    const int   whole = static_cast<int>(delay);
+                    const float frac  = delay - static_cast<float>(whole);
 
-                int r0 = writePos[i] - whole;
-                if (r0 < 0) r0 += len;
-                int r1 = r0 - 1;
-                if (r1 < 0) r1 += len;
+                    int r0 = writePos[i] - whole;
+                    if (r0 < 0) r0 += len;
+                    int r1 = r0 - 1;
+                    if (r1 < 0) r1 += len;
 
-                const float read = buf[static_cast<std::size_t>(r0)] * (1.0f - frac)
-                                 + buf[static_cast<std::size_t>(r1)] * frac;
+                    read = buf[static_cast<std::size_t>(r0)] * (1.0f - frac)
+                                     + buf[static_cast<std::size_t>(r1)] * frac;
+                }
 
                 damped[i] += lowpass * (read - damped[i]);
                 tap[i] = damped[i];
@@ -191,13 +224,39 @@ public:
 
         // The glide ends here, exactly, so the next block can tell a resting size.
         smoothedSize = sizeTarget;
+        smoothedDepth = depthTarget;
     }
 
 private:
+    /// Reads line `i` where its slow sine has moved it to, and moves the sine on by a sample. Four points
+    /// (Catmull-Rom), because two would take the treble off a tail that goes round this read many times.
+    float readWandering(std::size_t i, float still) noexcept
+    {
+        const auto& buf = line[i];
+        const int   len = static_cast<int>(buf.size());
+
+        const double c = wanderCos[i] * turnCos[i] - wanderSin[i] * turnSin[i];
+        wanderSin[i]   = wanderSin[i] * turnCos[i] + wanderCos[i] * turnSin[i];
+        wanderCos[i]   = c;
+
+        const float delay = std::clamp(still + smoothedDepth * static_cast<float>(wanderSin[i]), 2.0f, static_cast<float>(len - 4));
+        const int   whole = static_cast<int>(delay);
+        const float t     = delay - static_cast<float>(whole);
+
+        const auto at = [&](int back)
+        {
+            int r = writePos[i] - back;
+            if (r < 0) r += len;
+            return buf[static_cast<std::size_t>(r)];
+        };
+        const float a = at(whole - 1), b = at(whole), d = at(whole + 1), e = at(whole + 2);
+        return b + 0.5f * t * (d - a + t * (2.0f * a - 5.0f * b + 4.0f * d - e + t * (3.0f * (b - d) + e - a)));
+    }
+
     double sampleRate = 44100.0;
     float mixCoefficient = 0.0f;
     Smoothed mixGlide;
-    int sizeIndex = -1, decayIndex = -1, dampingIndex = -1, mixIndex = -1, rightOut = -1;
+    int sizeIndex = -1, decayIndex = -1, dampingIndex = -1, mixIndex = -1, movementIndex = -1, rightOut = -1;
 
     std::array<std::vector<float>, kLines>     line;
     std::array<std::vector<float>, kDiffusers> diffuser;
@@ -207,6 +266,10 @@ private:
     std::array<int, kDiffusers> diffuserPos{};
     std::array<float, kLines> damped{};
     float smoothedSize = -1.0f;
+
+    /// Each line's slow sine, turned by one sample's angle at a time. In double: it runs for hours.
+    std::array<double, kLines> wanderCos{}, wanderSin{}, turnCos{}, turnSin{};
+    float smoothedDepth = -1.0f;
 };
 
 }  // namespace valis::elements

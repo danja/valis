@@ -3,6 +3,53 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## The growl under the brass
+
+**What happened.** About half the notes of `val:Brass` from E flat 4 up carried a tone near 58 Hz under the note, and every test passed.
+
+**Root cause.** The lip valve opened until it hit a stop, inside the loop, and the lips' swing then grew and collapsed some tens of times a second. The tests looked for the strongest peak near the
+note. The first cure, a rounded valve, was judged on a brightness figure that breath noise dominated; without the breath the eighth harmonic had dropped 35 dB.
+
+**Prevention.** The loop has a rounded valve and the bell is heard through a stopped one outside it. `BrassTest` measures what lies under the note over the range, lips and pressures. Measure
+brightness with the noise turned off, harmonic by harmonic.
+
+## An option that was accepted and did nothing
+
+**What happened.** `val:Oversample2x` and `val:Oversample4x` were in the vocabulary and in `docs/skream.md` as done, and ran the bare curve. One was then measured as flat in the treble, written
+into the manual as the cure for a dull `val:Tanh`, and nearly made its default, which would have removed its anti-aliasing.
+
+**Root cause.** `parseStrategy` returned "none" for any name it did not know. The measurement looked at one property, the treble, and not at the one the option is for.
+
+**Prevention.** An unknown strategy fails the load, and `ValisEngineTest` requires every strategy to differ from `val:None`. Before recommending an option, measure what it is meant to do.
+
+## The file said one thing and the plugin played another
+
+**What happened.** With the editor or MCP, a circuit whose value was changed in the text and loaded again went on playing the old value wherever a knob was bound to it. An agent
+revising an echo saw 0.586 where its file said 0.5 and made up an explanation.
+
+**Root cause.** `rebindParameters` kept the position of every knob whose target was unchanged, so that a new sample rate would not lose what a player had dialled in. It could not
+tell that from a changed file. Keeping the position rather than the value also moved the setting when the range changed.
+
+**Prevention.** The rule is `include/valis/KnobReload.h`, with a test: a knob keeps its value unless the text gives it a new one.
+
+## A test that skipped what it was for
+
+**What happened.** `LintTest` reads every shipped example, and dropped without a word any that did not parse or build, or that loaded with a warning. `clarinet.ttl` had warned about
+a missing label for as long as it had been there.
+
+**Prevention.** All three count as failures. A loop over files has no quiet `continue` for a file it was meant to check.
+
+## The flute had no bottom octave
+
+**What happened.** `val:Flute` was silent at C2, 38 cents sharp at E2 and right from C4 up. An agent that made an organ pipe of it found the key dead, tried the damping
+three times and wrote a shorter range into the comment.
+
+**Root cause.** The DC blocker in its loop had a fixed corner of 38 Hz. Near the corner it advances the phase and takes the gain that keeps the note going. The test for
+pitch covered "a bass flute's bottom note to the top of a piccolo's", and the port says 20 Hz.
+
+**Prevention.** The corner follows the note below middle C, and `tests/dsp/FluteTest.cpp` plays 65 to 147 Hz at three rates. Test an element over the range its port declares,
+or declare the range that works.
+
 ## Bells struck by luck
 
 **What happened.** Neighbouring keys of a bell differed by up to 8 LU, and every remedy that worked on the level or the ring time only moved the holes about.

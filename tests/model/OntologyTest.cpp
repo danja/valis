@@ -184,7 +184,7 @@ void testAntiAliasingIsDeclared()
 
     const auto* tanh = ontology.find(vocab::valTerm("Tanh"));
     assert(tanh != nullptr);
-    assert(tanh->antialiasing == vocab::valTerm("ADAA2"));
+    assert(tanh->antialiasing == vocab::valTerm("Oversample2x"));
 
     // A linear element has no reason to declare one.
     const auto* gain = ontology.find(vocab::valTerm("Gain"));

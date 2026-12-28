@@ -66,22 +66,28 @@ bool ValisEngine::load(const CompiledCircuit& circuit,
         // val:oversampling is read here rather than in setOption, because the
         // factor has to be known before the element is prepared: the element
         // inside is prepared for the faster rate it will actually run at.
+        // val:Oversample2x and val:Oversample4x, as a val:antialiasing strategy, are the same thing
+        // under another name, and the class may ask for one. The larger of the two factors is used.
+        int factor = 1;
+        std::string strategy = node.type->antialiasing;
         for (const auto& [key, value] : node.options)
         {
+            if (key == "antialiasing")
+                strategy = value;
             if (key != "oversampling")
                 continue;
 
-            int factor = 1;
             std::string reason;
             if (! Oversampled::parseFactor(value, factor, reason))
             {
                 error = node.id + ": " + reason;
                 return false;
             }
-
-            if (factor > 1)
-                element = std::make_unique<Oversampled>(std::move(element), factor);
         }
+
+        factor = std::max(factor, Oversampled::factorOf(strategy));
+        if (factor > 1)
+            element = std::make_unique<Oversampled>(std::move(element), factor);
 
         element->prepare(*node.type, sampleRate, maxBlockSize);
 

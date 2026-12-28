@@ -50,6 +50,9 @@ struct Host
     CircuitHistory history;
     int installs = 0;   ///< how many times a circuit has been handed to the engine to install
 
+    /// Stands in for the host's knobs: where each slot was last put.
+    std::map<int, double> knobs;
+
     /// Stands in for the plugin's per-node sample choices.
     std::map<std::string, std::string> samples;
 
@@ -114,6 +117,7 @@ struct Host
         ctx.readTurtle = [this] { return turtle; };
         ctx.writeTurtle = [this](const std::string& s, std::vector<Diagnostic>& d) { return write(s, d); };
         ctx.readModel = [this]() -> const CircuitModel* { return loaded ? &model : nullptr; };
+        ctx.writeParam = [this](int slot, double value) { knobs[slot] = value; };
         ctx.readSample = [this](const std::string& nodeId)
         {
             const auto found = samples.find(nodeId);
@@ -328,6 +332,27 @@ void testParameters()
     assert(clamped.value.find("20000") != std::string::npos);
 
     assert(! ops.setParam(99, 1.0).ok);
+
+    // The host's knob moves too, or the value is lost at the next touch of another one and is not saved.
+    assert(host.knobs.size() == 1 && host.knobs.at(0) == 20000.0);
+
+    // A knob of a polyphonic voice moves all of them.
+    Host poly(readFile(VALIS_CIRCUITS_DIR "/wooden-flue-pipe.ttl"));
+    auto voices = poly.ops();
+    int moved = 0;
+    for (const auto& binding : poly.model.params())
+        for (const auto& [node, port] : binding.alsoTargets)
+        {
+            double put = 0.0;
+            for (const auto& param : voices.listParams())
+                if (param.slot == binding.slot)
+                    put = param.minimum;
+            assert(voices.setParam(binding.slot, put).ok);
+            const auto there = poly.engine.getControl(node, port);
+            assert(there && std::abs(*there - put) < 1.0e-3);
+            ++moved;
+        }
+    assert(moved >= 7);
 }
 
 void testDiagnostics()

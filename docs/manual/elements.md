@@ -1177,6 +1177,7 @@ Linear.
 | `decay` | Decay | 2 | 0.1 to 20 | s |
 | `damping` | Damping | 0.3 | 0 to 1 |  |
 | `mix` | Mix | 0.3 | 0 to 1 |  |
+| `movement` | Movement | 0 | 0 to 2 | ms |
 
 ## val:RingModulator
 

@@ -430,6 +430,9 @@ const ToolSpec kTools[] = {
     {"play_keys", "Play the current circuit on many keys in one call, each note alone on a fresh engine, and get one row for each: peak, loudness (LUFS), measured pitch, brightness, and with `sentence` whether it is that sound and how surely. Then how far apart the loudest and quietest keys are, and which keys sound exactly alike or are silent. Use it instead of one render and one measure for every key. What is playing is not touched. Give `keys`, or `from`, `to` and `step`.",
      R"({"type":"object","properties":{"keys":{"type":"array","items":{"type":"integer"},"description":"MIDI notes, 0 to 127"},"from":{"type":"integer"},"to":{"type":"integer"},"step":{"type":"integer","description":"default 1"},"velocities":{"type":"array","items":{"type":"number"},"description":"above 0, up to 1; default [1]"},"seconds":{"type":"number","description":"length of each, 0.25 to 20, default 2; the note is released at 80%"},"sentence":{"type":"string","description":"what it should be, such as a bell; needs the same models as sounds_like"},"folder":{"type":"string","description":"keep each as key60-v1.wav in this folder; left out, nothing is written"}}})"},
 
+    {"test_effect", "Measure the current circuit as an effect. Signals made for the purpose go through it on a fresh engine, so no recording is needed: a click (the dry sound, the time, level and brightness of each echo, the decay), steady noise (the response in third octaves, the width, and how far and fast a delay moves, in cents and Hz), a tone at five levels (gain and distortion, and attack and release if the gain follows the level) and silence (its own noise). Levels are against the input. With `knobs` every bound parameter is also tried at both ends of its range and the figures that move are given, with any knob that does nothing. Use it after every change to an effect. Read `remarks` first. What is playing is not touched.",
+     R"({"type":"object","properties":{"seconds":{"type":"number","description":"how long to listen after the click, 1 to 20, default 4; longer for a long reverb"},"knobs":{"type":"boolean","description":"try each bound parameter at its minimum and maximum too; default false"}}})"},
+
     {"check_stability", "Run the circuit on a fresh engine with random settings of its own parameters, every one of them jumping partway through, and report any run that goes non-finite, blows up (peak above +40 dBFS), clips or falls silent. The first run uses the declared settings and the rest are repeatable. Settings are returned for any run that is not fine. What is playing is not touched. Use it before saying a circuit is finished; bind the controls a player would reach with val:Param first, since only bound parameters are varied.",
      R"({"type":"object","properties":{"trials":{"type":"integer","description":"1 to 32, default 8"},"seconds":{"type":"number","description":"0.25 to 10, default 1.5"},"note":{"type":"integer","description":"MIDI note to hold, 0-127; -1 for none; default 60"}}})"},
 
@@ -877,6 +880,16 @@ juce::var McpServer::callTool(const std::shared_ptr<McpServer::Gate>& gate,
         return resultOf(makeDispatcher().playKeys(*snapshot, keys, velocities,
                                                   arguments.hasProperty("seconds") ? static_cast<double>(arguments["seconds"]) : 2.0,
                                                   sentence, folder));
+    }
+
+    if (name == "test_effect")
+    {
+        const auto snapshot = takeSnapshot(gate, makeDispatcher, error);
+        if (! snapshot.has_value())
+            return {};                       // `error` says the message thread was late
+        return resultOf(makeDispatcher().testEffect(*snapshot,
+                                                    arguments.hasProperty("seconds") ? static_cast<double>(arguments["seconds"]) : 4.0,
+                                                    static_cast<bool>(arguments["knobs"])));
     }
 
     if (name == "check_stability" || name == "fit_params")

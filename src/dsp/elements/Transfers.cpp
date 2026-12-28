@@ -8,6 +8,8 @@
 
 #include "valis/Vocabulary.h"
 
+#include <optional>
+
 namespace valis::elements {
 
 /// True for a shape whose control is a threshold (see HardClipShape) rather than a gain in front of it.
@@ -57,23 +59,34 @@ protected:
             gainIndex = controlIndex(type, "threshold");
 
         // The class supplies the default; the instance may override it.
-        strategy = parseStrategy(type.antialiasing);
+        strategy = parseStrategy(type.antialiasing).value_or(Strategy::none);
     }
 
 public:
-    bool setOption(std::string_view key, std::string_view value, std::string&) override
+    bool setOption(std::string_view key, std::string_view value, std::string& error) override
     {
-        if (key == "antialiasing")
-            strategy = parseStrategy(std::string(value));
+        if (key != "antialiasing")
+            return true;
+
+        const auto asked = parseStrategy(std::string(value));
+        if (! asked)
+        {
+            error = "must be val:None, val:ADAA1, val:ADAA2, val:Oversample2x or val:Oversample4x, not '" + std::string(value) + "'";
+            return false;
+        }
+        strategy = *asked;
         return true;
     }
 
 private:
-    static Strategy parseStrategy(const std::string& iri)
+    /// Oversampling is the engine's to do (see Oversampled), so here it is the bare curve.
+    static std::optional<Strategy> parseStrategy(const std::string& iri)
     {
         if (iri == vocab::valTerm("ADAA2")) return Strategy::adaa2;
         if (iri == vocab::valTerm("ADAA1")) return Strategy::adaa1;
-        return Strategy::none;
+        for (const char* bare : { "None", "Oversample2x", "Oversample4x" })
+            if (iri == vocab::valTerm(bare)) return Strategy::none;
+        return std::nullopt;
     }
 
 protected:

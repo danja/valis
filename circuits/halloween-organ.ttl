@@ -309,6 +309,7 @@
     val:cutoff 5200.0 .
 
 :room a val:Reverb ;
+    val:movement 1.0 ;          # milliseconds: without it, neighbouring held notes differ in level
     val:size 1.5 ;
     val:decay 4.5 ;
     val:damping 0.55 ;

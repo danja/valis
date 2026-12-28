@@ -389,8 +389,10 @@ void testInstanceOptionsOverrideTheClass()
     const auto [adaa1, adaa1Latency] = renderWith("ADAA1");
     const auto [adaa2, adaa2Latency] = renderWith("ADAA2");
 
-    // The class default for val:Tanh is ADAA2, so None and ADAA1 are genuine
-    // instance overrides.
+    const auto [twice, twiceLatency] = renderWith("Oversample2x");
+    const auto [four,  fourLatency]  = renderWith("Oversample4x");
+
+    // The class default for val:Tanh is Oversample2x, so the others are genuine instance overrides.
     assert(noneLatency  == 0);
     assert(adaa1Latency == 0);
     assert(adaa2Latency == 1);
@@ -398,6 +400,10 @@ void testInstanceOptionsOverrideTheClass()
     assert(none != adaa1);
     assert(none != adaa2);
     assert(adaa1 != adaa2);
+
+    // Both of these were once accepted and ran the bare curve.
+    assert(twice != none && four != none && twice != four);
+    assert(twiceLatency > 0 && fourLatency >= twiceLatency);
 
     std::printf("  antialiasing override: latency none=%d ADAA1=%d ADAA2=%d\n",
                 noneLatency, adaa1Latency, adaa2Latency);
@@ -982,6 +988,9 @@ void testOversamplingReducesAliasing()
     };
 
     const float plain = aliasEnergy("");
+    const float twice = aliasEnergy("; val:oversampling 2");
+    std::printf("  alias energy at 2x: %.1fx less\n", plain / twice);
+    assert(twice < plain * 0.1f);
     const float eight = aliasEnergy("; val:oversampling 8");
 
     std::printf("  alias energy: 1x %.4g, 8x %.4g (%.1fx less)\n",
@@ -1063,6 +1072,62 @@ void testInvalidOversamplingFactorFailsTheLoad()
     assert(! engine.load(circuit, registry, error));
     assert(error.find("val:oversampling") != std::string::npos);
     assert(error.find("sat") != std::string::npos);   // located at the element
+}
+
+/// A strategy that does not exist is a located load failure too. It used to run the bare curve.
+void testUnknownAntialiasingFailsTheLoad()
+{
+    CompiledCircuit circuit;
+    assert(compileTurtle(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix :    <urn:valis:t#> .
+:c a val:Circuit ; val:element :in , :sat , :out ; val:arc :a1 , :a2 .
+:in a val:Input .
+:sat a val:Tanh ; val:antialiasing val:ADAA3 .
+:out a val:Output .
+:a1 a val:Arc ; val:from [ val:node :in ; val:port "out" ] ;
+                val:to   [ val:node :sat ; val:port "in" ] .
+:a2 a val:Arc ; val:from [ val:node :sat ; val:port "out" ] ;
+                val:to   [ val:node :out ; val:port "in" ] .
+)", circuit));
+
+    ValisEngine engine;
+    engine.prepare(48000.0, 256);
+    std::string error;
+    assert(! engine.load(circuit, makeDefaultRegistry(), error));
+    assert(error.find("val:antialiasing") != std::string::npos && error.find("sat") != std::string::npos);
+}
+
+/// The class default of val:Tanh leaves a quiet sound as it was, treble included.
+void testTanhDoesNotDullQuietSounds()
+{
+    CompiledCircuit circuit;
+    assert(compileTurtle(R"(
+@prefix val: <http://purl.org/stuff/valis/> .
+@prefix :    <urn:valis:t#> .
+:c a val:Circuit ; val:element :in , :sat , :out ; val:arc :a1 , :a2 .
+:in a val:Input .
+:sat a val:Tanh .
+:out a val:Output .
+:a1 a val:Arc ; val:from [ val:node :in ; val:port "out" ] ;
+                val:to   [ val:node :sat ; val:port "in" ] .
+:a2 a val:Arc ; val:from [ val:node :sat ; val:port "out" ] ;
+                val:to   [ val:node :out ; val:port "in" ] .
+)", circuit));
+    const auto registry = makeDefaultRegistry();
+    for (const double hz : { 1000.0, 8000.0, 16000.0 })
+    {
+        ValisEngine engine;
+        engine.prepare(48000.0, 512);
+        std::string error;
+        assert(engine.load(circuit, registry, error));
+        const auto out = render(engine, tone(hz, 48000.0, 8192, 0.01f), 512);
+        double sum = 0.0;
+        for (std::size_t i = 4096; i < out.size(); ++i) sum += static_cast<double>(out[i]) * out[i];
+        const double db = 20.0 * std::log10(std::sqrt(sum / static_cast<double>(out.size() - 4096)) * std::sqrt(2.0) / 0.01);
+        std::printf("  val:Tanh at %.0f Hz, quiet: %.2f dB\n", hz, db);
+        assert(std::abs(db) < 0.2);
+    }
 }
 
 /// An oversampled element reports the latency its resampling filters cost, so
@@ -1937,6 +2002,8 @@ int main()
     testOversamplingReducesAliasing();
     testOversampledProcessDoesNotAllocate();
     testInvalidOversamplingFactorFailsTheLoad();
+    testUnknownAntialiasingFailsTheLoad();
+    testTanhDoesNotDullQuietSounds();
     testOversamplingReportsItsLatency();
     testStereoChannelsStayApart();
     testMonoInputPortAveragesTheChannels();

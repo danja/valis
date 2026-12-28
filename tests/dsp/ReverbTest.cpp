@@ -221,6 +221,71 @@ void testStereoTailsAreAlikeButNotCopies()
     assert(std::abs(correlation) < 0.2);
 }
 
+/// The lines of a reverb that stands still ring at fixed frequencies, so a held note is loud or quiet by where it falls.
+/// Moving them must even the notes out, at the same loudness overall.
+void testMovementEvensOutTheNotes()
+{
+    const auto levels = [](float movement)
+    {
+        std::vector<double> db;
+        for (int key = 48; key < 72; ++key)
+        {
+            ElementTestFixture rig("Reverb", kRate);
+            rig.set("mix", 1.0f);
+            rig.set("movement", movement);
+            const int total = static_cast<int>(5.0 * kRate);
+            std::vector<float> out;
+            const auto in = ElementTestFixture::generateSine(440.0 * std::pow(2.0, (key - 69) / 12.0), kRate, total, 0.2f);
+            for (int done = 0; done < total; done += kBlock)
+            {
+                const int n = std::min(kBlock, total - done);
+                const auto block = rig.run({ in.begin() + done, in.begin() + done + n });
+                out.insert(out.end(), block.begin(), block.end());
+            }
+            db.push_back(windowDb(out, 2.0, 5.0));
+        }
+        return db;
+    };
+    const auto spread = [](const std::vector<double>& db)
+    {
+        double mean = 0.0, sum = 0.0;
+        for (double d : db) mean += d / static_cast<double>(db.size());
+        for (double d : db) sum += (d - mean) * (d - mean);
+        return std::sqrt(sum / static_cast<double>(db.size()));
+    };
+    const double still = spread(levels(0.0f));
+    for (const float ms : { 0.25f, 0.5f, 1.0f, 2.0f })
+        std::printf("  movement %.2f ms: notes vary by %.2f dB (still %.2f)\n", ms, spread(levels(ms)), still);
+    assert(still > 3.0);
+    assert(spread(levels(1.0f)) < 0.5 * still);
+}
+
+/// Moving lines are read between samples. The tail must still last as long as asked, and still not grow.
+void testMovementKeepsTheDecay()
+{
+    for (const float ms : { 0.0f, 1.0f, 2.0f })
+    {
+        ElementTestFixture rig("Reverb", kRate);
+        rig.set("mix", 1.0f);
+        rig.set("damping", 0.0f);
+        rig.set("decay", 2.0f);
+        rig.set("movement", ms);
+        const auto tail = impulseResponse(rig, 2.5);
+        const double fall = windowDb(tail, 0.4, 0.5) - windowDb(tail, 1.4, 1.5);
+        std::printf("  movement %.0f ms: fell %.1f dB in 1 s (expected 30)\n", ms, fall);
+        assert(std::abs(fall - 30.0) < 4.0);
+
+        ElementTestFixture longest("Reverb", kRate);
+        longest.set("mix", 1.0f);
+        longest.set("damping", 0.0f);
+        longest.set("decay", 20.0f);
+        longest.set("size", 2.0f);
+        longest.set("movement", ms);
+        const auto held = impulseResponse(longest, 12.0);
+        assert(windowDb(held, 11.0, 12.0) < windowDb(held, 0.5, 1.5));
+    }
+}
+
 }  // namespace
 
 /// The loop lowpass was a fixed pole per sample, so its corner rose with the rate: at 192 kHz the highs lasted
@@ -282,6 +347,8 @@ int main()
     testResizingStaysFinite();
     testStereoTailsAreAlikeButNotCopies();
     testDampingHoldsAtOtherRates();
+    testMovementEvensOutTheNotes();
+    testMovementKeepsTheDecay();
 
     std::printf("ReverbTest PASSED\n");
     return 0;

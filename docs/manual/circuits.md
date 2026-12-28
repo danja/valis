@@ -327,7 +327,7 @@ A `val:` property that is not a control port configures the element rather than
 driving it. The class supplies a default; the instance may override it:
 
 ```turtle
-:sat1 a val:Tanh ; val:antialiasing val:ADAA2 .   # the class default
+:sat1 a val:Tanh ; val:antialiasing val:Oversample2x .   # the class default
 :sat2 a val:Tanh ; val:antialiasing val:None .    # overridden here
 ```
 
@@ -348,16 +348,30 @@ resampling filters are polyphase IIR, chosen for low latency rather than flat
 phase, so a parallel dry path around an oversampled element will not sum
 cleanly; the latency they add is reported to the host.
 
-`val:antialiasing` answers the same problem the other way and costs far less, so
-it is the first thing to reach for on a memoryless curve. Oversampling is for
-where the element has memory and antiderivative anti-aliasing does not apply.
+`val:antialiasing` chooses how a saturator suppresses the harmonics it creates above
+Nyquist. `val:Oversample2x` and `val:Oversample4x` are the same resampling as
+`val:oversampling 2` and `4`; if both properties are given, the larger factor runs.
+`val:ADAA1` and `val:ADAA2` integrate the curve instead. `val:None` does nothing.
+A name that is none of these fails the load.
 
-`val:antialiasing` chooses how a nonlinearity suppresses the harmonics it
-creates above Nyquist: `val:None`, `val:ADAA1` or `val:ADAA2`. Antiderivative
-anti-aliasing is cheaper and cleaner than oversampling for a memoryless curve -
-measured on a 5 kHz sine driven at 8×, ADAA1 cuts alias energy 4.2× and ADAA2
-cuts it 16.4×. ADAA2 costs one sample of latency, which the plugin reports to
-the host.
+Measured on `val:Tanh` at 48 kHz: alias energy with a 5 kHz sine driven at 8x, and the
+level of a quiet sine against the input.
+
+| Strategy | Alias energy cut by | At 8 kHz | At 16 kHz |
+|---|---|---|---|
+| `val:None` | 1 | 0 dB | 0 dB |
+| `val:ADAA1` | 4.2 | -1.3 dB | -6.1 dB |
+| `val:ADAA2` | 16.4 | -3.6 dB | -21.9 dB |
+| `val:Oversample2x` | 184 | 0 dB | 0 dB |
+
+`val:Tanh` uses `val:Oversample2x` unless told otherwise. `val:SinArcTan`, `val:SoftSine`
+and the clippers use `val:ADAA1`. The two ADAA strategies dull the treble at every level,
+including sounds too quiet to be distorted. ADAA2 costs one sample of latency, which is
+reported to the host, as the latency of the resampling filters is.
+
+The resampling filters can carry a hard-driven wave past 1: a 1 kHz sine through
+`val:Tanh` peaks at 0.91 with a gain of 3, and at 1.31 with a gain of 100. Where 1 is a
+ceiling, or a `val:Fold` follows, use `val:ADAA2`, which stays within it.
 
 ### Sound files
 

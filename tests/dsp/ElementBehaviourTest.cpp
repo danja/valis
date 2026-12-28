@@ -173,8 +173,12 @@ void testAdaaMatchesTheShapeAtLowFrequency()
     const int n = 4096;
     const auto input = sine(20.0, 48000.0, n, 0.9f);
 
-    Rig rig("Tanh");                 // the ontology asks Tanh for ADAA2
+    Rig rig("Tanh");
     rig.set("gain", 3.0f);
+    ElementType second = *rig.type;
+    second.antialiasing = vocab::valTerm("ADAA2");
+    rig.element->prepare(second, 48000.0, 4096);
+    rig.element->reset();
     const auto out = rig.run(input);
 
     assert(rig.element->latencyInSamples() == 1);

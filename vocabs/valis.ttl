@@ -128,9 +128,8 @@ written later needs no change to take part.
 A nonlinearity makes harmonics above the ones it was given, and any that land
 above Nyquist fold back down as tones that were never in the signal. Oversampling
 gives the element more room before that happens and filters the result on the way
-back down. val:antialiasing answers the same problem the other way, by
-integrating the curve, and costs far less; reach for oversampling where the
-element has memory, which is where antiderivative anti-aliasing does not apply.
+back down. On a memoryless curve val:antialiasing chooses between this and
+integrating the curve; on an element with memory only this applies.
 
 The resampling filters are polyphase IIR, chosen for low latency rather than flat
 phase, so a parallel dry path around an oversampled element will not sum cleanly.
@@ -140,8 +139,9 @@ See https://en.wikipedia.org/wiki/Oversampling""" .
 
 val:antialiasing a rdf:Property ; rdfs:domain val:Transfer ; rdfs:range val:AntiAliasing ;
     rdfs:comment """How a memoryless nonlinearity suppresses the harmonics it
-generates above Nyquist. Antiderivative anti-aliasing is cheaper and cleaner
-than oversampling for this case.""" .
+generates above Nyquist: val:None, val:ADAA1, val:ADAA2, val:Oversample2x or
+val:Oversample4x. The two ADAA strategies integrate the curve and dull the treble of every
+sound; the oversampling ones leave it as it was and suppress more.""" .
 
 val:slot a rdf:Property ; rdfs:domain val:Param ; rdfs:range xsd:integer ;
     rdfs:comment """Which of the plugin's fixed parameter slots this binding
@@ -195,8 +195,12 @@ val:ADAA2 a val:AntiAliasing ; rdfs:label "ADAA2" ;
     rdfs:comment """Second-order antiderivative anti-aliasing. Must be evaluated
 in double precision: the second antiderivative of tanh overflows in float.""" .
 
-val:Oversample2x a val:AntiAliasing ; rdfs:label "2x oversampling" .
-val:Oversample4x a val:AntiAliasing ; rdfs:label "4x oversampling" .
+val:Oversample2x a val:AntiAliasing ; rdfs:label "2x oversampling" ;
+    rdfs:comment """Runs the element at twice the sample rate, as val:oversampling 2 does. Leaves the treble
+as it was, where val:ADAA1 and val:ADAA2 dull it at every level.""" .
+
+val:Oversample4x a val:AntiAliasing ; rdfs:label "4x oversampling" ;
+    rdfs:comment "Runs the element at four times the sample rate, as val:oversampling 4 does." .
 
 ################################################################
 # Structural classes                                           #
@@ -788,8 +792,9 @@ for the note being played, so 0 is silent and 1 is as hard as the note will take
 frequency and an envelope to pressure: the instrument is silent until it is blown.
 
 After Perry Cook's SlideBrass in the Synthesis ToolKit,
-<https://ccrma.stanford.edu/software/stk/classstk_1_1Brass.html>. It plays from about G3 to about
-G6 and is tuned from a measured table; the second and third octave above middle C are best.""" ;
+<https://ccrma.stanford.edu/software/stk/classstk_1_1Brass.html>. It is tuned from a measured
+table, within 10 cents from C3 up, and plays from F2 to G6 at a middling val:lip. A tight lip starts more readily low down, and
+at 0.7 speaks to about E1; a slack one, under 0.3, may not start below C3.""" ;
     val:implementation "Brass" ;
     val:linear false ;
     lv2:port
@@ -1946,16 +1951,19 @@ val:Tanh a rdfs:Class ; rdfs:subClassOf val:Transfer ;
     rdfs:label "Tanh" ;
     rdfs:comment """Symmetric soft saturation: the output is the hyperbolic tangent of val:gain times the input
 (https://en.wikipedia.org/wiki/Hyperbolic_functions). Small signals pass with a gain of val:gain;
-large ones are squeezed smoothly towards plus and minus 1 and never exceed it.
+large ones are squeezed smoothly towards plus and minus 1.
 
 It adds odd harmonics, strongly at high gain, and sounds warm and tube-like rather than harsh. Put
-it after a val:Gain or a filter to make overdrive, or use it to round off peaks. val:antialiasing
-reduces the aliasing that the harmonics cause, and val:oversampling reduces it further. For a
+it after a val:Gain or a filter to make overdrive, or use it to round off peaks. The aliasing
+that the harmonics cause is reduced by running at twice the rate, which leaves the treble as it was; val:antialiasing
+chooses another way, and val:oversampling a higher rate. The filters that do it can carry a hard-driven
+wave past 1, by about a third at a gain of 100. Where 1 is a ceiling, or a val:Fold follows, use val:ADAA2, which
+stays within it. For a
 softer knee see val:SinArcTan and val:SoftSine; for a hard edge see val:HardClip.""" ;
     val:implementation "Tanh" ;
     val:hasOption val:antialiasing ;
     val:linear false ;
-    val:antialiasing val:ADAA2 ;
+    val:antialiasing val:Oversample2x ;
     lv2:port
       [ a lv2:InputPort, lv2:AudioPort ; lv2:symbol "in" ; lv2:name "In" ] ,
       [ a lv2:OutputPort, lv2:AudioPort ; lv2:symbol "out" ; lv2:name "Out" ] ,
@@ -2842,7 +2850,12 @@ it glides when changed. Mix is 0 for the dry input and 1 for the tail alone.
 The element has one input and two outputs. val:out and val:right carry tails taken from
 different combinations of the same eight lines, so they are alike in level and decay but
 not copies of each other. Send them to the left and right outputs for a wide tail; use
-val:out alone for a mono one.""" ;
+val:out alone for a mono one.
+
+Lines that stand still ring at fixed frequencies, so one held note comes out louder than its
+neighbour. val:movement moves each line slowly by up to that many milliseconds either way, each
+at its own pace, which evens the notes out. 0, the default, leaves the lines still. The
+quickest line bends the pitch of what it carries by 9 cents at a setting of 1, and by 18 at 2.""" ;
     val:implementation "Reverb" ;
     val:linear true ;
     lv2:port
@@ -2860,7 +2873,10 @@ val:out alone for a mono one.""" ;
         lv2:minimum 0.0 ; lv2:maximum 1.0 ] ,
       [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "mix" ;
         lv2:name "Mix" ; lv2:default 0.3 ;
-        lv2:minimum 0.0 ; lv2:maximum 1.0 ] .
+        lv2:minimum 0.0 ; lv2:maximum 1.0 ] ,
+      [ a lv2:InputPort, lv2:ControlPort ; lv2:symbol "movement" ;
+        lv2:name "Movement" ; lv2:default 0.0 ;
+        lv2:minimum 0.0 ; lv2:maximum 2.0 ; units:unit units:ms ] .
 
 val:NamModel a rdfs:Class ; rdfs:subClassOf val:Element ;
     rdfs:label "NamModel" ;

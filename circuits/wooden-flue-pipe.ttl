@@ -1,0 +1,247 @@
+# circuits/wooden-flue-pipe.ttl
+#
+# One wooden flue stop of a small church organ, played from the keyboard. Peasant's /instrument and /instrument-revise
+# commands made it. It is the pattern for a sound that holds its pitch and can be played in chords.
+#
+#   the pipe      val:Flute, a jet of air across an edge: velocity sets the wind, so harder is louder and brighter.
+#   the chiff     a short burst of filtered noise while the note starts, on its own envelope.
+#   the voices    :Voice eight times (val:voices), each with its own note, so that chords play.
+#   the room      a low-pass and a little val:Reverb after the voices. Keep its mix low: a reverb makes a held note louder or
+#                 softer by where its pitch falls. At 0.18 neighbouring keys differed by 6 LU, at 0.03 by less than 1.
+#   the range     keys 36 to 84, within 15 cents.
+#
+# A control arc replaces the value of the port it reaches, so frequency and pressure carry no values of their own.
+#
+# It was measured against "organ-C3.wav" by xserra, CC BY 4.0, https://freesound.org/s/205822/, and
+# "Wood Flute (A 440).wav" by smallvictorystudios, CC0, https://freesound.org/s/543877/. Neither is in it.
+#
+# This is a synthesizer: it requires MIDI note-on to produce sound.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:wooden-flue-pipe#> .
+
+################################################################
+# The voice                                                    #
+################################################################
+
+:Voice a val:Subcircuit ;
+    rdfs:label "Flue pipe voice" ;
+    lv2:port [ a lv2:OutputPort , lv2:AudioPort ;
+               lv2:symbol "out" ; lv2:name "Out" ;
+               val:node :mix ; val:port "out" ] ,
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "blow" ; lv2:name "Blow" ;
+               lv2:default 1.0 ; lv2:minimum 0.35 ; lv2:maximum 1.0 ; val:node :blowScale ; val:port "max" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "breath" ; lv2:name "Air" ;
+               lv2:default 0.12 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ; val:node :flute ; val:port "breath" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "offset" ; lv2:name "Offset" ;
+               lv2:default 0.75 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ; val:node :flute ; val:port "offset" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "jet" ; lv2:name "Jet" ;
+               lv2:default 0.48 ; lv2:minimum 0.35 ; lv2:maximum 0.65 ; val:node :flute ; val:port "jet" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "damping" ; lv2:name "Damping" ;
+               lv2:default 0.45 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ; val:node :flute ; val:port "damping" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "attack" ; lv2:name "Attack" ;
+               lv2:default 100.0 ; lv2:minimum 10.0 ; lv2:maximum 2000.0 ; lv2:portProperty lv2:logarithmic ; units:unit units:ms ; val:node :env ; val:port "attack" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "decay" ; lv2:name "Decay" ;
+               lv2:default 120.0 ; lv2:minimum 10.0 ; lv2:maximum 3000.0 ; lv2:portProperty lv2:logarithmic ; units:unit units:ms ; val:node :env ; val:port "decay" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "sustain" ; lv2:name "Sustain" ;
+               lv2:default 0.92 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ; val:node :env ; val:port "sustain" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "release" ; lv2:name "Release" ;
+               lv2:default 250.0 ; lv2:minimum 10.0 ; lv2:maximum 3000.0 ; lv2:portProperty lv2:logarithmic ; units:unit units:ms ; val:node :env ; val:port "release" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "chiff" ; lv2:name "Chiff" ;
+               lv2:default -4.0 ; lv2:minimum -40.0 ; lv2:maximum 0.0 ; units:unit units:db ; val:node :chiffGain ; val:port "gain" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "chiffDecay" ; lv2:name "Chiff Decay" ;
+               lv2:default 160.0 ; lv2:minimum 30.0 ; lv2:maximum 800.0 ; lv2:portProperty lv2:logarithmic ; units:unit units:ms ; val:node :chiffEnv ; val:port "decay" ],
+             [ a lv2:InputPort , lv2:ControlPort ;
+               lv2:symbol "chiffCutoff" ; lv2:name "Chiff Brightness" ;
+               lv2:default 1600.0 ; lv2:minimum 300.0 ; lv2:maximum 8000.0 ; lv2:portProperty lv2:logarithmic ; units:unit units:hz ; val:node :chiffFilter ; val:port "cutoff" ] ;
+    val:element :pitch , :vel , :env , :blowScale , :velScale , :velMul ,
+                :flute , :amp , :chiffEnv , :chiffMul , :noise ,
+                :chiffFilter , :chiffGain , :chiffVca , :mix ;
+    val:arc :aPitchFlute , :aEnvBlow , :aBlowVel , :aVelScale , :aVelMul ,
+            :aVelPressure , :aEnvAmp , :aChiffMulEnv , :aChiffMulVel ,
+            :aChiffCv , :aFluteAmp , :aAmpMix , :aNoiseFilter ,
+            :aFilterGain , :aGainVca , :aChiffMix .
+
+:pitch     a val:MidiPitch .
+:vel       a val:MidiVelocity .
+:env       a val:Envelope ;
+    val:attack 100.0 ; val:decay 120.0 ;
+    val:sustain 0.92 ; val:release 250.0 .
+:blowScale a val:Scale ; val:min 0.0 ; val:max 1.0 .
+:velScale  a val:Scale ; val:min 0.45 ; val:max 1.0 .
+:velMul    a val:ControlMultiply .
+:flute     a val:Flute ;
+    val:offset 0.75 ; val:jet 0.48 ;
+    val:breath 0.12 ; val:damping 0.45 .
+:amp       a val:VCA .
+
+# Chiff: air alone, decaying before the column locks.
+:chiffEnv  a val:Envelope ;
+    val:attack 15.0 ; val:decay 160.0 ;
+    val:sustain 0.0 ; val:release 80.0 .
+:chiffMul  a val:ControlMultiply .
+:noise     a val:Noise ; val:colour 0.3 .
+:chiffFilter a val:OnePole ; val:cutoff 1600.0 ; val:mode 0 .
+:chiffGain a val:Gain ; val:gain -4.0 .
+:chiffVca  a val:VCA .
+:mix       a val:Mixer .
+
+:aPitchFlute a val:ControlArc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :flute ; val:port "frequency" ] .
+
+:aEnvBlow a val:ControlArc ;
+    val:from [ val:node :env ; val:port "out" ] ;
+    val:to   [ val:node :blowScale ; val:port "in" ] .
+
+:aBlowVel a val:ControlArc ;
+    val:from [ val:node :blowScale ; val:port "out" ] ;
+    val:to   [ val:node :velMul ; val:port "a" ] .
+
+:aVelScale a val:ControlArc ;
+    val:from [ val:node :vel ; val:port "out" ] ;
+    val:to   [ val:node :velScale ; val:port "in" ] .
+
+:aVelMul a val:ControlArc ;
+    val:from [ val:node :velScale ; val:port "out" ] ;
+    val:to   [ val:node :velMul ; val:port "b" ] .
+
+:aVelPressure a val:ControlArc ;
+    val:from [ val:node :velMul ; val:port "out" ] ;
+    val:to   [ val:node :flute ; val:port "pressure" ] .
+
+:aEnvAmp a val:ControlArc ;
+    val:from [ val:node :env ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "cv" ] .
+
+:aChiffMulEnv a val:ControlArc ;
+    val:from [ val:node :chiffEnv ; val:port "out" ] ;
+    val:to   [ val:node :chiffMul ; val:port "a" ] .
+
+:aChiffMulVel a val:ControlArc ;
+    val:from [ val:node :velScale ; val:port "out" ] ;
+    val:to   [ val:node :chiffMul ; val:port "b" ] .
+
+:aChiffCv a val:ControlArc ;
+    val:from [ val:node :chiffMul ; val:port "out" ] ;
+    val:to   [ val:node :chiffVca ; val:port "cv" ] .
+
+:aFluteAmp a val:Arc ;
+    val:from [ val:node :flute ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "in" ] .
+
+:aAmpMix a val:Arc ;
+    val:from [ val:node :amp ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+
+:aNoiseFilter a val:Arc ;
+    val:from [ val:node :noise ; val:port "out" ] ;
+    val:to   [ val:node :chiffFilter ; val:port "in" ] .
+
+:aFilterGain a val:Arc ;
+    val:from [ val:node :chiffFilter ; val:port "out" ] ;
+    val:to   [ val:node :chiffGain ; val:port "in" ] .
+
+:aGainVca a val:Arc ;
+    val:from [ val:node :chiffGain ; val:port "out" ] ;
+    val:to   [ val:node :chiffVca ; val:port "in" ] .
+
+:aChiffMix a val:Arc ;
+    val:from [ val:node :chiffVca ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+
+################################################################
+# The circuit                                                  #
+################################################################
+
+:flue-pipe a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "Church", "Ambient", "Folk" ;
+    rdfs:label "Wooden Flue Pipe" ;
+    val:element :poly , :body , :reverb , :master , :limiter , :out ;
+    val:arc :aPoolBody , :aBodyReverb , :aReverbMaster , :aMasterLimiter , :aLimiterOut .
+
+:poly    a :Voice ; val:voices 8 .
+:body    a val:OnePole ; val:cutoff 3800.0 ; val:mode 0 .
+:reverb  a val:Reverb ;
+    val:size 1.2 ; val:decay 2.6 ; val:damping 0.4 ; val:mix 0.03 .
+:master  a val:Gain ; val:gain -6.0 .
+:limiter a val:Limiter ; val:ceiling -0.3 ; val:release 60.0 .
+:out     a val:Output .
+
+:aPoolBody a val:Arc ; val:from [ val:node :poly ; val:port "out" ] ;
+                     val:to [ val:node :body ; val:port "in" ] .
+:aBodyReverb a val:Arc ; val:from [ val:node :body ; val:port "out" ] ;
+                     val:to [ val:node :reverb ; val:port "in" ] .
+:aReverbMaster a val:Arc ; val:from [ val:node :reverb ; val:port "out" ] ;
+                     val:to [ val:node :master ; val:port "in" ] .
+:aMasterLimiter a val:Arc ; val:from [ val:node :master ; val:port "out" ] ;
+                     val:to [ val:node :limiter ; val:port "in" ] .
+:aLimiterOut a val:Arc ; val:from [ val:node :limiter ; val:port "out" ] ;
+                     val:to [ val:node :out ; val:port "in" ] .
+
+# Host parameters: a knob on a polyphonic instance drives every voice.
+:p0 a val:Param ; val:slot 0 ; val:target :poly ; val:property val:blow ;
+    lv2:name "Blow" ; lv2:symbol "blow" ; val:section "Wind" .
+
+:p1 a val:Param ; val:slot 1 ; val:target :poly ; val:property val:breath ;
+    lv2:name "Air" ; lv2:symbol "air" ; val:section "Wind" .
+
+:p2 a val:Param ; val:slot 2 ; val:target :poly ; val:property val:offset ;
+    lv2:name "Offset" ; lv2:symbol "offset" ; val:section "Lip" .
+
+:p3 a val:Param ; val:slot 3 ; val:target :poly ; val:property val:jet ;
+    lv2:name "Jet" ; lv2:symbol "jet" ; val:section "Lip" .
+
+:p4 a val:Param ; val:slot 4 ; val:target :poly ; val:property val:damping ;
+    lv2:name "Damping" ; lv2:symbol "damping" ; val:section "Pipe" .
+
+:p5 a val:Param ; val:slot 5 ; val:target :poly ; val:property val:attack ;
+    lv2:name "Attack" ; lv2:symbol "attack" ; val:section "Envelope" ; units:unit units:ms .
+
+:p6 a val:Param ; val:slot 6 ; val:target :poly ; val:property val:decay ;
+    lv2:name "Decay" ; lv2:symbol "decay" ; val:section "Envelope" ; units:unit units:ms .
+
+:p7 a val:Param ; val:slot 7 ; val:target :poly ; val:property val:sustain ;
+    lv2:name "Sustain" ; lv2:symbol "sustain" ; val:section "Envelope" .
+
+:p8 a val:Param ; val:slot 8 ; val:target :poly ; val:property val:release ;
+    lv2:name "Release" ; lv2:symbol "release" ; val:section "Envelope" ; units:unit units:ms .
+
+:p9 a val:Param ; val:slot 9 ; val:target :poly ; val:property val:chiff ;
+    lv2:name "Chiff" ; lv2:symbol "chiff" ; val:section "Chiff" ; units:unit units:db .
+
+:p10 a val:Param ; val:slot 10 ; val:target :poly ; val:property val:chiffDecay ;
+    lv2:name "Chiff Decay" ; lv2:symbol "chiff_decay" ; val:section "Chiff" ; units:unit units:ms .
+
+:p11 a val:Param ; val:slot 11 ; val:target :poly ; val:property val:chiffCutoff ;
+    lv2:name "Chiff Brightness" ; lv2:symbol "chiff_brightness" ; val:section "Chiff" ; units:unit units:hz .
+
+:p12 a val:Param ; val:slot 12 ; val:target :body ; val:property val:cutoff ;
+    lv2:name "Body" ; lv2:symbol "body" ; val:section "Church" ; units:unit units:hz ; lv2:minimum 500.0 ; lv2:maximum 12000.0 .
+
+:p13 a val:Param ; val:slot 13 ; val:target :reverb ; val:property val:mix ;
+    lv2:name "Reverb" ; lv2:symbol "reverb" ; val:section "Church" ; lv2:minimum 0.0 ; lv2:maximum 1.0 .
+
+:p14 a val:Param ; val:slot 14 ; val:target :reverb ; val:property val:decay ;
+    lv2:name "Reverb Time" ; lv2:symbol "reverb_time" ; val:section "Church" ; units:unit units:s ; lv2:minimum 0.3 ; lv2:maximum 8.0 .
+
+:p15 a val:Param ; val:slot 15 ; val:target :master ; val:property val:gain ;
+    lv2:name "Master" ; lv2:symbol "master" ; val:section "Church" ; units:unit units:db ; lv2:minimum -24.0 ; lv2:maximum 6.0 .

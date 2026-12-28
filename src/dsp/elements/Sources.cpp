@@ -1192,6 +1192,10 @@ private:
 /// moves up with the note. The pressure control is mapped onto that band for the
 /// note being played, so 0 is silent and 1 is as hard as that note will take.
 ///
+/// The valve that feeds the bore eases into fully open; one that hits a stop makes the loop swell and collapse some
+/// tens of times a second, a growl under the note. The stop is also what makes the tone brassy, so the bell is heard
+/// through a valve that has one, outside the loop, where it cannot come back.
+///
 /// After Perry Cook, "SlideBrass" in the Synthesis ToolKit, with the tuning
 /// measured and tabulated here; see tests/dsp/BrassTest.cpp.
 class Brass final : public DspElement
@@ -1208,7 +1212,6 @@ public:
 
         bore.prepare(static_cast<std::size_t>(rate / 10.0) + 4);
         reference.setPole(atThisRate(kReferencePole));
-        blocker.prepare(rate);
         reset();
     }
 
@@ -1217,6 +1220,7 @@ public:
         bore.clear();
         loss.clear();
         blocker.clear();
+        bellBlocker.clear();
         lip1 = lip2 = 0.0f;
         turbulence.seed(0x2d7a41c9u);
     }
@@ -1235,8 +1239,14 @@ public:
 
         // The lips: a two-pole resonator at the note. The radius was chosen at kDesignRate, so it is carried to
         // other rates as the same bandwidth in hertz, and the gain at the note is kept at what the design gives there.
+        // Below kLowNote the lips' bandwidth, the DC blocker's corner and the pressure follow the note down, so that a low
+        // note is a high one played slowly: left as they were, the lips were too broad and the blowing too weak to start it.
+        const float low = std::min(1.0f, frequency / kLowNote);
+        blocker.setCorner(sampleRate, low);
+        bellBlocker.setCorner(sampleRate, low);
+
         const float omega = 6.283185307179586f * frequency / static_cast<float>(sampleRate);
-        const float designRadius = kRadiusBase + kRadiusRange * tension;
+        const float designRadius = std::pow(kRadiusBase + kRadiusRange * tension, low);
         const float designOmega  = 6.283185307179586f * frequency / static_cast<float>(waveguide::kDesignRate);
         const float designGain   = (0.5f - 0.5f * designRadius * designRadius) / resonatorDenominator(designRadius, designOmega);
         const float radius = atThisRate(designRadius);
@@ -1258,8 +1268,8 @@ public:
 
         // The band of mouth pressure this note will speak over. Its floor rises
         // with the note, and a low note has little room above the floor.
-        const float floorPressure = kFloor * std::pow(frequency / 196.0f, kFloorSlope);
-        const float room          = std::clamp(kRoomBase + kRoomPerOctave * std::log2(frequency / 196.0f), kRoomBase, kRoomMax);
+        const float floorPressure = kFloor * std::pow(frequency / kLowNote, frequency < kLowNote ? kLowFloorSlope : kFloorSlope);
+        const float room          = std::clamp(kRoomBase + kRoomPerOctave * std::log2(frequency / kLowNote), kRoomBase, kRoomMax);
         const float blowing = pressure < kThreshold
                                   ? floorPressure * pressure / kThreshold
                                   : floorPressure * (1.0f + room * (pressure - kThreshold) / (1.0f - kThreshold));
@@ -1267,7 +1277,8 @@ public:
 
         // The blowing pressure rises with the note, and so does the level it makes; this brings the notes
         // back to about the same loudness, so the pitch the caller asks for is not also a volume.
-        const float level = kOutputLevel * std::pow(kTableBase / frequency, kLevelSlope);
+        const float level = kOutputLevel * std::pow(kTableBase / std::max(frequency, kLowNote), kLevelSlope)
+                          * std::pow(low, -kLowLevelSlope);
 
         float* out = args.audioOut[0];
 
@@ -1281,12 +1292,17 @@ public:
             lip2 = lip1;
             lip1 = swing;
 
-            const float opening = std::min(1.0f, swing * swing);
+            // s^2 / (1 + s^3)^(2/3): s^2 while the lips move little, and 1 when they are far apart.
+            const float square  = swing * swing;
+            const float ease    = std::cbrt(1.0f + square * std::abs(swing));
+            const float opening = square / (ease * ease);
             const float mixed   = opening * mouth + (1.0f - opening) * bell;
 
             const float settledSample = blocker.process(mixed);
             bore.tick(settledSample);
-            out[i] = level * settledSample;
+
+            const float stopped = std::min(1.0f, square);
+            out[i] = level * bellBlocker.process(stopped * mouth + (1.0f - stopped) * bell);
         }
     }
 
@@ -1309,9 +1325,9 @@ private:
     /// pull the pitch about 0.43 cents for each cent of delay, which is why these are larger than the error.
     static float tableAt(float octaves) noexcept
     {
-        constexpr int n = 11;
-        constexpr float x[n] = {-1.0f, -0.42f, 0.0f, 0.41f, 0.83f, 1.25f, 1.58f, 1.83f, 2.16f, 2.5f, 3.0f};
-        constexpr float y[n] = {230.0f, 218.0f, 193.0f, 179.0f, 170.0f, 160.0f, 145.0f, 131.0f, 105.0f, 74.0f, 40.0f};
+        constexpr int n = 13;
+        constexpr float x[n] = {-2.67f, -2.17f, -1.67f, -1.17f, -0.67f, -0.17f, 0.33f, 0.83f, 1.33f, 1.83f, 2.33f, 2.83f, 3.33f};
+        constexpr float y[n] = {210.0f, 200.0f, 198.0f, 190.0f, 180.0f, 167.0f, 155.0f, 144.0f, 133.0f, 121.0f, 104.0f, 81.0f, 52.0f};
         if (octaves <= x[0]) return y[0];
         for (int k = 1; k < n; ++k)
             if (octaves <= x[k])
@@ -1322,16 +1338,17 @@ private:
     static constexpr float kTableBase = 262.0f;
     static constexpr float kRadiusBase = 0.994f, kRadiusRange = 0.0045f;
     static constexpr float kPoleRange = 0.5f, kReferencePole = 0.1f;
-    static constexpr float kBoreGain = 0.85f;
+    static constexpr float kBoreGain = 0.8f;
     static constexpr float kLoopLatency = 3.0f;
     static constexpr float kFloor = 0.1f, kFloorSlope = 1.35f;
     static constexpr float kRoomBase = 0.5f, kRoomPerOctave = 0.5f, kRoomMax = 2.5f;
     static constexpr float kThreshold = 0.1f;
+    static constexpr float kLowNote = 196.0f, kLowFloorSlope = 0.4f, kLowLevelSlope = 0.4f;
     static constexpr float kOutputLevel = 1.6f, kLevelSlope = 0.85f;
 
     waveguide::Delay bore;
     waveguide::Loss  loss, reference;
-    waveguide::DcBlocker blocker;
+    waveguide::DcBlocker blocker, bellBlocker;
     waveguide::Turbulence turbulence;
 
     float lip1 = 0.0f, lip2 = 0.0f;

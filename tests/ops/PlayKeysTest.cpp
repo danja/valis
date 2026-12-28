@@ -125,6 +125,26 @@ void testATransposedInstrument(Bench& bench)
     assert(parsed(bench.play(at("2.0"), {50, 60, 67, 72}, {1.0}))["remarks"].size() == 0);
 }
 
+void testNeighboursThatDiffer(Bench& bench)
+{
+    // A reverb answers each frequency differently, so a held note comes out louder or softer by where it falls.
+    const auto through = [](const std::string& element)
+    {
+        auto turtle = tone(":pitch", ":room " + element + " .\n:a5 a val:Arc ; val:from [ val:node :room ; val:port \"out\" ] ; val:to [ val:node :out ; val:port \"in\" ] .\n");
+        const std::string list = "val:element :pitch , ", arcs = "val:arc :a1 , ", old = "val:to [ val:node :out ; val:port \"in\" ] .";
+        turtle.replace(turtle.find(old), old.size(), "val:to [ val:node :room ; val:port \"in\" ] .");
+        turtle.replace(turtle.find(list), list.size(), list + ":room , ");
+        turtle.replace(turtle.find(arcs), arcs.size(), arcs + ":a5 , ");
+        return turtle;
+    };
+    const std::vector<int> keys{60, 61, 62, 63, 64, 65, 66, 67};
+    const auto roomy = parsed(bench.play(through("a val:Reverb ; val:mix 0.5"), keys, {1.0}));
+    std::printf("  %s\n", juce::JSON::toString(roomy["remarks"], true).toRawUTF8());
+    assert(roomy["remarks"].size() == 1 && roomy["remarks"][0].toString().startsWith("uneven: keys "));
+    assert(parsed(bench.play(through("a val:Reverb ; val:mix 0.0"), keys, {1.0}))["remarks"].size() == 0);
+    assert(parsed(bench.play(through("a val:Reverb ; val:mix 0.5"), {60, 62, 64, 66}, {1.0}))["remarks"].size() == 0);   // no neighbours asked for
+}
+
 void testFilesAndRefusals(Bench& bench)
 {
     const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("valis-keys", "");
@@ -157,6 +177,7 @@ int main()
     testTheTable(bench);
     testKeysThatAreAlike(bench);
     testATransposedInstrument(bench);
+    testNeighboursThatDiffer(bench);
     testFilesAndRefusals(bench);
     std::printf("PlayKeysTest passed\n");
     return 0;

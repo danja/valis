@@ -10,6 +10,7 @@
 #include "valis/DspElement.h"
 #include "valis/Freesound.h"
 #include "valis/OfflineRender.h"
+#include "valis/EffectTest.h"
 #include "valis/Song.h"
 #include "valis/Score.h"
 #include "valis/ScoreCheck.h"
@@ -1063,7 +1064,15 @@ OpResult OpDispatcher::setParam(int slot, double value)
             continue;
 
         const auto clamped = std::clamp(value, param.minimum, param.maximum);
+        // The engine at once, every voice of it, and the knob, which the host reads and saves.
         ctx.engine->setControl(param.targetNode, param.property, static_cast<float>(clamped));
+        if (const auto* model = ctx.readModel ? ctx.readModel() : nullptr)
+            for (const auto& binding : model->params())
+                if (binding.slot == slot)
+                    for (const auto& [node, port] : binding.alsoTargets)
+                        ctx.engine->setControl(node, port, static_cast<float>(clamped));
+        if (ctx.writeParam)
+            ctx.writeParam(slot, clamped);
 
         OpResult result = OpResult::success(number(clamped));
         if (value < param.minimum || value > param.maximum)
@@ -2742,6 +2751,91 @@ OpResult OpDispatcher::traceRecording(const std::string& path, const std::string
                              + ",\"turtle\":" + jsonString(":calls a val:Partials ; val:file \"" + target.getFileName().toStdString() + "\" .") + "}");
 }
 
+OpResult OpDispatcher::testEffect(const CircuitSnapshot& snap, double seconds, bool knobs) const
+{
+    if (! snap.loaded)
+        return OpResult::failure("no circuit is loaded");
+    if (! (seconds >= 1.0 && seconds <= 20.0))
+        return OpResult::failure("seconds lies in 1 to 20");
+    if (knobs && snap.params.size() > kMostKnobs)
+        return OpResult::failure("the circuit has " + std::to_string(snap.params.size()) + " parameters and " + std::to_string(kMostKnobs) + " is the most that can be tried in one call");
+
+    constexpr double kRate = 48000.0;
+    OpResult built = OpResult::success();
+    // `mark` tells one setting from another without keeping the sound: a knob that leaves it alone does nothing at all.
+    const auto measure = [&](const ParamInfo* knob, double value, std::uint64_t& mark)
+    {
+        mark = 1469598103934665603ull;
+        return valis::testEffect([&](const std::vector<float>& input)
+        {
+            StereoAudio audio;
+            FreshRig rig;
+            if (auto made = buildFreshRig(ctx, snap.turtle, snap.circuitFile, kRate, 512, rig); ! made.ok)
+            {
+                built = std::move(made);
+                audio.left.assign(input.size(), 0.0f);
+                audio.right = audio.left;
+                return audio;
+            }
+            if (knob != nullptr)
+            {
+                rig.engine.setControl(knob->targetNode, knob->property, static_cast<float>(value));
+                for (const auto& binding : rig.model.params())
+                    if (binding.slot == knob->slot)
+                        for (const auto& [node, port] : binding.alsoTargets)
+                            rig.engine.setControl(node, port, static_cast<float>(value));
+            }
+            BlockRun run;
+            run.sampleRate = kRate;
+            renderBlocks(rig.engine, input, {}, run, audio);
+            for (const auto* side : {&audio.left, &audio.right})
+                for (const float v : *side)
+                    mark = (mark ^ static_cast<std::uint64_t>(static_cast<std::int64_t>(std::isfinite(v) ? std::clamp(v, -8.0f, 8.0f) * 1.0e6f : 9.0e6f))) * 1099511628211ull;
+            return audio;
+        }, seconds);
+    };
+
+    std::uint64_t asIs = 0;
+    const auto report = measure(nullptr, 0.0, asIs);
+    if (! built.ok)
+        return built;
+    std::string json = report.toJson();
+    if (! knobs)
+        return OpResult::success(std::move(json));
+
+    json.pop_back();
+    json += ",\"knobs\":[";
+    std::string idle;
+    for (std::size_t i = 0; i < snap.params.size(); ++i)
+    {
+        const auto& knob = snap.params[i];
+        json += std::string(i > 0 ? "," : "") + "{\"slot\":" + std::to_string(knob.slot) + ",\"name\":" + jsonString(knob.name) + ",\"now\":" + number(knob.value);
+        bool acts = false;
+        for (const bool low : {true, false})
+        {
+            const double value = low ? knob.minimum : knob.maximum;
+            std::uint64_t mark = 0;
+            const auto there = measure(&knob, value, mark);
+            if (! built.ok)
+                return built;
+            acts = acts || mark != asIs;
+            json += std::string(",\"") + (low ? "atMinimum" : "atMaximum") + "\":{\"value\":" + number(value);
+            for (const auto& [name, figure] : changedFigures(report, there))
+                json += "," + jsonString(name) + ":" + number(std::round(figure * 100.0) / 100.0);
+            if (there.nonFinite > 0) json += ",\"fault\":\"not a number\"";
+            else if (there.silent) json += ",\"fault\":\"silent\"";
+            json += "}";
+        }
+        json += "}";
+        if (! acts)
+            idle += (idle.empty() ? "" : ", ") + knob.name;
+    }
+    json += "]";
+    if (! idle.empty())
+        json += ",\"knobsThatDoNothing\":" + jsonString(idle);
+    return OpResult::success(json + "}");
+}
+
 OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<int>& notes, const std::vector<double>& velocities,
                                 double seconds, const std::string& sentence, const std::string& folder) const
 {
@@ -2850,6 +2944,19 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
     }
     if (! silent.empty())
         remarks.push_back("silent: key " + silent);
+
+    // Keys a semitone apart are the same object a little larger, so a jump between them is a fault of the circuit.
+    constexpr double kUnevenLu = 3.0;
+    const Row *from = nullptr, *to = nullptr;
+    for (const auto& a : played)
+        for (const auto& b : played)
+            if (a.velocity >= hardest && b.velocity >= hardest && ! a.silent && ! b.silent && b.note == a.note + 1
+                && std::abs(b.lufs - a.lufs) > kUnevenLu && (from == nullptr || std::abs(b.lufs - a.lufs) > std::abs(to->lufs - from->lufs)))
+                from = &a, to = &b;
+    if (from != nullptr)
+        remarks.push_back("uneven: keys " + std::to_string(from->note) + " and " + std::to_string(to->note) + " are " + tenth(std::abs(to->lufs - from->lufs))
+                          + " LU apart, though neighbours. Usual causes: a reverb with a held note (try val:mix 0 to see, then keep it low or set val:movement to 1), a body of fixed resonances that some keys "
+                          "land on (widen or lower them), a burst of noise for a strike (use val:Mallet)");
 
     // A transposed instrument: most keys are off by one interval, whatever the octave, which an estimator may mistake.
     int off[12] = {}, pitched = 0;

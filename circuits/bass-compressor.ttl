@@ -1,0 +1,125 @@
+# circuits/bass-compressor.ttl
+#
+# A gentle compressor for bass guitar, made with Peasant's /effect command and set by the figures of test_effect: nothing
+# happens below -20 dB, and above it the gain falls about 4 to 1. The attack is slow enough for the pluck to come through.
+#
+# Warmth is a val:Tanh between a gain up and the same gain down, both turned by one knob through a val:ControlMultiply of -1,
+# so loud notes are rounded and quiet ones are left alone.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:bass-compressor#> .
+
+:bass-compressor a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioEffect ;
+    trn:accepts trn:Audio ;
+    trn:produces trn:Audio ;
+    trn:genre "Bass", "Dynamics" ;
+    rdfs:label "Bass Compressor" ;
+    val:element :in , :preWarm , :sat , :postWarm , :comp , :outGain , :out ,
+                :warmKnob , :warmUp , :warmDown ;
+    val:arc :aInPre , :aPreSat , :aSatPost , :aPostComp , :aCompOutGain , :aOutGainOut ,
+            :aWarmKnobUp , :aWarmKnobDown , :aWarmUpPre , :aWarmDownPost .
+
+# ── Elements ─────────────────────────────────────────────────────────────────
+
+:in a val:Input .
+
+# Warmth: preWarm and postWarm are driven in opposite directions by the one knob,
+# through two Scales. At warmth 0.35 the pair is +4.2 dB before the clipper and
+# -4.2 dB after it, so small signals keep unity gain and only loud ones saturate.
+:preWarm a val:Gain .
+:sat     a val:Tanh ; val:gain 1.0 .
+:postWarm a val:Gain .
+
+# Threshold -20 dB, ratio 4:1, hard knee, attack 10 ms, release 200 ms, no upward stage.
+:comp a val:Compressor ;
+    val:threshold -20.0 ; val:ratio 4.0 ; val:knee 0.0 ;
+    val:attack 7.0 ; val:release 200.0 ;
+    val:upward 0.0 ; val:boost 0.0 ; val:liftThreshold -90.0 .
+
+:outGain a val:Gain ; val:gain 0.0 .
+:out     a val:Output .
+
+# The warmth source. Its `a` input is the knob (0 to 1, resting at 0.35); its out
+# feeds both Scales, which map the knob onto +0 to +12 dB and 0 to -12 dB.
+:warmKnob a val:ControlAdd ; val:a 0.35 .
+:warmUp   a val:Scale ; val:min 0.0 ; val:max 12.0 .
+:warmDown a val:Scale ; val:min 0.0 ; val:max -12.0 .
+
+# ── Audio arcs ───────────────────────────────────────────────────────────────
+
+:aInPre a val:Arc ;
+    val:from [ val:node :in ; val:port "out" ] ;
+    val:to   [ val:node :preWarm ; val:port "in" ] .
+
+:aPreSat a val:Arc ;
+    val:from [ val:node :preWarm ; val:port "out" ] ;
+    val:to   [ val:node :sat ; val:port "in" ] .
+
+:aSatPost a val:Arc ;
+    val:from [ val:node :sat ; val:port "out" ] ;
+    val:to   [ val:node :postWarm ; val:port "in" ] .
+
+:aPostComp a val:Arc ;
+    val:from [ val:node :postWarm ; val:port "out" ] ;
+    val:to   [ val:node :comp ; val:port "in" ] .
+
+:aCompOutGain a val:Arc ;
+    val:from [ val:node :comp ; val:port "out" ] ;
+    val:to   [ val:node :outGain ; val:port "in" ] .
+
+:aOutGainOut a val:Arc ;
+    val:from [ val:node :outGain ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
+
+# ── Control arcs ─────────────────────────────────────────────────────────────
+
+:aWarmKnobUp a val:Arc ;
+    val:from [ val:node :warmKnob ; val:port "out" ] ;
+    val:to   [ val:node :warmUp ; val:port "in" ] .
+
+:aWarmKnobDown a val:Arc ;
+    val:from [ val:node :warmKnob ; val:port "out" ] ;
+    val:to   [ val:node :warmDown ; val:port "in" ] .
+
+:aWarmUpPre a val:Arc ;
+    val:from [ val:node :warmUp ; val:port "out" ] ;
+    val:to   [ val:node :preWarm ; val:port "gain" ] .
+
+:aWarmDownPost a val:Arc ;
+    val:from [ val:node :warmDown ; val:port "out" ] ;
+    val:to   [ val:node :postWarm ; val:port "gain" ] .
+
+# ── Host parameters ──────────────────────────────────────────────────────────
+
+:p0 a val:Param ; val:slot 0 ; val:target :comp ; val:property val:threshold ;
+    lv2:name "Threshold" ; lv2:symbol "threshold" ; val:section "Dynamics" ;
+    units:unit units:db ;
+    lv2:minimum -36.0 ; lv2:maximum 0.0 .
+
+:p1 a val:Param ; val:slot 1 ; val:target :comp ; val:property val:ratio ;
+    lv2:name "Ratio" ; lv2:symbol "ratio" ; val:section "Dynamics" ;
+    lv2:minimum 1.0 ; lv2:maximum 12.0 .
+
+:p2 a val:Param ; val:slot 2 ; val:target :comp ; val:property val:attack ;
+    lv2:name "Attack" ; lv2:symbol "attack" ; val:section "Dynamics" ;
+    units:unit units:ms ;
+    lv2:minimum 1.0 ; lv2:maximum 100.0 .
+
+:p3 a val:Param ; val:slot 3 ; val:target :comp ; val:property val:release ;
+    lv2:name "Release" ; lv2:symbol "release" ; val:section "Dynamics" ;
+    units:unit units:ms ;
+    lv2:minimum 20.0 ; lv2:maximum 1000.0 .
+
+:p4 a val:Param ; val:slot 4 ; val:target :warmKnob ; val:property val:a ;
+    lv2:name "Warmth" ; lv2:symbol "warmth" ; val:section "Warmth" ;
+    lv2:minimum 0.0 ; lv2:maximum 1.0 .
+
+:p5 a val:Param ; val:slot 5 ; val:target :outGain ; val:property val:gain ;
+    lv2:name "Output" ; lv2:symbol "output" ; val:section "Output" ;
+    units:unit units:db ;
+    lv2:minimum -12.0 ; lv2:maximum 12.0 .
