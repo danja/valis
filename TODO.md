@@ -533,12 +533,11 @@ Failings met using the MCP tools to build `circuits/halloween-*.ttl`. Each wants
 * **`val:Brass` with a slack lip.** At `val:lip` under 0.3 low notes may not start, since the valve needs a push that a slack lip gives too weakly. `val:damping` changes the tone very
   little over its whole range.
 
-* **Reverb movement in the other instruments.** `val:Reverb` has `val:movement` (milliseconds, 0 by default), and three instruments use 1. Neighbouring keys from E2 to C6 more than 3 LU
-  apart, without the reverb, with it, and with movement 1: `fuzz-lead` 0, 5, 2; `halloween-ornaments1` 0, 6, 1; `nursery-rock-a-bye-pad` 0, 7, 2; `nursery-twinkle-lead` 0, 7, 2;
-  `nylon-guitar` 7, 12, 4; `harp` 0, 2, 0; `quadra-strings`, `emulator-choir` and `trumpets` 0, 1, 0. `halloween-guitar` is worse at 1 (2, 1, 7) and even at 2. Not `violins`: that is its body.
+* **Reverb movement in the other instruments.** `val:Reverb` has `val:movement` (milliseconds, 0 by default), and nine instruments use 1. `quadra-strings`, `emulator-choir` and `trumpets`
+  have it off and would each lose one jump of about 3 LU between neighbouring keys. Not `halloween-guitar`, which is worse at 1 (7 jumps for 1).
 
-* **Bodies of fixed resonances do the same.** `nylon-guitar`, `violins`, `guitarron` and `cello` have neighbours 7 to 14 LU apart within their range, mostly without the reverb.
-  `val:ModalBank` at a short decay is still narrow for a body.
+* **Bodies of a few narrow resonances make keys uneven.** `nylon-guitar`, `violins` and `guitarron` now have a `val:FreeModalBank` of about twenty wide modes a few semitones apart, and have at most
+  5 LU between neighbours, where it was up to 13; `tests/ops/PlayKeysTest.cpp` holds them there. The 5 is `val:Bow` itself at A3. `cello` still has two `val:ModalBank`s: 8 jumps over 3 LU between keys 36 and 72, and 26 LU from loudest to quietest.
 
 * **The other saturators still dull the treble.** `val:SinArcTan`, `val:SoftSine` and the clippers that take `val:antialiasing` default to ADAA1, 6 dB down at 16 kHz at any level. `val:Tanh`
   now defaults to `val:Oversample2x`. Eight circuits ask for ADAA2 by name: `808-bd` and `inferno-choir`, which need its ceiling, and `skream`, `chimera`, `dmx`, `polysynth`, `metal-bash`, `metal-clang`.

@@ -17,14 +17,14 @@ ROOT = Path(__file__).resolve().parent.parent
 # grouping; the script stops when an element is missing from it or named here and absent from the ontology.
 GROUPS = {
     "Oscillators and noise": "Oscillator Wavetable Noise SignalGenerator Glottal FMOperator FMMatrix Drift TwinTBridge",
-    "Physical models": "Bow Brass Flute Reed Pluck Shaker StiffString ModalBank FreeModalBank",
+    "Physical models": "Bow Brass Flute Reed Pluck Shaker StiffString ModalBank FreeModalBank Mallet",
     "Filters": "Ladder StateVariable Biquad OnePole CombFilter Crossover ToneStack Vocoder LPC",
     "Distortion and shaping": "Tanh SoftSine SinArcTan HardClip AsymClip Diode DiodePair Fold Triode Tape Redux",
     "Dynamics": "Compressor Limiter Expander EnvelopeFollower",
     "Envelopes and modulation": "Envelope RateLevelEnvelope LFO Slew Vary SampleHold StepSequencer",
     "Delay and reverb": "Delay UnitDelay BucketBrigade Reverb Convolver Chorus Flanger Phaser",
     "Pitch and spectrum": "PitchShift FreqShifter OctaveDivider PitchTracker TimeStretch SpectralGate SpectralDelay Codec RingModulator",
-    "Samples and grains": "Sampler SampleLoad GrainBuffer GrainCloud Granulator NamModel",
+    "Samples and grains": "Sampler SampleLoad GrainBuffer GrainCloud Granulator Partials NamModel",
     "MIDI and transport": "MidiPitch MidiVelocity MidiCC NoteGate NoteOut MidiInterval Transport Quantise",
     "Mixing and routing": "Gain VCA BurstVCA Pan Mixer DryWet Select AudioSelect Choke Input Output",
     "Control maths": "Scale ControlAdd ControlMultiply ControlMax",

@@ -1,0 +1,144 @@
+# circuits/stereo-chorus.ttl
+#
+# A slow, wide stereo chorus for a clean guitar, made with Peasant's /effect command and set by the figures of test_effect.
+# The dry sound goes straight to each side at full level. Each side adds one copy, 12 ms late and 6 dB down, moved by a slow
+# val:LFO: 1.8 ms at 0.4 Hz, which bends its pitch by about 8 cents. The two copies move in opposite directions, and that is
+# the width. A high pass at 300 Hz before each delay keeps the bass out of the copies.
+#
+# The copy beats against the dry sound, so the level of a steady tone moves by several dB. That is the chorus, not a fault.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:stereo-chorus#> .
+
+:stereoChorus a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioEffect ;
+    trn:accepts trn:Audio ;
+    trn:produces trn:Audio ;
+    trn:genre "Effect", "Guitar" ;
+    rdfs:label "Slow stereo chorus" ;
+    val:element :in , :hpL , :hpR , :delayL , :delayR , :wetGainL , :wetGainR ,
+                :mixL , :mixR , :out ,
+                :rateVal , :depthVal , :baseVal , :mixVal ,
+                :lfoL , :lfoR , :depthL , :invR , :depthR , :timeL , :timeR ;
+    val:arc :aInMixL , :aInMixR , :aInHpL , :aInHpR ,
+            :aHpLDelayL , :aHpRDelayR , :aDelayLWetL , :aDelayRWetR ,
+            :aWetLMixL , :aWetRMixR , :aMixLOut , :aMixROut ,
+            :cRateValLfoL , :cRateValLfoR ,
+            :cDepthValDepthL , :cDepthValDepthR , :cBaseValTimeL , :cBaseValTimeR ,
+            :cMixValWetL , :cMixValWetR ,
+            :cLfoLDepthL , :cLfoRInvR , :cInvRDepthR , :cDepthLTimeL , :cDepthRTimeR ,
+            :cTimeLDelayL , :cTimeRDelayR .
+
+:in  a val:Input .
+:out a val:Output .
+
+# Wet paths only: high-pass before each delay, so bass stays in the dry sound.
+:hpL a val:OnePole ; val:cutoff 300.0 ; val:mode 1 .
+:hpR a val:OnePole ; val:cutoff 300.0 ; val:mode 1 .
+
+:delayL a val:Delay ; val:feedback 0.0 .
+:delayR a val:Delay ; val:feedback 0.0 .
+
+:wetGainL a val:Gain .
+:wetGainR a val:Gain .
+
+:mixL a val:Mixer .
+:mixR a val:Mixer .
+
+# Control distribution: each Param sets one control value; arcs fan it out.
+# A knob rests at the val:b written here.
+:rateVal  a val:ControlMultiply ; val:a 1.0 ; val:b 0.4 .
+:depthVal a val:ControlMultiply ; val:a 1.0 ; val:b 1.8 .
+:baseVal  a val:ControlMultiply ; val:a 1.0 ; val:b 12.0 .
+:mixVal   a val:ControlMultiply ; val:a 1.0 ; val:b -6.0 .
+
+:lfoL a val:LFO ; val:shape 0 .
+:lfoR a val:LFO ; val:shape 0 .
+
+:depthL a val:ControlMultiply .
+:invR   a val:ControlMultiply ; val:b -1.0 .
+:depthR a val:ControlMultiply .
+:timeL  a val:ControlAdd .
+:timeR  a val:ControlAdd .
+
+# ── Audio arcs ──────────────────────────────────────────────────────────────
+
+:aInMixL a val:Arc ; val:from [ val:node :in ; val:port "left" ] ;
+                    val:to   [ val:node :mixL ; val:port "in" ] .
+:aInMixR a val:Arc ; val:from [ val:node :in ; val:port "right" ] ;
+                    val:to   [ val:node :mixR ; val:port "in" ] .
+:aInHpL a val:Arc ; val:from [ val:node :in ; val:port "left" ] ;
+                   val:to   [ val:node :hpL ; val:port "in" ] .
+:aInHpR a val:Arc ; val:from [ val:node :in ; val:port "right" ] ;
+                   val:to   [ val:node :hpR ; val:port "in" ] .
+:aHpLDelayL a val:Arc ; val:from [ val:node :hpL ; val:port "out" ] ;
+                       val:to   [ val:node :delayL ; val:port "in" ] .
+:aHpRDelayR a val:Arc ; val:from [ val:node :hpR ; val:port "out" ] ;
+                       val:to   [ val:node :delayR ; val:port "in" ] .
+:aDelayLWetL a val:Arc ; val:from [ val:node :delayL ; val:port "out" ] ;
+                        val:to   [ val:node :wetGainL ; val:port "in" ] .
+:aDelayRWetR a val:Arc ; val:from [ val:node :delayR ; val:port "out" ] ;
+                        val:to   [ val:node :wetGainR ; val:port "in" ] .
+:aWetLMixL a val:Arc ; val:from [ val:node :wetGainL ; val:port "out" ] ;
+                      val:to   [ val:node :mixL ; val:port "in" ] .
+:aWetRMixR a val:Arc ; val:from [ val:node :wetGainR ; val:port "out" ] ;
+                      val:to   [ val:node :mixR ; val:port "in" ] .
+:aMixLOut a val:Arc ; val:from [ val:node :mixL ; val:port "out" ] ;
+                     val:to   [ val:node :out ; val:port "left" ] .
+:aMixROut a val:Arc ; val:from [ val:node :mixR ; val:port "out" ] ;
+                     val:to   [ val:node :out ; val:port "right" ] .
+
+# ── Control arcs ────────────────────────────────────────────────────────────
+
+:cRateValLfoL a val:ControlArc ; val:from [ val:node :rateVal ; val:port "out" ] ;
+                                val:to   [ val:node :lfoL ; val:port "rate" ] .
+:cRateValLfoR a val:ControlArc ; val:from [ val:node :rateVal ; val:port "out" ] ;
+                                val:to   [ val:node :lfoR ; val:port "rate" ] .
+:cDepthValDepthL a val:ControlArc ; val:from [ val:node :depthVal ; val:port "out" ] ;
+                                   val:to   [ val:node :depthL ; val:port "b" ] .
+:cDepthValDepthR a val:ControlArc ; val:from [ val:node :depthVal ; val:port "out" ] ;
+                                   val:to   [ val:node :depthR ; val:port "b" ] .
+:cBaseValTimeL a val:ControlArc ; val:from [ val:node :baseVal ; val:port "out" ] ;
+                                 val:to   [ val:node :timeL ; val:port "a" ] .
+:cBaseValTimeR a val:ControlArc ; val:from [ val:node :baseVal ; val:port "out" ] ;
+                                 val:to   [ val:node :timeR ; val:port "a" ] .
+:cMixValWetL a val:ControlArc ; val:from [ val:node :mixVal ; val:port "out" ] ;
+                               val:to   [ val:node :wetGainL ; val:port "gain" ] .
+:cMixValWetR a val:ControlArc ; val:from [ val:node :mixVal ; val:port "out" ] ;
+                               val:to   [ val:node :wetGainR ; val:port "gain" ] .
+:cLfoLDepthL a val:ControlArc ; val:from [ val:node :lfoL ; val:port "out" ] ;
+                               val:to   [ val:node :depthL ; val:port "a" ] .
+:cLfoRInvR a val:ControlArc ; val:from [ val:node :lfoR ; val:port "out" ] ;
+                             val:to   [ val:node :invR ; val:port "a" ] .
+:cInvRDepthR a val:ControlArc ; val:from [ val:node :invR ; val:port "out" ] ;
+                               val:to   [ val:node :depthR ; val:port "a" ] .
+:cDepthLTimeL a val:ControlArc ; val:from [ val:node :depthL ; val:port "out" ] ;
+                                val:to   [ val:node :timeL ; val:port "b" ] .
+:cDepthRTimeR a val:ControlArc ; val:from [ val:node :depthR ; val:port "out" ] ;
+                                val:to   [ val:node :timeR ; val:port "b" ] .
+:cTimeLDelayL a val:ControlArc ; val:from [ val:node :timeL ; val:port "out" ] ;
+                                val:to   [ val:node :delayL ; val:port "time" ] .
+:cTimeRDelayR a val:ControlArc ; val:from [ val:node :timeR ; val:port "out" ] ;
+                                val:to   [ val:node :delayR ; val:port "time" ] .
+
+# ── Host parameters ──────────────────────────────────────────────────────────
+
+:p0 a val:Param ; val:slot 0 ; val:target :rateVal ; val:property val:b ;
+    lv2:name "Rate" ; lv2:symbol "rate" ; units:unit units:hz ;
+    lv2:minimum 0.15 ; lv2:maximum 0.8 .
+
+:p1 a val:Param ; val:slot 1 ; val:target :depthVal ; val:property val:b ;
+    lv2:name "Depth" ; lv2:symbol "depth" ; units:unit units:ms ;
+    lv2:minimum 0.5 ; lv2:maximum 2.5 .
+
+:p2 a val:Param ; val:slot 2 ; val:target :baseVal ; val:property val:b ;
+    lv2:name "Delay" ; lv2:symbol "delay" ; units:unit units:ms ;
+    lv2:minimum 9.0 ; lv2:maximum 15.0 .
+
+:p3 a val:Param ; val:slot 3 ; val:target :mixVal ; val:property val:b ;
+    lv2:name "Mix" ; lv2:symbol "mix" ; units:unit units:db ;
+    lv2:minimum -9.0 ; lv2:maximum -3.0 .

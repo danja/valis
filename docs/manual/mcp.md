@@ -194,6 +194,11 @@ call connect    '{"from_node":"urn:valis:basic#growl","from_port":"out",
 The graph view redraws with the new node in place, and the audio keeps running
 throughout.
 
+## Using with Peasant
+
+[Peasant](https://github.com/danja/peasant) has commands ready for making instruments, effects and songs with these tools.
+See [Peasant and Jiggy](peasant-and-jiggy.md).
+
 ## Using with Claude Code
 
 Start Valis with the server enabled, then register it as an MCP server. In the

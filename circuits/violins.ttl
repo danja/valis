@@ -1,10 +1,9 @@
 # circuits/violins.ttl
 #
 # A section of violins: four voices, each a bowed string (val:Bow, tuned to within about 9 cents up to
-# 880 Hz) with bow speed from an envelope, a vibrato, and a level that rises with pitch to make up for how quickly a bowed
-# string loses level as it climbs. After the voices comes a violin's body: the air resonance near 280 Hz and the main wood
-# resonance near 460 Hz (two val:ModalBank elements), and the bridge hill, a lift near 2.6 kHz that gives the instrument its
-# brilliance. A slow chorus makes a section from the voices, and a small room closes the sum.
+# 880 Hz) with bow speed from an envelope and a vibrato. After the voices comes a violin's body: about twenty wide, overlapping
+# resonances (val:FreeModalBank), strongest near 280 Hz, the air, 480 Hz, the wood, and 2.6 kHz, the bridge hill that gives the
+# instrument its brilliance, with a dip near 1.3 kHz. They are wide so that no key lands on a narrow one and jumps out. A slow chorus makes a section from the voices, and a small room closes the sum.
 # val:Bow is not yet reliable above about 900 Hz, which is the upper end of a violin's normal range.
 # https://en.wikipedia.org/wiki/Violin_acoustics
 
@@ -46,7 +45,7 @@
                units:unit units:ms ;
                val:node :env ; val:port "release" ] ;
 
-    val:element :pitch , :vel , :vibLfo , :vibEnv , :vibVca , :vibScale , :vibMul , :env , :bowSpeed , :velScale , :speed , :slope , :lift , :string , :comp , :vca ;
+    val:element :pitch , :vel , :vibLfo , :vibEnv , :vibVca , :vibScale , :vibMul , :env , :bowSpeed , :velScale , :speed , :string , :comp , :vca ;
     val:arc :v_pitch_out__vibMul_a ,
         :v_vibLfo_out__vibVca_a ,
         :v_vibEnv_out__vibVca_b ,
@@ -58,9 +57,6 @@
         :v_bowSpeed_out__speed_a ,
         :v_velScale_out__speed_b ,
         :v_speed_out__string_velocity ,
-        :v_pitch_out__slope_a ,
-        :v_slope_out__lift_a ,
-        :v_lift_out__comp_gain ,
         :v_string_out__comp_in ,
         :v_comp_out__vca_in ,
         :v_env_out__vca_cv .
@@ -102,12 +98,6 @@
     val:max 1.1 .
 
 :speed a val:ControlMultiply .
-
-:slope a val:ControlMultiply ;
-    val:b 0.033 .
-
-:lift a val:ControlAdd ;
-    val:b -10.9 .
 
 :string a val:Bow ;
     val:pressure 0.6 ;
@@ -151,15 +141,6 @@
 :v_speed_out__string_velocity a val:Arc ;
     val:from [ val:node :speed ; val:port "out" ] ;
     val:to   [ val:node :string ; val:port "velocity" ] .
-:v_pitch_out__slope_a a val:Arc ;
-    val:from [ val:node :pitch ; val:port "out" ] ;
-    val:to   [ val:node :slope ; val:port "a" ] .
-:v_slope_out__lift_a a val:Arc ;
-    val:from [ val:node :slope ; val:port "out" ] ;
-    val:to   [ val:node :lift ; val:port "a" ] .
-:v_lift_out__comp_gain a val:Arc ;
-    val:from [ val:node :lift ; val:port "out" ] ;
-    val:to   [ val:node :comp ; val:port "gain" ] .
 :v_string_out__comp_in a val:Arc ;
     val:from [ val:node :string ; val:port "out" ] ;
     val:to   [ val:node :comp ; val:port "in" ] .
@@ -176,15 +157,10 @@
     trn:produces trn:Audio ;
     trn:genre "Strings", "Violin", "Latin" ;
     rdfs:label "Mariachi violins" ;
-    val:element :poly , :air , :wood , :hill , :hillLvl , :body , :bodyLvl , :ens , :room , :limit , :out ;
-    val:arc :a_poly_out__air_in ,
-        :a_poly_out__wood_in ,
-        :a_poly_out__hill_in ,
-        :a_hill_bp__hillLvl_in ,
+    val:element :poly , :wood , :body , :bodyLvl , :ens , :room , :limit , :out ;
+    val:arc :a_poly_out__wood_in ,
         :a_poly_out__body_in ,
-        :a_air_out__body_in ,
         :a_wood_out__body_in ,
-        :a_hillLvl_out__body_in ,
         :a_body_out__bodyLvl_in ,
         :a_bodyLvl_out__ens_in ,
         :a_ens_out__room_in ,
@@ -193,27 +169,16 @@
 
 :poly a :Voice ; val:voices 4 .
 
-:air a val:ModalBank ;
-    val:frequency 280.0 ;
-    val:decay 0.05 ;
-    val:brightness 0.6 .
-
-:wood a val:ModalBank ;
-    val:frequency 460.0 ;
-    val:decay 0.05 ;
-    val:brightness 0.7 .
-
-:hill a val:StateVariable ;
-    val:cutoff 2600.0 ;
-    val:resonance 1.6 .
-
-:hillLvl a val:Gain ;
-    val:gain -6.0 .
+:wood a val:FreeModalBank ;
+    val:modes """187.1:0.0588:0.002621 224.8:0.0489:0.004141 262.4:0.0419:0.007186 327.8:0.0336:0.008598 386.8:0.0284:0.008209
+        454.4:0.0242:0.01239 529.5:0.0208:0.01277 631.6:0.0174:0.01242 778.4:0.0141:0.01224 924.8:0.0119:0.01117
+        1070.3:0.0103:0.01148 1304.6:0.0084:0.01246 1565.4:0.007:0.0179 1834.3:0.006:0.03909 2170.5:0.0055:0.05743
+        2578.1:0.0055:0.06706 3148.7:0.0055:0.06736 3666.3:0.0055:0.04471 4452.5:0.0055:0.03553 5290.6:0.0055:0.03347""" .
 
 :body a val:Mixer .
 
 :bodyLvl a val:Gain ;
-    val:gain -26.0 .
+    val:gain -12.0 .
 
 :ens a val:Chorus ;
     val:rate 0.5 ;
@@ -231,29 +196,14 @@
 
 :out a val:Output .
 
-:a_poly_out__air_in a val:Arc ;
-    val:from [ val:node :poly ; val:port "out" ] ;
-    val:to   [ val:node :air ; val:port "in" ] .
 :a_poly_out__wood_in a val:Arc ;
     val:from [ val:node :poly ; val:port "out" ] ;
     val:to   [ val:node :wood ; val:port "in" ] .
-:a_poly_out__hill_in a val:Arc ;
-    val:from [ val:node :poly ; val:port "out" ] ;
-    val:to   [ val:node :hill ; val:port "in" ] .
-:a_hill_bp__hillLvl_in a val:Arc ;
-    val:from [ val:node :hill ; val:port "bp" ] ;
-    val:to   [ val:node :hillLvl ; val:port "in" ] .
 :a_poly_out__body_in a val:Arc ;
     val:from [ val:node :poly ; val:port "out" ] ;
     val:to   [ val:node :body ; val:port "in" ] .
-:a_air_out__body_in a val:Arc ;
-    val:from [ val:node :air ; val:port "out" ] ;
-    val:to   [ val:node :body ; val:port "in" ] .
 :a_wood_out__body_in a val:Arc ;
     val:from [ val:node :wood ; val:port "out" ] ;
-    val:to   [ val:node :body ; val:port "in" ] .
-:a_hillLvl_out__body_in a val:Arc ;
-    val:from [ val:node :hillLvl ; val:port "out" ] ;
     val:to   [ val:node :body ; val:port "in" ] .
 :a_body_out__bodyLvl_in a val:Arc ;
     val:from [ val:node :body ; val:port "out" ] ;

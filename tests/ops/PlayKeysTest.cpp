@@ -12,6 +12,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <tuple>
 
 using namespace valis;
 
@@ -171,6 +172,24 @@ void testFilesAndRefusals(Bench& bench)
 
 } // namespace
 
+/// Bodies made of a few narrow resonances once put up to 13 LU between neighbouring keys of these three.
+void testShippedStringsAreEven(Bench& bench)
+{
+    for (const auto& [name, low, high, most] : { std::tuple{ "nylon-guitar", 48, 72, 3.0 }, std::tuple{ "violins", 55, 79, 6.0 }, std::tuple{ "guitarron", 28, 52, 3.0 } })
+    {
+        const auto text = juce::File(VALIS_CIRCUITS_DIR).getChildFile(juce::String(name) + ".ttl").loadFileAsString().toStdString();
+        std::vector<int> keys;
+        for (int k = low; k <= high; ++k) keys.push_back(k);
+        const auto rows = parsed(bench.play(text, keys, {0.8}))["rows"];
+        assert(rows.size() == static_cast<int>(keys.size()));
+        double worst = 0.0;
+        for (int i = 1; i < rows.size(); ++i)
+            worst = std::max(worst, std::abs(static_cast<double>(rows[i]["lufs"]) - static_cast<double>(rows[i - 1]["lufs"])));
+        std::printf("  %s: neighbours at most %.1f LU apart\n", name, worst);
+        assert(worst < most);
+    }
+}
+
 int main()
 {
     Bench bench;
@@ -179,6 +198,7 @@ int main()
     testATransposedInstrument(bench);
     testNeighboursThatDiffer(bench);
     testFilesAndRefusals(bench);
+    testShippedStringsAreEven(bench);
     std::printf("PlayKeysTest passed\n");
     return 0;
 }

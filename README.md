@@ -197,6 +197,10 @@ curl -s localhost:7676/mcp -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 `VALIS_MCP_PORT` (default 7676) and `VALIS_MCP_TOKEN` (default none) set the port and bearer token at startup. Several instances in
 one host take the next free port. See [`docs/manual/mcp.md`](docs/manual/mcp.md).
 
+[Peasant](https://github.com/danja/peasant) is a terminal agent with ready-made commands for making Valis instruments, effects and
+songs. [Jiggy](https://github.com/danja/jiggy) is a workstation in the browser, and supplies the musical check for songs. See
+[Peasant and Jiggy](docs/manual/peasant-and-jiggy.md).
+
 `docs/manual/elements.md` is generated from the ontology, so it can't drift from what the plugin offers. Regenerate it with
 `./scripts/generate-docs.sh`. The two catalogue pages are generated too, by `scripts/catalogue.py`.
 

@@ -28,6 +28,7 @@ can read, edit and hand to a language model.
 - [valis-shot](../shot.md) : the command, its fields, its limits and its neural models
 - [Building](building.md) : prerequisites and the build
 - [Guide for agents](guide-for-agents.md) : how to build instruments and processors via MCP
+- [Peasant and Jiggy](peasant-and-jiggy.md) : a terminal agent that makes instruments, effects and songs with Valis, and a browser workstation
 
 ### Case studies
 

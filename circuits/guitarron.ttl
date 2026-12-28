@@ -1,8 +1,9 @@
 # circuits/guitarron.ttl
 #
 # The guitarron, the large six-string bass of a mariachi band, which plays the root and the fifth under the
-# chords. A soft thumb pluck (val:Pluck) strikes a heavily damped stiff string; a low resonance stands in for its deep, round
-# box and a low-pass takes the edge off. Play it from E1 (28) to A2 (45).
+# chords. A soft thumb pluck (val:Pluck) strikes a heavily damped stiff string; a resonance at 95 Hz and about twenty wide,
+# overlapping ones (val:FreeModalBank) stand in for its deep, round box, wide so that no key lands on a narrow one and jumps out.
+# A low-pass takes the edge off. Play it from E1 (28) to A2 (45).
 # https://en.wikipedia.org/wiki/Guitarr%C3%B3n_mexicano
 
 @prefix val:   <http://purl.org/stuff/valis/> .
@@ -63,14 +64,15 @@
     val:cutoff 95.0 ;
     val:resonance 2.4 .
 
-:wood a val:ModalBank ;
-    val:frequency 150.0 ;
-    val:decay 0.18 ;
-    val:brightness 0.5 ;
-    val:mode 3 .
+:wood a val:FreeModalBank ;
+    val:modes """60.4:0.1518:0.001358 72.6:0.1263:0.001966 86.1:0.1065:0.002822 98.4:0.0932:0.003316 123.4:0.0743:0.004549
+        146.5:0.0626:0.004612 170.1:0.0539:0.005725 203.3:0.0451:0.007725 234.6:0.0391:0.007463 283.5:0.0323:0.008139
+        346.9:0.0264:0.006821 413.5:0.0222:0.007625 487.1:0.0188:0.008935 559.4:0.0164:0.01235 673.8:0.0136:0.01362
+        837.8:0.0109:0.02271 958.6:0.0096:0.02864 1157.2:0.0079:0.03362 1350.9:0.0068:0.0387 1652.9:0.0055:0.04192
+        1989.4:0.0055:0.03295 2297.1:0.0055:0.031 2699.8:0.0055:0.02994""" .
 
 :woodLvl a val:Gain ;
-    val:gain -28.0 .
+    val:gain 0.0 .
 
 :body a val:Mixer .
 

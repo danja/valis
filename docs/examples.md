@@ -93,6 +93,8 @@ The [manual](manual/index.md) has case studies for some of them.
 - `ducking.ttl`: sidechain ducking. The left input channel drives an envelope follower that turns down the right channel.
 - `bass-compressor.ttl`: 4 to 1 above -20 dB with a warmth knob that leaves quiet notes alone. The pattern for one knob that turns two gains opposite ways. Made by an LLM with `test_effect`.
 - `tape-echo.ttl`: a tape echo whose dry sound is never touched, with repeats that darken and waver a little. The pattern for an insert effect. Made by an LLM with `test_effect`.
+- `stereo-chorus.ttl`: a slow, wide chorus for a clean guitar: a full-level dry sound and one moving copy a side, with the bass kept out of the copies. The pattern for a stereo effect with one set of knobs. Made by an LLM with `test_effect`.
+- `drum-bus-compressor.ttl`: 3 to 1 above -18 dB, with an attack that lets the front of each hit through. The simplest insert compressor here. Made by an LLM with `test_effect`.
 - `dd3.ttl`: a bucket-brigade delay pedal in the manner of the Boss DD-3, using `val:BucketBrigade`. Long delays and repeats go dark. The range switch and hold mode are not modelled.
 - `timestretch.ttl`: a sound file at a different speed from its pitch, using `val:TimeStretch`: a phase vocoder with optional formant preservation. Speed 0 holds one moment of the file.
 - `grain-clouds.ttl`: one `val:GrainBuffer` holding the bell, read by three `val:GrainCloud` elements at once through buffer arcs: a drone an octave down, a shimmer an octave up, and a scattering middle cloud.
@@ -143,7 +145,7 @@ instruments that read as played, not synthesised, so each is a physical model ra
 - `guitarron.ttl`: a mono mariachi bass. A mid-hardness pluck, heavy string damping and a body resonance that lifts
   the second harmonic, which is what lets a bass be heard on small speakers.
 - `trumpets.ttl`: four `val:Brass` voices (a lip-reed waveguide). Harder blowing is brighter. Vibrato starts after the note does.
-- `violins.ttl`: four `val:Bow` voices behind a violin body (two `val:ModalBank` resonances and a bridge-hill lift).
+- `violins.ttl`: four `val:Bow` voices behind a violin body (a `val:FreeModalBank` of about twenty wide modes).
   Vibrato starts after the note does. Reliable up to about 880 Hz.
 - `sampled-strings.ttl`: recorded string sections (VSCO 2, CC0) as three `val:Sampler` voices, violins, violas and cellos, chosen by one Voice control through `val:AudioSelect`. Each recording loops, so a note can be held past the 9 to 15 seconds of the file, and a shared Attack and Release set all three. Tests: `tests/engine/SampledStringsTest.cpp`.
 - `latin-perc.ttl`: one circuit played by note number (36 bass drum, 38 snare, 39 snare body, 41 floor tom, 49 crash,

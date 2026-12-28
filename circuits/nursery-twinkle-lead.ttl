@@ -122,6 +122,7 @@
 :vca a val:VCA .
 
 :room a val:Reverb ;
+    val:movement 1.0 ;          # milliseconds: without it, neighbouring held notes differ in level
     val:size 0.9 ;
     val:decay 2.4 ;
     val:damping 0.5 ;

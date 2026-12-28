@@ -140,6 +140,7 @@
 :sum a val:Mixer .
 
 :room a val:Reverb ;
+    val:movement 1.0 ;          # milliseconds: without it, neighbouring held notes differ in level
     val:size 1.4 ;
     val:decay 3.0 ;
     val:damping 0.5 ;

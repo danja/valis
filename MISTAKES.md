@@ -3,6 +3,13 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## A correction that outlived its fault
+
+**What happened.** `violins.ttl` raised its level by 40 dB from the bottom of its range to the top, to make up for a `val:Bow` that faded as it climbed. The bow was mended later. The high notes then ran
+into the limiter at -2 LUFS, and the limiter hid how uneven the instrument was.
+
+**Prevention.** Measure an instrument one stage at a time, with the limiter out of reach. When an element is mended, look for the circuits that correct for it.
+
 ## The growl under the brass
 
 **What happened.** About half the notes of `val:Brass` from E flat 4 up carried a tone near 58 Hz under the note, and every test passed.
