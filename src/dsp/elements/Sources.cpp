@@ -840,7 +840,17 @@ public:
                                            static_cast<float>(sampleRate * 0.25));
         const float pressure = std::clamp(controlAt(args, pressureIdx, 0.5f), 0.0f, 1.0f);
         const float speed    = std::clamp(controlAt(args, velocityIdx, 0.4f), 0.0f, 1.0f);
-        const float position = std::clamp(controlAt(args, positionIdx, 0.12f), 0.02f, 0.5f);
+        // A second string, or anything else, shaking the bow arm. Audio rate
+        // rather than control rate, because what is interesting about coupling
+        // two of these together happens inside a period, not across a block.
+        const float* drive = driveIn >= 0 && driveIn < args.numAudioIn
+                           ? args.audioIn[driveIn] : nullptr;
+
+        // Holding the fundamental is for an ordinary bowed note. A string whose bow is shaken is there to be pulled into
+        // and out of lock, so its bow does exactly what it is told.
+        const bool ordinary = drive == nullptr || drive == args.silence;
+        const float placed   = std::clamp(controlAt(args, positionIdx, 0.12f), 0.02f, 0.5f);
+        const float position = ordinary ? besideTheFifth(placed) : placed;
         const float damping  = std::clamp(controlAt(args, dampingIdx, 0.3f), 0.0f, 1.0f);
 
         // The loop filters are fixed in time, not in proportion to the period, so on a short
@@ -883,20 +893,28 @@ public:
         toBridge.setDelay(bridgeLength);
         toNut.setDelay(nutLength);
 
-        // More force widens the band of relative velocity over which the hair
-        // holds the string, so a hard bow sticks longer and sounds broader; a
-        // light one slips early and sounds thin and glassy.
-        const float slope = kSlopeLight - kSlopeRange * pressure;
-
         // The gate is the player's arm. Bowing is eased in rather than switched
         // on, because an instantaneous bow is a click and not an attack.
         const float target = args.gate ? speed * kBowSpeed : 0.0f;
 
-        // A second string, or anything else, shaking the bow arm. Audio rate
-        // rather than control rate, because what is interesting about coupling
-        // two of these together happens inside a period, not across a block.
-        const float* drive = driveIn >= 0 && driveIn < args.numAudioIn
-                           ? args.audioIn[driveIn] : nullptr;
+        // More force widens the band of relative velocity over which the hair
+        // holds the string, so a hard bow sticks longer and sounds broader; a
+        // light one slips early and sounds thin and glassy.
+        //
+        // A fast bow has to press harder to keep hold of the string, and the more so the nearer it
+        // is to the bridge: Schelleng's least bow force. Below it the string slips twice in a period and
+        // sounds an octave up. The model has no scale of its own, so only slope times speed counts, and the
+        // most of it that holds the note is a straight line in position. A player adds the force without
+        // being told to, and so does this: up to half way to the line pressure and speed act in full, and from
+        // there they approach it and never cross.
+        const float asIs  = kSlopeLight - kSlopeRange * pressure;
+        const float line  = kHoldPerPosition * (position - kHoldFrom);
+        const float hold  = std::clamp(line, kLeastHold, position < kFifthAbove ? kMostHoldNear : kMostHoldFar);
+        const float drawn = std::max({ target, bowing, 1.0e-6f });
+        const float asked = asIs * drawn / hold;
+        const float past  = 2.0f * asked - 1.0f;
+        const float slope = ! ordinary || past <= 0.0f ? asIs : (0.5f + 0.5f * past / (1.0f + past)) * hold / drawn;
+
         const float ease   = static_cast<float>(1.0 - std::exp(-1.0 / (kBowEaseMs * 0.001 * sampleRate)));
 
         float* out = args.audioOut[0];
@@ -952,6 +970,14 @@ private:
         return std::min(1.0f / (squared * squared), 1.0f);
     }
 
+    /// Close to a fifth of the string no bow force holds the fundamental, so the bow is put down on the nearer side of it.
+    static float besideTheFifth(float position) noexcept
+    {
+        if (position <= kFifthBelow || position >= kFifthAbove)
+            return position;
+        return position < 0.5f * (kFifthBelow + kFifthAbove) ? kFifthBelow : kFifthAbove;
+    }
+
     /// Damping moves the pole, which darkens the tone as a heavier string or a
     /// duller room would.
     static constexpr float kPoleBase  = 0.05f;
@@ -961,6 +987,16 @@ private:
     /// Bow force, mapped to the friction curve's slope. A light bow slips early.
     static constexpr float kSlopeLight = 5.0f;
     static constexpr float kSlopeRange = 4.0f;
+
+    /// The most slope times speed that holds the fundamental, against position, and the band around a fifth of the string where
+    /// none does: from a map of 15 notes, three dampings and every position (tests/dsp/CelloTest.cpp keeps a part of it).
+    static constexpr float kHoldPerPosition = 4.2f;
+    static constexpr float kHoldFrom        = 0.052f;
+    static constexpr float kLeastHold       = 0.05f;
+    static constexpr float kMostHoldNear    = 0.42f;    ///< between the bridge and the fifth
+    static constexpr float kMostHoldFar     = 0.9f;
+    static constexpr float kFifthBelow      = 0.165f;
+    static constexpr float kFifthAbove      = 0.224f;
 
     /// What the two ends give back. The bridge loses to the body, the nut
     /// hardly loses at all.

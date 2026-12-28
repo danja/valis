@@ -29,8 +29,8 @@ The [manual](manual/index.md) has case studies for some of them.
 
 - `flute.ttl`: a jet-drive waveguide. [Case study](manual/flute.md).
 - `clarinet.ttl`: a reed and a bore stopped at one end. [Case study](manual/clarinet.md).
-- `cello.ttl`: a bowed string with a body of two resonant banks behind it. In tune
-  in tune from C2 to E5, measured on the string; above about 600 Hz it can jump an octave.
+- `cello.ttl`: a bowed string with a body of about twenty wide resonances behind it. In tune
+  from C2 to E5, measured on the string, and it keeps its octave wherever the knobs put the bow.
 - `chimera.ttl`: eight voices, each two bowed strings that shake each other's bow.
   They lock, beat or refuse to settle depending on the tuning ratio and the coupling.
 - `rings.ttl`: a Karplus-Strong plucked string, after Mutable Instruments Rings.
@@ -152,6 +152,7 @@ instruments that read as played, not synthesised, so each is a physical model ra
   56 cowbell, 60 and 61 bongos, 62 conga slap, 63 and 64 congas, 69 cabasa, 70 maracas, 73 and 74 guiro, 75 claves).
   Struck sounds are a short noise burst into a `val:ModalBank` (a circular membrane, wooden bars or a plate); shaken
   sounds are `val:Shaker`.
+- `dubstep-wobble-bass.ttl`: two saws and a square through a filter that an LFO opens and closes in time with the song, then soft clipping, over a steady sine. C1 to C3, mono. Wobble length is a sweep's length in beats, 1 to 0.25; give it notes longer than that.
 - `dub-bass.ttl`: a heavy bass guitar for dub, from `six-string-bass.ttl` with a dark soft pick, a low pickup, more drive and no chorus.
   Play it from C1 to C3. Measured only; the neural check of it did not finish (see the dub-metal report).
 - `dub-delay.ttl`: an echo return for a send: a dotted eighth at 85 bpm (529 ms) on a bucket-brigade delay, with a low cut, wet only.

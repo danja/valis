@@ -22,6 +22,7 @@
     trn:produces trn:Audio ;
     trn:genre "Bass", "Guitar", "Post-punk" ;
     rdfs:label "Six-string bass guitar" ;
+    val:lowestKey 28 ; val:highestKey 72 ;
     val:element :pitch , :dc , :pluckEnv , :noise , :pluckVca , :pick , :string , :ampEnv , :ampVca , :pickup , :body , :bodyLp , :amp , :chorus , :trim , :limit , :out ;
     val:arc :a_pitch_out__string_frequency ,
         :a_pluckEnv_out__pluckVca_cv ,

@@ -22,6 +22,7 @@
     trn:produces trn:Audio ;
     trn:genre "Guitar", "Surf", "Gothic" ;
     rdfs:label "Halloween: twang guitar" ;
+    val:lowestKey 40 ; val:highestKey 86 ;
     val:element :pitch , :dc , :pluckEnv , :noise , :pluckVca , :pick , :string , :ampEnv , :ampVca , :pickup , :body , :bodyLp , :amp , :spring , :echo , :wet , :trem , :trim , :limit , :out ;
     val:arc :a_pitch_out__string_frequency ,
         :a_pluckEnv_out__pluckVca_cv ,

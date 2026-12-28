@@ -203,14 +203,9 @@ The instruments that are done are described in `docs/examples.md`. What is open:
   the only way to time its grains from outside (a grain pool still cannot itself be patched
   between elements); and no element other than `val:GrainCloud` reads a buffer yet, which is the
   next use for the port, such as a looper or a sample slicer reading a `val:GrainBuffer`.
-* **Bow above about 600 Hz** (and the violins above G5: `val:Bow` is 51 cents flat at E6, 1318 Hz). Notes up to E5 (659 Hz) are in tune to within a cent and hold their
-  fundamental at default pressure, since the loop filters now move with the note above 250 Hz
-  (`kScaleAbove` in `src/dsp/elements/Sources.cpp`). At 659 Hz the string still settles an octave
-  up at two bow positions (0.10 and 0.20), and at 880 Hz it needs more force than the default.
-  The mode lock the old note described, just above position 0.125 at 165 Hz, no longer occurs.
-  Positions near the bridge (0.04 to 0.06) show a weak fundamental, which is correct for a bow
-  that close. Not yet tried: scaling bow force with position (the Schelleng diagram), which
-  should widen the working range further.
+* **Bow at the top and by the bridge.** `val:Bow` is 51 cents flat at E6 (1318 Hz), and from about D6 some bow positions still let it settle an octave up. Below that it holds its fundamental from position
+  0.08 to 0.5 at any pressure and speed, since the bow adds the force it is short of (`kHoldPerPosition` in `src/dsp/elements/Sources.cpp`). Nearer the bridge than 0.08 some notes still leave their
+  octave, up to about a third of them at 0.05. Around a fifth of the string (0.165 to 0.224) no force holds the note, and the bow is put beside it; why the model has that spot is not known.
 * **DD-3 follow-ups.** `val:BucketBrigade` and `circuits/dd3.ttl` model the chip's delay-bandwidth
   coupling, the darkening repeats and the compander. Not modelled: the range switch and hold
   mode, clock leakage, and the stage-to-stage losses. The bandwidth ratio (0.35) is a judgement
@@ -535,9 +530,6 @@ Failings met using the MCP tools to build `circuits/halloween-*.ttl`. Each wants
 
 * **Reverb movement in the other instruments.** `val:Reverb` has `val:movement` (milliseconds, 0 by default), and nine instruments use 1. `quadra-strings`, `emulator-choir` and `trumpets`
   have it off and would each lose one jump of about 3 LU between neighbouring keys. Not `halloween-guitar`, which is worse at 1 (7 jumps for 1).
-
-* **Bodies of a few narrow resonances make keys uneven.** `nylon-guitar`, `violins` and `guitarron` now have a `val:FreeModalBank` of about twenty wide modes a few semitones apart, and have at most
-  5 LU between neighbours, where it was up to 13; `tests/ops/PlayKeysTest.cpp` holds them there. The 5 is `val:Bow` itself at A3. `cello` still has two `val:ModalBank`s: 8 jumps over 3 LU between keys 36 and 72, and 26 LU from loudest to quietest.
 
 * **The other saturators still dull the treble.** `val:SinArcTan`, `val:SoftSine` and the clippers that take `val:antialiasing` default to ADAA1, 6 dB down at 16 kHz at any level. `val:Tanh`
   now defaults to `val:Oversample2x`. Eight circuits ask for ADAA2 by name: `808-bd` and `inferno-choir`, which need its ceiling, and `skream`, `chimera`, `dmx`, `polysynth`, `metal-bash`, `metal-clang`.

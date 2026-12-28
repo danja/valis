@@ -11,6 +11,7 @@
 #include "valis/Freesound.h"
 #include "valis/OfflineRender.h"
 #include "valis/EffectTest.h"
+#include "valis/KeyPitch.h"
 #include "valis/Song.h"
 #include "valis/Score.h"
 #include "valis/ScoreCheck.h"
@@ -2097,11 +2098,19 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
     root->setProperty("parts", parts);
     juce::Array<juce::var> warnings;
     std::map<std::string, std::set<int>> sounds;
+    std::map<std::string, KeyRange> ranges;
     for (const auto& stem : song.stems)
         if (! stem.isReturn && ! stem.circuit.empty())
-            sounds[stem.name] = soundKeys(file.getParentDirectory().getChildFile(juce::String(stem.circuit)).loadFileAsString().toStdString());
+        {
+            const auto circuit = file.getParentDirectory().getChildFile(juce::String(stem.circuit)).loadFileAsString().toStdString();
+            sounds[stem.name] = soundKeys(circuit);
+            if (const auto range = keyRange(circuit))
+                ranges[stem.name] = *range;
+        }
     for (const auto& weak : weakSpots(song, score, sounds))
         warnings.add(juce::String(weak));
+    for (const auto& outside : outOfRange(song, score, ranges))
+        warnings.add(juce::String(outside));
     if (! warnings.isEmpty())
         root->setProperty("warnings", warnings);
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
@@ -2841,6 +2850,7 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
 {
     constexpr double kRate = 48000.0;
     constexpr double kSilentDb = -90.0;
+    constexpr std::size_t kMostWrongNotes = 8;   // named in the remark; the rows have them all
 
     if (! snap.loaded)
         return OpResult::failure("no circuit is loaded");
@@ -2864,7 +2874,7 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
     const auto decibels = [](double x) { return x > 0.0 ? 20.0 * std::log10(x) : -120.0; };
     const auto tenth = [](double x) { return number(std::round(x * 10.0) / 10.0); };
 
-    struct Row { int note; double velocity, lufs, hz; bool silent; StereoAudio audio; };
+    struct Row { int note; double velocity, lufs, hz; bool silent, steady; StereoAudio audio; };
     std::vector<Row> played;
     std::string rows;
     const auto total = static_cast<std::size_t>(seconds * kRate);
@@ -2878,7 +2888,7 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
 
             BlockRun run;
             run.sampleRate = kRate;
-            Row row{note, velocity, -120.0, 0.0, false, {}};
+            Row row{note, velocity, -120.0, 0.0, false, false, {}};
             renderBlocks(rig.engine, std::vector<float>(total, 0.0f),
                          {{0, true, note, static_cast<float>(velocity)}, {static_cast<long long>(static_cast<double>(total) * 0.8), false, note, 0.0f}},
                          run, row.audio);
@@ -2888,6 +2898,7 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
             row.lufs = measureLoudness(row.audio.left, row.audio.right, kRate).integratedLufs;
             row.silent = decibels(report.peak) < kSilentDb;
             row.hz = report.pitch.found && ! row.silent ? report.pitch.hz : 0.0;
+            row.steady = report.pitch.voicedFraction > 0.5 && report.pitch.stability > 0.7;
 
             rows += std::string(rows.empty() ? "" : ",") + "{\"key\":" + std::to_string(note) + ",\"name\":" + jsonString(noteName(note)) + ",\"velocity\":" + number(velocity)
                   + ",\"peakDb\":" + tenth(decibels(report.peak)) + ",\"lufs\":" + tenth(row.lufs)
@@ -2973,6 +2984,29 @@ OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<i
                           + std::to_string(common) + " semitones above the key's (or " + std::to_string(12 - common)
                           + " below), octaves aside. If a key should sound its own note, multiply the pitch by " + number(std::round(std::pow(2.0, -common / 12.0) * 1.0e4) / 1.0e4)
                           + ", or by twice that");
+
+    // Keys that break the pattern of the rest. Each velocity is its own set: one may tip a string over and another not.
+    std::string wrong;
+    std::size_t howMany = 0;
+    for (const double velocity : velocities)
+    {
+        std::vector<KeyHeard> heard;
+        std::vector<const Row*> of;
+        for (const auto& row : played)
+            if (std::equal_to<>{}(row.velocity, velocity) && ! row.silent)
+            {
+                heard.push_back({row.note, row.steady ? row.hz : 0.0, &row.audio.left});
+                of.push_back(&row);
+            }
+        for (const auto& [index, expected] : findWrongNotes(heard, kRate))
+            if (++howMany <= kMostWrongNotes)
+                wrong += (wrong.empty() ? "" : ", ") + std::string("key ") + std::to_string(of[index]->note) + " at " + number(velocity) + " sounds "
+                       + noteName(static_cast<int>(std::lround(69.0 + 12.0 * std::log2(of[index]->hz / 440.0)))) + " and not " + noteName(expected);
+    }
+    if (howMany > 0)
+        remarks.push_back("wrong note: " + wrong + (howMany > kMostWrongNotes ? ", and " + std::to_string(howMany - kMostWrongNotes) + " more" : std::string())
+                          + ", going by the other keys. Mend this before any uneven loudness, which may come from it. Usual causes: a string or pipe that settled into another mode "
+                          "(for val:Bow try more val:pressure or a slower val:velocity), or a frequency at the end of its range");
 
     const auto alike = [](const Row& a, const Row& b) { return ! a.silent && a.audio.left == b.audio.left && a.audio.right == b.audio.right; };
     for (std::size_t i = 0; i < played.size(); ++i)

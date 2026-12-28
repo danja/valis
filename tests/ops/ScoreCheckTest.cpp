@@ -168,6 +168,47 @@ void testTheKeysThatACircuitGivesASoundOfTheirOwn()
     assert(soundKeys(":harp a val:Circuit .").empty());
 }
 
+void testTheRangeThatACircuitStates()
+{
+    const auto both = keyRange(":g a val:Circuit ;\n  val:lowestKey 33 ; val:highestKey 60 ;\n");
+    assert(both && both->lowest == 33 && both->highest == 60);
+    assert(! keyRange(":g a val:Circuit ; val:lowestKey 33 ."));
+    assert(! keyRange(":g val:lowestKey 60 ; val:highestKey 33 ."));
+    assert(! keyRange("# val:lowestKey 33 ; val:highestKey 60"));
+}
+
+/// A bass in the verse that follows the chords F C, whose roots are `f` and `c`, and holds key `own` in the intro.
+std::vector<std::string> rangeOf(int f, int c, int own, const std::map<std::string, KeyRange>& ranges, const std::string& more = "")
+{
+    const auto song = twoSections();
+    return outOfRange(song, readScore(song, kPrefix + ":score a val:Score ; val:progression \"F C\" ; val:hasChord :F , :C ; val:hasPattern :walk , :hold ; val:hasPlay :a , :b .\n"
+        ":F a val:Chord ; val:root " + std::to_string(f) + " ; val:tones \"57 60 65\" . :C a val:Chord ; val:root " + std::to_string(c) + " ; val:tones \"55 60 64\" .\n"
+        ":walk a val:Pattern ; val:hasLane [ val:voice \"root\" ; val:steps \"x.......x.......\"" + more + " ] .\n"
+        ":hold a val:Pattern ; val:hasLane [ val:key " + std::to_string(own) + " ; val:steps \"x...............\" ] .\n"
+        ":a a val:Play ; val:pattern :walk ; val:section \"verse\" ; val:part \"lead\" ; val:toBar 4 . :b a val:Play ; val:pattern :hold ; val:section \"intro\" ; val:part \"lead\" ; val:toBar 1 .\n"), ranges);
+}
+
+void testAPartOutsideItsInstrumentsRangeIsNamed()
+{
+    const std::map<std::string, KeyRange> bass{ { "lead", { 33, 60 } } };
+    assert(rangeOf(41, 36, 40, bass).empty());
+    assert(rangeOf(33, 60, 40, bass).empty());                              // the ends are in it
+    assert(rangeOf(41, 72, 40, {}).empty());                                // a circuit that states none
+    assert(rangeOf(41, 72, 40, { { "kit", { 33, 60 } } }).empty());         // and a part that has no plays
+
+    // Three octaves up on one chord, as a guitarron once was.
+    const auto high = rangeOf(41, 72, 40, bass);
+    assert(high.size() == 1);
+    std::printf("  %s\n", high[0].c_str());
+    assert(high[0] == "lead plays 4 of its 9 notes outside its instrument's range, A1 to C4 (keys 33 to 60): key 72, in verse bars 2 to 4; from pattern walk on chord C. 1 octave lower they fit");
+    assert(rangeOf(41, 36, 40, bass, " ; val:octave 3").front().find("keys 72 to 77") != std::string::npos);
+
+    const auto low = rangeOf(41, 36, 28, bass);                             // a key the pattern gives itself, so no chord is named
+    assert(low.size() == 1 && low[0].find("1 of its 9 notes") != std::string::npos && low[0].find("key 28, in intro bar 1; from pattern hold. 1 octave higher") != std::string::npos);
+    const auto either = rangeOf(20, 72, 40, bass);                          // both ways: no one shift mends it
+    assert(either.size() == 1 && either[0].find("they fit") == std::string::npos && either[0].find("keys 20 to 72") != std::string::npos);
+}
+
 void testEveryStyleJoinsTheStarterScoreAndPlaysOnlyDrumsItsKitHas()
 {
     const juce::File root(VALIS_ROOT_DIR), circuits = root.getChildFile("circuits");
@@ -249,6 +290,8 @@ int main()
     testATuneWithHardlyAnyNotesIsNamed();
     testAHeldNoteThatClashesWithItsChordIsNamed();
     testTheKeysThatACircuitGivesASoundOfTheirOwn();
+    testTheRangeThatACircuitStates();
+    testAPartOutsideItsInstrumentsRangeIsNamed();
     testEveryStyleJoinsTheStarterScoreAndPlaysOnlyDrumsItsKitHas();
     std::printf("ScoreCheckTest: all passed\n");
     return 0;

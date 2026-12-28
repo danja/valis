@@ -220,8 +220,8 @@ The rules come from [sp-midi](https://github.com/danja/sp-midi), where they fill
 
 ### Slips
 
-`score` and `build` warn (`warnings`) of four things that are allowed and are probably not meant: a lane with no hits, a part that plays the same bar of a
-pattern twice at once, a tune with hardly any notes, and a held note that clashes with its chord.
+`score` and `build` warn (`warnings`) of five things that are allowed and are probably not meant: a lane with no hits, a part that plays the same bar of a
+pattern twice at once, a tune with hardly any notes, a held note that clashes with its chord, and a part outside the range of its instrument.
 
 A clash is a note given by `val:key` and held for half a beat or more, a semitone from a tone of a chord that some part plays in that bar, and neither in the
 song's `val:tonality` nor in any of its chords: a B natural over B flat in D minor. The warning names the nearest tones of the chord. A key that the part's circuit gives a sound
@@ -229,6 +229,11 @@ of its own (a drum's `val:note`, a sample's `key=`) is not a pitch and is left o
 
 A tune with hardly any notes is a pattern of two bars or more, with three or more lanes given by key, whose notes are no more than its bars and
 are not held. A pattern that no `val:Play` uses is not looked at. Nothing stops for a warning.
+
+The range is what the part's circuit states with `val:lowestKey` and `val:highestKey`, as MIDI keys: what the real instrument can play, less what the circuit
+cannot. Thirteen of the shipped circuits that imitate an instrument have one. A synthesizer states none and is never warned of, and nor is a song's own copy of a
+circuit made before it had one: copy the two values into it. The warning gives the keys, the bars, the pattern and chord they come from, and the octave shift that
+would bring them in. Only notes from the score are looked at, not a MIDI file from elsewhere.
 
 ### Writing the notes
 

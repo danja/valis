@@ -86,6 +86,7 @@
     trn:produces trn:Audio ;
     trn:genre "Harp", "Acoustic", "Latin" ;
     rdfs:label "Harp" ;
+    val:lowestKey 24 ; val:highestKey 103 ;
     val:element :poly , :soundboard , :body , :room , :trim , :limit , :out ;
     val:arc :a_poly_out__soundboard_in ,
         :a_poly_out__body_in ,

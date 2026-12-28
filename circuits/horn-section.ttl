@@ -188,6 +188,7 @@
     trn:produces trn:Audio ;
     trn:genre "Brass", "Poly", "Rock" ;
     rdfs:label "Horn section" ;
+    val:lowestKey 40 ; val:highestKey 84 ;
     val:element :poly , :grit , :gritTone , :chorus , :room , :trim , :limit , :out ;
     val:arc :a_poly_out__grit_in ,
         :a_grit_out__gritTone_in ,

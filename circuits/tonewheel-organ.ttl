@@ -425,6 +425,7 @@
     trn:produces trn:Audio ;
     trn:genre "Organ", "Keys", "Rock" ;
     rdfs:label "Tonewheel organ" ;
+    val:lowestKey 36 ; val:highestKey 96 ;
     val:element :poly , :preamp , :tone , :trim , :limit , :out ;
     val:arc :a_poly_out__preamp_in ,
         :a_preamp_out__tone_in ,

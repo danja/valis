@@ -54,6 +54,7 @@
     trn:produces trn:Audio ;
     trn:genre "Orchestral", "Folk", "Ambient" ;
     rdfs:label "Flute" ;
+    val:lowestKey 59 ; val:highestKey 96 ;
     val:element :pitch , :lfo , :vibScale , :vibMul ,
                 :env , :blowScale , :flute , :vca , :out ;
     val:arc :aPitchMul , :aLfoScale , :aScaleMul , :aMulFreq ,

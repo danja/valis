@@ -85,6 +85,9 @@ public:
         transport.ppqPosition = ppqPosition;
     }
 
+    /// Whether the first audio input reads as having no arc, as an engine shows it, and not as an arc carrying `input`.
+    bool nothingWired = false;
+
     /// `secondInput`, if given, drives the element's second audio input: a
     /// sidechain or a link. Every other input reads silence.
     std::vector<float> run(const std::vector<float>& input, std::string_view outPort = "out",
@@ -111,6 +114,7 @@ public:
         ProcessArgs args;
         args.audioIn       = inPtrs.data();
         args.audioOut      = outPtrs.data();
+        args.silence       = nothingWired ? inPtrs.front() : nullptr;
         args.numAudioIn    = numAudioIn;
         args.numAudioOut   = numAudioOut;
         args.numSamples    = n;

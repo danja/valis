@@ -471,6 +471,14 @@ void testASlipInTheScoreIsWarnedOfAndStopsNothing()
     write("........x.......");
     assert(warnings(rig.ops().scoreSong(rig.song())).isEmpty());
     assert(! warnings(rig.ops().buildSong(rig.song(), {}, {}, false, 2)).contains("no hits"));
+
+    // The pad's circuit states a range from key 50, and the pattern plays 48; the lead's states none.
+    writeText(rig.directory.getChildFile("ranged.ttl"), ":pad a val:Circuit ; val:lowestKey 50 ; val:highestKey 72 .\n");
+    const auto song = rig.directory.getChildFile("song.ttl").loadFileAsString();
+    const auto from = song.indexOf(":pad  a val:Part"), quote = song.indexOf(from, "val:circuit \"") + 13;
+    writeText(rig.directory.getChildFile("song.ttl"), (song.substring(0, quote) + "ranged.ttl" + song.substring(song.indexOf(quote, "\""))).toStdString());
+    const auto low = warnings(rig.ops().scoreSong(rig.song()));
+    assert(low.startsWith("pad plays ") && low.contains("D3 to C5 (keys 50 to 72): key 48") && ! low.contains("lead plays"));
 }
 
 /// Whether a key is a note or a drum is read from the part's own circuit.

@@ -33,6 +33,7 @@
     trn:produces trn:Audio ;
     trn:genre "Orchestral", "Jazz", "Folk" ;
     rdfs:label "Clarinet" ;
+    val:lowestKey 50 ; val:highestKey 91 ;
     val:element :pitch, :env, :blowScale, :reed, :body, :amp, :out ;
     val:arc :aPitchReed, :aEnvBlow, :aBlowReed, :aReedBody, :aBodyAmp, :aEnvAmp, :aAmpOut .
 

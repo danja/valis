@@ -421,6 +421,10 @@ val:drive       a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:roomDecay   a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:roomLowpass a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:double .
 val:follows     a rdf:Property ; rdfs:domain val:Part ; rdfs:range val:Part .
+val:lowestKey   a rdf:Property ; rdfs:domain val:Circuit ; rdfs:range xsd:integer ;
+    rdfs:comment """With val:highestKey, the MIDI keys between which a circuit stands for the instrument it imitates: what the real one can play, less what the
+circuit cannot. build_song and score_song warn of a part that goes outside. Leave both out for a synthesizer, a drum or a sound with no such range.""" .
+val:highestKey  a rdf:Property ; rdfs:domain val:Circuit ; rdfs:range xsd:integer ; rdfs:seeAlso val:lowestKey .
 val:tonality    a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:string ;
     rdfs:comment "The song's key, a note name then a scale (\"D minor\"); plugin parts are set to it." .
 val:silent      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
@@ -699,6 +703,14 @@ heavy one sticks longer and sounds broad. val:position is where the bow sits
 along the string, as a fraction of its length from the bridge; it decides which
 harmonics are weak, so it is the main timbral control. Nearer the bridge is
 brighter and harder to start.
+
+A fast or light bow, and one near the bridge, has too little force to hold the
+note, and the string would sound an octave up. The element adds what force is
+missing, as a player does, so pressure does less there. Within 0.165 to 0.224, a
+fifth of the string, nothing holds the note and the bow is put at the nearer
+edge. Closer than about 0.08 the tone is glassy and some notes still leave their
+octave. None of this applies when val:drive is wired: a shaken bow does what it
+is told.
 
 The body is not modelled here. A string on its own is quiet and thin, which is
 what a bridge and a body are for: feed this into a val:ModalBank to get an

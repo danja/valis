@@ -99,6 +99,7 @@
     trn:produces trn:Audio ;
     trn:genre "Guitar", "Acoustic", "Latin" ;
     rdfs:label "Nylon-string guitar" ;
+    val:lowestKey 40 ; val:highestKey 83 ;
     val:element :poly , :wood , :woodLvl , :body , :room , :trim , :limit , :out ;
     val:arc :a_poly_out__body_in ,
         :a_poly_out__wood_in ,

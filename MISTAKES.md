@@ -3,6 +3,17 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## An octave out, and reported as a loud note
+
+**What happened.** Most notes of the violins leaned towards the octave above: on 72 of 116 the even harmonics were more than 6 dB over the odd ones, and A3 sounded as A4. It was written down as "A3 is 5 LU
+louder than its neighbours", with the bow model to blame. The cello did it more mildly, on 40 of 164.
+
+**Root cause.** The bow settings let the string settle into its second mode. `play_keys` had said so for A3, in its pitch column; only the loudness column was read. The bow's own tests use one pressure
+and position, which are not the ones the instruments used.
+
+**Prevention.** `BowedInstrumentsTest` weighs odd against even harmonics for each key. `play_keys` now says "wrong note" when a key breaks the pattern of the others. A pitch reading alone is not enough: it still names the right note while the fundamental is 10 dB down, and passed the
+old cello.
+
 ## A correction that outlived its fault
 
 **What happened.** `violins.ttl` raised its level by 40 dB from the bottom of its range to the top, to make up for a `val:Bow` that faded as it climbed. The bow was mended later. The high notes then ran

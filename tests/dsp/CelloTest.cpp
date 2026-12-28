@@ -31,6 +31,7 @@ std::vector<float> bow(double frequency, float pressure = 0.5f, float position =
                        float velocity = 0.5f, float damping = 0.3f, int blocks = 6)
 {
     ElementTestFixture rig("Bow", kRate);
+    rig.nothingWired = true;
     rig.set("frequency", static_cast<float>(frequency));
     rig.set("pressure", pressure);
     rig.set("velocity", velocity);
@@ -137,6 +138,7 @@ void testBowingStartsTheString()
 void testAnUnbowedStringIsSilent()
 {
     ElementTestFixture rig("Bow", kRate);
+    rig.nothingWired = true;
     rig.set("frequency", 130.81f);
     rig.setNote(60, 1.0f, false);   // no gate: the arm is not moving
 
@@ -173,6 +175,7 @@ void testStaysBoundedWhileBowedHard()
     // Heavy bow, close to the bridge, wide open: the corner of the control
     // space where a friction model is most likely to run away.
     ElementTestFixture rig("Bow", kRate);
+    rig.nothingWired = true;
     rig.set("frequency", 98.0f);
     rig.set("pressure", 1.0f);
     rig.set("velocity", 1.0f);
@@ -258,6 +261,70 @@ void testPositionChangesTheTone()
     assert(nearBridge > overFinger);
 }
 
+/// How far the odd harmonics lie over the even ones, in dB. Far below zero, the string is in its second mode and sounds an
+/// octave up, though its level and its tuning look right. A sawtooth is at about +4.
+double oddOverEven(const std::vector<float>& signal, double frequency)
+{
+    constexpr int length = 12000;
+    double odd = 0.0, even = 0.0;
+    for (int h = 1; h <= 10; ++h)
+    {
+        const double step = 6.283185307179586 * frequency * h / kRate;
+        double re = 0.0, im = 0.0;
+        for (int i = 0; i < length; ++i)
+        {
+            const double w = signal[static_cast<std::size_t>(i)] * (0.5 - 0.5 * std::cos(6.283185307179586 * i / length));
+            re += w * std::cos(step * i);
+            im += w * std::sin(step * i);
+        }
+        (h % 2 == 1 ? odd : even) += re * re + im * im;
+    }
+    return 10.0 * std::log10((odd + 1.0e-12) / (even + 1.0e-12));
+}
+
+/// Wherever the bow is put from 0.085 of the string to 0.4, and however fast and light, the note holds. Without the added
+/// force about one note in five of these is an octave up, and at a fifth of the string nearly all are.
+void testHoldsTheFundamentalOverTheKnobs()
+{
+    int leaning = 0, notes = 0;
+    double worst = 100.0;
+    for (const float position : { 0.085f, 0.1f, 0.12f, 0.14f, 0.16f, 0.18f, 0.2f, 0.21f, 0.23f, 0.27f, 0.32f, 0.4f })
+        for (const float pressure : { 0.2f, 0.5f, 0.8f })
+            for (const float velocity : { 0.1f, 0.4f, 0.9f })
+                for (const double frequency : { 65.41, 110.0, 196.0, 329.63, 554.37 })
+                {
+                    const double lean = oddOverEven(bow(frequency, pressure, position, velocity, 0.35f, 3), frequency);
+                    worst = std::min(worst, lean);
+                    leaning += lean < -6.0 ? 1 : 0;
+                    ++notes;
+                }
+    std::printf("  over the knobs: %d of %d notes lean an octave up, the worst by %.1f dB\n", leaning, notes, worst);
+    std::fflush(stdout);
+    assert(leaning * 100 <= notes);
+}
+
+/// The force is added for an ordinary note only: a bow with anything wired to its drive does what it is told.
+void testAShakenBowIsLeftAlone()
+{
+    const auto lean = [](bool nothingWired)
+    {
+        ElementTestFixture rig("Bow", kRate);
+        rig.nothingWired = nothingWired;
+        rig.set("frequency", 196.0f);
+        rig.set("pressure", 0.5f);
+        rig.set("velocity", 0.9f);
+        rig.set("position", 0.2f);
+        rig.setNote(55, 1.0f, true);
+        const std::vector<float> still(16384, 0.0f);
+        std::vector<float> out;
+        for (int i = 0; i < 3; ++i)
+            out = rig.run(still);
+        return oddOverEven(out, 196.0);
+    };
+    assert(lean(true) > -6.0);
+    assert(lean(false) < -10.0);
+}
+
 }  // namespace
 
 /// The same bow at another host sample rate sounds the same. The loop filters were once fixed per-sample poles, so
@@ -269,6 +336,7 @@ void testSoundsTheSameAtOtherRates()
     const auto measure = [](double rate)
     {
         ElementTestFixture rig("Bow", rate);
+        rig.nothingWired = true;
         rig.set("frequency", 220.0f);
         rig.setNote(57, 1.0f, true);
         const std::vector<float> silence(16384, 0.0f);
@@ -306,6 +374,8 @@ int main()
     testSpectrumIsRichInHarmonics();
     testPositionChangesTheTone();
     testSoundsTheSameAtOtherRates();
+    testHoldsTheFundamentalOverTheKnobs();
+    testAShakenBowIsLeftAlone();
 
     std::puts("CelloTest PASSED");
     return 0;

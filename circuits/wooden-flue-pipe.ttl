@@ -175,6 +175,7 @@
     trn:produces trn:Audio ;
     trn:genre "Church", "Ambient", "Folk" ;
     rdfs:label "Wooden Flue Pipe" ;
+    val:lowestKey 36 ; val:highestKey 84 ;
     val:element :poly , :body , :reverb , :master , :limiter , :out ;
     val:arc :aPoolBody , :aBodyReverb , :aReverbMaster , :aMasterLimiter , :aLimiterOut .
 

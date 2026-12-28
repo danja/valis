@@ -4,14 +4,14 @@
 #
 # val:Bow is the string and the friction at the bow. It is deliberately not the
 # whole instrument: a string on its own is quiet and thin, and what makes a
-# cello sound like a cello is the body behind it. Here the body is two resonant
-# banks, one for the low air and plate resonances and one for the wood above
-# them, mixed back against the string so the bow is still audible through it.
+# cello sound like a cello is the body behind it. Here the body is about
+# twenty wide, overlapping resonances (val:FreeModalBank), strongest near 100 Hz,
+# the air, 205 Hz, the main plate, and 2 kHz, mixed with the string so the bow is
+# still audible through it. They are wide so that no key lands on a narrow one and
+# jumps out: from C2 to E5 the loudest key is about 3 LU above the quietest.
 #
 # The string is in tune to within a cent from C2 to E5 and holds its fundamental over
-# that range. Only the string was measured; the body banks below are tuned for a
-# cello and colour the higher notes less well. Above about 600 Hz it can still jump an
-# octave at some bow positions; see TODO.md.
+# that range, wherever the knobs put the bow.
 
 @prefix val:   <http://purl.org/stuff/valis/> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
@@ -25,42 +25,40 @@
     trn:accepts trn:Midi ;
     trn:produces trn:Audio ;
     trn:genre "Orchestral", "Ambient", "Experimental" ;
-    trn:caution """The string is measured in tune from C2 to E5. Above about 600 Hz it can settle an octave up at some bow positions, and the body resonances are those of a cello.""" ;
+    trn:caution """The string is measured in tune from C2 to E5. From about D6 it can settle an octave up at some bow positions, and the body resonances are those of a cello.""" ;
     rdfs:label "Cello" ;
-    val:element :pitch , :string , :body , :wood , :mix , :level , :warmth , :out ;
-    val:arc :a1 , :a2 , :a3 , :a4 , :a5 , :a6 , :a7 , :a8 .
+    val:lowestKey 36 ; val:highestKey 81 ;
+    val:element :pitch , :string , :body , :mix , :level , :warmth , :out ;
+    val:arc :a1 , :a2 , :a3 , :a4 , :a6 , :a7 , :a8 .
 
 # The note being played, as a frequency.
 :pitch a val:MidiPitch .
 
 # The string. Bowed nearer the bridge than the middle, which is where a cellist
-# plays for an ordinary sustained note.
+# plays for an ordinary sustained note. The knob stops at 0.08: nearer than that the string
+# turns glassy, and some notes leave their octave.
 :string a val:Bow ;
-    val:pressure 0.55 ;
-    val:velocity 0.45 ;
-    val:position 0.12 ;
+    val:pressure 0.75 ;
+    val:velocity 0.35 ;
+    val:position 0.14 ;
     val:damping 0.35 .
 
 # The body. A cello's lowest air resonance sits near 100 Hz and the main plate
-# resonance near 200; these two banks stand for those and the wood above them.
+# resonance near 200; the modes stand for those and the wood above them.
 # The decay is short: a body rings for a moment, it does not sustain.
-:body a val:ModalBank ;
-    val:frequency 103.0 ;
-    val:decay 0.09 ;
-    val:brightness 0.55 .
-
-:wood a val:ModalBank ;
-    val:frequency 211.0 ;
-    val:decay 0.06 ;
-    val:brightness 0.7 .
+:body a val:FreeModalBank ;
+    val:modes """61.1:0.1637:0.001027 73.2:0.1366:0.001473 88.4:0.1131:0.00228 101.6:0.0984:0.003539 122.6:0.0816:0.00285
+        152.1:0.0657:0.003256 179.4:0.0557:0.005034 211.2:0.0473:0.006246 251.2:0.0398:0.00662 297.1:0.0337:0.005691
+        356.5:0.0281:0.005271 426.3:0.0235:0.00703 494.3:0.0202:0.00718 607.4:0.0165:0.009643 716.9:0.0139:0.01207
+        852.8:0.0117:0.0128 996.6:0.01:0.01236 1189.4:0.0084:0.0141 1450.5:0.0069:0.01845 1654.5:0.006:0.02922
+        2064:0.0055:0.04395 2409.9:0.0055:0.03932 2848.4:0.0055:0.03366 3359.4:0.0055:0.03148 4051.3:0.0055:0.0325""" .
 
 # The body is mixed with the string rather than replacing it, so the bite of
 # the bow survives into the output.
 :mix a val:Mixer .
 
-# The two resonant banks together are far louder than the string that drives
-# them, so the sum is brought back to a sensible level before anything else.
-:level a val:Gain ; val:gain -37.5 .
+# Brings the string and its body to a sensible level.
+:level a val:Gain ; val:gain -11.5 .
 
 # A gentle low shelf stands in for the air the instrument moves.
 :warmth a val:OnePole ; val:cutoff 4200.0 ; val:mode 0.0 .
@@ -74,12 +72,9 @@
                 val:to   [ val:node :body   ; val:port "in"  ] .
 
 :a3 a val:Arc ; val:from [ val:node :string ; val:port "out" ] ;
-                val:to   [ val:node :wood   ; val:port "in"  ] .
+                val:to   [ val:node :mix    ; val:port "in"  ] .
 
 :a4 a val:Arc ; val:from [ val:node :body ; val:port "out" ] ;
-                val:to   [ val:node :mix  ; val:port "in"  ] .
-
-:a5 a val:Arc ; val:from [ val:node :wood ; val:port "out" ] ;
                 val:to   [ val:node :mix  ; val:port "in"  ] .
 
 :a6 a val:Arc ; val:from [ val:node :mix   ; val:port "out" ] ;
@@ -98,13 +93,13 @@
     lv2:name "Bow speed" ; lv2:symbol "speed" ; val:section "Bow" .
 
 :p2 a val:Param ; val:slot 2 ; val:target :string ; val:property val:position ;
-    lv2:name "Bow position" ; lv2:symbol "position" ; val:section "Bow" .
+    lv2:minimum 0.08 ; lv2:maximum 0.5 ; lv2:name "Bow position" ; lv2:symbol "position" ; val:section "Bow" .
 
 :p3 a val:Param ; val:slot 3 ; val:target :string ; val:property val:damping ;
     lv2:name "String damping" ; lv2:symbol "damping" ; val:section "Bow" .
 
 :p4 a val:Param ; val:slot 4 ; val:target :body ; val:property val:decay ;
-    lv2:name "Body decay" ; lv2:symbol "bodyDecay" ; val:section "Body" .
+    lv2:minimum 0.3 ; lv2:maximum 3.0 ; lv2:name "Body decay" ; lv2:symbol "bodyDecay" ; val:section "Body" .
 
 :p5 a val:Param ; val:slot 5 ; val:target :warmth ; val:property val:cutoff ;
     lv2:name "Air" ; lv2:symbol "air" ; units:unit units:hz ; val:section "Body" .

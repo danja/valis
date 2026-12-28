@@ -1,0 +1,247 @@
+# circuits/dubstep-wobble-bass.ttl
+#
+# A dubstep wobble bass, played from C1 (24) to C3 (48) at 140 bpm. It is
+# subtractive synthesis, not a recording: two detuned sawtooths and a square
+# an octave down go through a resonant four-pole low-pass whose cutoff is
+# swept by a tempo-locked LFO, so the wobble falls on the beat, then through
+# soft clipping so that it growls. A clean sine at the note stays under it,
+# un-wobbled, so the bottom never drops out. Mono, with fast notes clean.
+#
+#   the top      :sawA and :sawB, two saws detuned by a few parts in a
+#                  thousand (multipliers :detA and :detB), and :sq, a square
+#                  at half the pitch (:half). :mix sums them.
+#   the wobble   :wob, an LFO with val:sync 1.0 (one cycle per beat; the
+#                  Wobble length knob changes val:sync between 1 and 0.25, one
+#                  sweep a beat to four a beat) and val:rate 2.0, used only
+#                  when no host transport plays, so it still wobbles free-
+#                  running. val:retrigger 1, so each note starts the sweep at
+#                  the same phase. :wobDepth takes the LFO out of -1..1 to
+#                  0..1 (min 0.5, max 1.0). :depthMul scales it by the depth
+#                  knob (0..0.9, default 0.75); :swingMul turns that into a
+#                  swing of up to 3420 Hz above the floor; :cutoffAdd adds
+#                  the floor, which is the Cutoff knob (default 150 Hz,
+#                  range 60..1200). At the default depth the sweep runs
+#                  from the 150 Hz floor to about 3 kHz. At depth 0 the
+#                  cutoff sits at the floor, no wobble.
+#   the filter   :ladder, a four-pole low-pass at resonance 0.4. Cutoff
+#                  comes from :cutoffAdd, so the Cutoff knob moves the
+#                  floor and the LFO sweeps above it.
+#   the growl    :growl, a SoftSine saturator. The Growl knob sets its gain
+#                  (1 to 12, default 8); with the signal fed in at about
+#                  full scale it soft-clips and fattens the harmonics. :shelf,
+#                  a high shelf at 350 Hz with +9 dB of gain (mode 2), sits
+#                  between :growl and :sum, so the growled harmonics stand
+#                  above the sub. :sqGain is set to -14 dB and :subGain to
+#                  -12 dB.
+#   the sub      :sub, a sine at the note through :subGain (default -12 dB).
+#                  It is not wobbled and not clipped, so the low end holds
+#                  when the filter closes. Sub level sets :subGain in dB.
+#   the shape    :env, a fast attack and a short release, multiplied by
+#                  velocity through :ampMul into :amp, so notes start and
+#                  end cleanly and silence returns. :trim and :limit keep
+#                  the peak under -0.3 dBFS.
+#
+# Measured against three CC0 Freesound wobble basses, none of which is in it:
+# "Wobble loop .wav" by jeff82mk (https://freesound.org/s/294465/, 139.6 Hz,
+# centroid 259 Hz, attack 68 ms), "Dubstep Wobble #2.wav" by kasa90
+# (https://freesound.org/s/142922/, 55.0 Hz, attack 50 ms) and "Wobbly Legs"
+# by adh.dreaming (https://freesound.org/s/648551/, 54.9 Hz, attack 56 ms).
+# "CVLT BASS 9.wav" by CVLTIV8R (https://freesound.org/s/798630/) was left
+# out: it is a bright stab, not a wobble bass.
+#
+# This is a synthesizer: it requires MIDI note-on to produce sound.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:dubstep-wobble-bass#> .
+
+:dubstep-wobble-bass a val:Circuit , trn:PluginProfile ;
+    trn:role trn:AudioInstrument ;
+    trn:accepts trn:Midi ;
+    trn:produces trn:Audio ;
+    trn:genre "Dubstep", "Bass", "Synthesizer" ;
+    rdfs:label "Dubstep wobble bass" ;
+    val:element :pitch , :vel , :env , :velScale , :ampMul , :amp ,
+                :sawA , :sawB , :sq , :detA , :detB , :half , :sqGain , :mix ,
+                :wob , :wobDepth , :depthMul , :swingMul , :cutoffAdd ,
+                :ladder , :growl , :shelf , :sub , :subGain , :sum , :trim ,
+                :limit , :out ;
+    val:arc :a_pitch_detA , :a_pitch_detB , :a_pitch_half , :a_pitch_sub ,
+            :a_detA_sawA , :a_detB_sawB , :a_half_sq , :a_sawA_mix ,
+            :a_sawB_mix , :a_sq_sqGain , :a_sqGain_mix , :a_wob_wobDepth ,
+            :a_wobDepth_depthMul , :a_depthMul_swingMul ,
+            :a_swingMul_cutoffAdd , :a_cutoffAdd_ladder , :a_mix_ladder ,
+            :a_ladder_growl , :a_growl_shelf , :a_shelf_sum , :a_sub_subGain ,
+            :a_subGain_sum , :a_sum_amp , :a_env_ampMul ,
+            :a_vel_velScale , :a_velScale_ampMul , :a_ampMul_amp ,
+            :a_amp_trim , :a_trim_limit , :a_limit_out .
+
+:pitch a val:MidiPitch .
+:vel   a val:MidiVelocity .
+:env   a val:Envelope ;
+    val:attack 5.0 ; val:decay 30.0 ; val:sustain 1.0 ; val:release 60.0 .
+
+:velScale a val:Scale ; val:min 0.3 ; val:max 1.0 .
+:ampMul   a val:ControlMultiply .
+:amp      a val:VCA .
+
+# The top: two detuned saws and a square an octave down.
+:sawA a val:Oscillator ; val:shape 1 .
+:sawB a val:Oscillator ; val:shape 1 .
+:sq   a val:Oscillator ; val:shape 2 .
+:detA a val:ControlMultiply ; val:b 1.008 .
+:detB a val:ControlMultiply ; val:b 0.992 .
+:half a val:ControlMultiply ; val:b 0.5 .
+:sqGain a val:Gain ; val:gain -14.0 .
+:mix  a val:Mixer .
+
+# The wobble: one cycle per beat, retriggered on the note.
+:wob      a val:LFO ; val:shape 0 ; val:rate 2.0 ; val:sync 1.0 ; val:retrigger 1.0 .
+:wobDepth a val:Scale ; val:min 0.5 ; val:max 1.0 .
+:depthMul a val:ControlMultiply ; val:b 0.75 .
+:swingMul a val:ControlMultiply ; val:b 3420.0 .
+:cutoffAdd a val:ControlAdd ; val:b 150.0 .
+
+:ladder a val:Ladder ; val:resonance 0.4 ; val:drive 1.0 .
+
+:growl a val:SoftSine ; val:gain 8.0 ; val:antialiasing val:ADAA2 .
+
+# A high shelf on the growled signal, so the harmonics stand above the sub.
+:shelf a val:Biquad ; val:mode 2 ; val:frequency 350.0 ; val:gain 9.0 .
+
+# The sub: a clean sine at the note, not wobbled.
+:sub     a val:Oscillator ; val:shape 0 .
+:subGain a val:Gain ; val:gain -12.0 .
+
+:sum  a val:Mixer .
+:trim a val:Gain ; val:gain -13.0 .
+:limit a val:Limiter ; val:ceiling -0.3 ; val:release 40.0 .
+:out  a val:Output .
+
+# Pitch arcs: the detune factors and the halving sit on the multipliers.
+:a_pitch_detA a val:ControlArc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :detA ; val:port "a" ] .
+:a_pitch_detB a val:ControlArc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :detB ; val:port "a" ] .
+:a_pitch_half a val:ControlArc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :half ; val:port "a" ] .
+:a_pitch_sub a val:ControlArc ;
+    val:from [ val:node :pitch ; val:port "out" ] ;
+    val:to   [ val:node :sub ; val:port "frequency" ] .
+:a_detA_sawA a val:ControlArc ;
+    val:from [ val:node :detA ; val:port "out" ] ;
+    val:to   [ val:node :sawA ; val:port "frequency" ] .
+:a_detB_sawB a val:ControlArc ;
+    val:from [ val:node :detB ; val:port "out" ] ;
+    val:to   [ val:node :sawB ; val:port "frequency" ] .
+:a_half_sq a val:ControlArc ;
+    val:from [ val:node :half ; val:port "out" ] ;
+    val:to   [ val:node :sq ; val:port "frequency" ] .
+:a_sawA_mix a val:Arc ;
+    val:from [ val:node :sawA ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+:a_sawB_mix a val:Arc ;
+    val:from [ val:node :sawB ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+:a_sq_sqGain a val:Arc ;
+    val:from [ val:node :sq ; val:port "out" ] ;
+    val:to   [ val:node :sqGain ; val:port "in" ] .
+:a_sqGain_mix a val:Arc ;
+    val:from [ val:node :sqGain ; val:port "out" ] ;
+    val:to   [ val:node :mix ; val:port "in" ] .
+
+# Wobble: LFO to depth to swing to cutoff, then the filter.
+:a_wob_wobDepth a val:ControlArc ;
+    val:from [ val:node :wob ; val:port "out" ] ;
+    val:to   [ val:node :wobDepth ; val:port "in" ] .
+:a_wobDepth_depthMul a val:ControlArc ;
+    val:from [ val:node :wobDepth ; val:port "out" ] ;
+    val:to   [ val:node :depthMul ; val:port "a" ] .
+:a_depthMul_swingMul a val:ControlArc ;
+    val:from [ val:node :depthMul ; val:port "out" ] ;
+    val:to   [ val:node :swingMul ; val:port "a" ] .
+:a_swingMul_cutoffAdd a val:ControlArc ;
+    val:from [ val:node :swingMul ; val:port "out" ] ;
+    val:to   [ val:node :cutoffAdd ; val:port "a" ] .
+:a_cutoffAdd_ladder a val:ControlArc ;
+    val:from [ val:node :cutoffAdd ; val:port "out" ] ;
+    val:to   [ val:node :ladder ; val:port "cutoff" ] .
+:a_mix_ladder a val:Arc ;
+    val:from [ val:node :mix ; val:port "out" ] ;
+    val:to   [ val:node :ladder ; val:port "in" ] .
+:a_ladder_growl a val:Arc ;
+    val:from [ val:node :ladder ; val:port "out" ] ;
+    val:to   [ val:node :growl ; val:port "in" ] .
+:a_growl_shelf a val:Arc ;
+    val:from [ val:node :growl ; val:port "out" ] ;
+    val:to   [ val:node :shelf ; val:port "in" ] .
+:a_shelf_sum a val:Arc ;
+    val:from [ val:node :shelf ; val:port "out" ] ;
+    val:to   [ val:node :sum ; val:port "in" ] .
+:a_sub_subGain a val:Arc ;
+    val:from [ val:node :sub ; val:port "out" ] ;
+    val:to   [ val:node :subGain ; val:port "in" ] .
+:a_subGain_sum a val:Arc ;
+    val:from [ val:node :subGain ; val:port "out" ] ;
+    val:to   [ val:node :sum ; val:port "in" ] .
+
+# Amplitude: envelope times velocity into the VCA, then trim and limit.
+:a_sum_amp a val:Arc ;
+    val:from [ val:node :sum ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "in" ] .
+:a_env_ampMul a val:ControlArc ;
+    val:from [ val:node :env ; val:port "out" ] ;
+    val:to   [ val:node :ampMul ; val:port "a" ] .
+:a_vel_velScale a val:ControlArc ;
+    val:from [ val:node :vel ; val:port "out" ] ;
+    val:to   [ val:node :velScale ; val:port "in" ] .
+:a_velScale_ampMul a val:ControlArc ;
+    val:from [ val:node :velScale ; val:port "out" ] ;
+    val:to   [ val:node :ampMul ; val:port "b" ] .
+:a_ampMul_amp a val:ControlArc ;
+    val:from [ val:node :ampMul ; val:port "out" ] ;
+    val:to   [ val:node :amp ; val:port "cv" ] .
+:a_amp_trim a val:Arc ;
+    val:from [ val:node :amp ; val:port "out" ] ;
+    val:to   [ val:node :trim ; val:port "in" ] .
+:a_trim_limit a val:Arc ;
+    val:from [ val:node :trim ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+:a_limit_out a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
+
+# Knobs. A control arc replaces the port it drives, so the resting value
+# belongs in the source: the detune factors sit on the multipliers, and the
+# cutoff floor sits on :cutoffAdd.
+:p0 a val:Param ; val:slot 0 ;
+    val:target :wob ; val:property val:sync ;
+    lv2:name "Wobble length" ; lv2:symbol "wobble_beats" ;
+    lv2:minimum 0.25 ; lv2:maximum 1.0 ;
+    val:section "Wobble" .
+:p1 a val:Param ; val:slot 1 ;
+    val:target :depthMul ; val:property val:b ;
+    lv2:name "Wobble depth" ; lv2:symbol "wobble_depth" ;
+    lv2:minimum 0.0 ; lv2:maximum 0.9 ;
+    val:section "Wobble" .
+:p2 a val:Param ; val:slot 2 ;
+    val:target :cutoffAdd ; val:property val:b ;
+    lv2:name "Cutoff" ; lv2:symbol "cutoff" ;
+    lv2:minimum 60.0 ; lv2:maximum 1200.0 ;
+    val:section "Wobble" .
+:p3 a val:Param ; val:slot 3 ;
+    val:target :growl ; val:property val:gain ;
+    lv2:name "Growl" ; lv2:symbol "growl" ;
+    lv2:minimum 1.0 ; lv2:maximum 12.0 ;
+    val:section "Tone" .
+:p4 a val:Param ; val:slot 4 ;
+    val:target :subGain ; val:property val:gain ;
+    lv2:name "Sub level" ; lv2:symbol "sub_level" ;
+    lv2:minimum -30.0 ; lv2:maximum 0.0 ;
+    val:section "Tone" .

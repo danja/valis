@@ -4,6 +4,7 @@
 # 880 Hz) with bow speed from an envelope and a vibrato. After the voices comes a violin's body: about twenty wide, overlapping
 # resonances (val:FreeModalBank), strongest near 280 Hz, the air, 480 Hz, the wood, and 2.6 kHz, the bridge hill that gives the
 # instrument its brilliance, with a dip near 1.3 kHz. They are wide so that no key lands on a narrow one and jumps out. A slow chorus makes a section from the voices, and a small room closes the sum.
+# The Bow position knob stops at 0.08: nearer the bridge the string turns glassy, and some notes leave their octave.
 # val:Bow is not yet reliable above about 900 Hz, which is the upper end of a violin's normal range.
 # https://en.wikipedia.org/wiki/Violin_acoustics
 
@@ -23,12 +24,12 @@
 
              [ a lv2:InputPort , lv2:ControlPort ;
                lv2:symbol "pressure" ; lv2:name "Bow pressure" ;
-               lv2:default 0.6 ; lv2:minimum 0.2 ; lv2:maximum 0.9 ;
+               lv2:default 0.8 ; lv2:minimum 0.2 ; lv2:maximum 0.9 ;
                val:node :string ; val:port "pressure" ] ,
 
              [ a lv2:InputPort , lv2:ControlPort ;
                lv2:symbol "position" ; lv2:name "Bow position" ;
-               lv2:default 0.09 ; lv2:minimum 0.05 ; lv2:maximum 0.3 ;
+               lv2:default 0.12 ; lv2:minimum 0.08 ; lv2:maximum 0.3 ;
                val:node :string ; val:port "position" ] ,
 
              [ a lv2:InputPort , lv2:ControlPort ;
@@ -91,7 +92,7 @@
 
 :bowSpeed a val:Scale ;
     val:min 0.0 ;
-    val:max 0.5 .
+    val:max 0.35 .
 
 :velScale a val:Scale ;
     val:min 0.8 ;
@@ -100,8 +101,6 @@
 :speed a val:ControlMultiply .
 
 :string a val:Bow ;
-    val:pressure 0.6 ;
-    val:position 0.09 ;
     val:damping 0.35 .
 
 :comp a val:Gain .
@@ -157,6 +156,7 @@
     trn:produces trn:Audio ;
     trn:genre "Strings", "Violin", "Latin" ;
     rdfs:label "Mariachi violins" ;
+    val:lowestKey 55 ; val:highestKey 86 ;
     val:element :poly , :wood , :body , :bodyLvl , :ens , :room , :limit , :out ;
     val:arc :a_poly_out__wood_in ,
         :a_poly_out__body_in ,
@@ -178,7 +178,7 @@
 :body a val:Mixer .
 
 :bodyLvl a val:Gain ;
-    val:gain -12.0 .
+    val:gain -14.4 .
 
 :ens a val:Chorus ;
     val:rate 0.5 ;
@@ -229,7 +229,7 @@
 :p1 a val:Param ; val:slot 1 ;
     val:target :poly ; val:property val:position ;
     lv2:name "Bow position" ; lv2:symbol "bow_position" ;
-    lv2:minimum 0.05 ; lv2:maximum 0.3 ;
+    lv2:minimum 0.08 ; lv2:maximum 0.3 ;
     val:section "Bow" .
 :p2 a val:Param ; val:slot 2 ;
     val:target :poly ; val:property val:attack ;

@@ -133,6 +133,7 @@
     trn:produces trn:Audio ;
     trn:genre "Brass", "Trumpet", "Latin" ;
     rdfs:label "Mariachi trumpets" ;
+    val:lowestKey 52 ; val:highestKey 84 ;
     val:element :poly , :bell , :body , :room , :trim , :limit , :out ;
     val:arc :a_poly_out__bell_in ,
         :a_poly_out__body_in ,

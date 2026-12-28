@@ -6,6 +6,7 @@
 #include "valis/DspElement.h"
 #include "valis/Ontology.h"
 #include "valis/Ops.h"
+#include "valis/ScoreCheck.h"
 
 #include <juce_core/juce_core.h>
 
@@ -172,10 +173,31 @@ void testFilesAndRefusals(Bench& bench)
 
 } // namespace
 
-/// Bodies made of a few narrow resonances once put up to 13 LU between neighbouring keys of these three.
-void testShippedStringsAreEven(Bench& bench)
+/// The violins as they once were: a light, fast bow near the bridge, which put A3 an octave up. val:Bow now adds the force that
+/// takes, except when something is wired to its drive, so something silent is.
+void testAKeyInAnotherMode(Bench& bench)
 {
-    for (const auto& [name, low, high, most] : { std::tuple{ "nylon-guitar", 48, 72, 3.0 }, std::tuple{ "violins", 55, 79, 6.0 }, std::tuple{ "guitarron", 28, 52, 3.0 } })
+    auto text = juce::File(VALIS_CIRCUITS_DIR).getChildFile("violins.ttl").loadFileAsString();
+    for (const auto& [now, then] : { std::pair{ "lv2:default 0.8 ;", "lv2:default 0.6 ;" }, std::pair{ "lv2:default 0.12 ;", "lv2:default 0.09 ;" }, std::pair{ "val:max 0.35 .", "val:max 0.5 ." },
+                                     std::pair{ ":speed , :string ,", ":speed , :string , :still ," }, std::pair{ "val:arc :v_pitch_out__vibMul_a ,", "val:arc :v_still , :v_pitch_out__vibMul_a ," } })
+    {
+        assert(text.contains(now));
+        text = text.replace(now, then);
+    }
+    text += "\n:still a val:Gain .\n:v_still a val:Arc ; val:from [ val:node :still ; val:port \"out\" ] ; val:to [ val:node :string ; val:port \"drive\" ] .\n";
+    const auto remarks = parsed(bench.play(text.toStdString(), {55, 56, 57, 58, 59, 60, 61, 62}, {1.0}, 1.5))["remarks"];
+    int said = 0;
+    for (const auto& remark : *remarks.getArray())
+        if (remark.toString().startsWith("wrong note: key 57 at 1 sounds A4 and not A3, going by"))
+            ++said;
+    assert(said == 1);
+}
+
+/// Bodies made of a few narrow resonances once put up to 13 LU between neighbouring keys of the first four.
+void testShippedInstrumentsAreEven(Bench& bench)
+{
+    for (const auto& [name, low, high, most] : { std::tuple{ "nylon-guitar", 48, 72, 3.0 }, std::tuple{ "violins", 55, 79, 3.0 }, std::tuple{ "guitarron", 28, 52, 3.0 },
+                                               std::tuple{ "cello", 40, 64, 3.0 }, std::tuple{ "dubstep-wobble-bass", 28, 40, 3.0 } })
     {
         const auto text = juce::File(VALIS_CIRCUITS_DIR).getChildFile(juce::String(name) + ".ttl").loadFileAsString().toStdString();
         std::vector<int> keys;
@@ -190,6 +212,44 @@ void testShippedStringsAreEven(Bench& bench)
     }
 }
 
+/// A circuit that states a range (val:lowestKey, val:highestKey) plays the key it is given from one end to the other.
+/// An organ's 16 foot drawbar or a square under the horns makes the pitch an octave down, on every key alike.
+void testStatedRangesArePlayable(Bench& bench)
+{
+    int checked = 0;
+    bool right = true;
+    for (const auto& file : juce::File(VALIS_CIRCUITS_DIR).findChildFiles(juce::File::findFiles, false, "*.ttl"))
+    {
+        const auto text = file.loadFileAsString().toStdString();
+        const auto range = keyRange(text);
+        if (! range)
+            continue;
+        ++checked;
+        const int lowest = std::max(range->lowest, 33);     // below 55 Hz the pitch cannot be measured
+        const auto rows = parsed(bench.play(text, { lowest, (lowest + range->highest) / 2, range->highest }, { 0.8 }))["rows"];
+        double octave = 0.0;
+        bool first = true;
+        for (const auto& row : *rows.getArray())
+        {
+            assert(real(row["peakDb"]) > -50.0);
+            if (row["pitchHz"].isVoid())
+                continue;       // it sounds, and is too low or too rough to name
+            const double asked = 440.0 * std::exp2((static_cast<int>(row["key"]) - 69) / 12.0);
+            const double cents = 1200.0 * std::log2(real(row["pitchHz"]) / asked);
+            if (first)
+                octave = 1200.0 * std::min(0.0, std::round(cents / 1200.0));
+            first = false;
+            if (std::abs(cents - octave) < 40.0)
+                continue;
+            std::printf("  %s: key %d is %.0f cents out\n", file.getFileName().toRawUTF8(), static_cast<int>(row["key"]), cents);
+            right = false;
+        }
+    }
+    std::printf("  %d circuits state a range\n", checked);
+    std::fflush(stdout);
+    assert(right && checked > 10);
+}
+
 int main()
 {
     Bench bench;
@@ -198,7 +258,9 @@ int main()
     testATransposedInstrument(bench);
     testNeighboursThatDiffer(bench);
     testFilesAndRefusals(bench);
-    testShippedStringsAreEven(bench);
+    testAKeyInAnotherMode(bench);
+    testStatedRangesArePlayable(bench);
+    testShippedInstrumentsAreEven(bench);
     std::printf("PlayKeysTest passed\n");
     return 0;
 }

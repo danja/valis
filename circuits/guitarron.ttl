@@ -19,6 +19,7 @@
     trn:produces trn:Audio ;
     trn:genre "Bass", "Acoustic", "Latin" ;
     rdfs:label "Guitarron" ;
+    val:lowestKey 33 ; val:highestKey 60 ;
     val:element :pitch , :dc , :pick , :string , :ampEnv , :ampVca , :box , :wood , :woodLvl , :body , :tone , :trim , :limit , :out ;
     val:arc :a_pitch_out__string_frequency ,
         :a_pitch_out__pick_frequency ,
