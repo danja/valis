@@ -93,6 +93,13 @@ int main()
                 number(louder.json, "loudnessDifferenceLu"));
     assert(std::abs(number(louder.json, "spectralDistanceDb") - 6.0) < 1.0);
     assert(std::abs(number(louder.json, "loudnessDifferenceLu") - 6.0) < 0.3);
+    assert(std::abs(number(louder.json, "levelMatchedDistanceDb")) < 0.1);     // only louder, and it says so
+    assert(std::abs(number(louder.json, "midDb")) < 0.01);
+
+    // brief: the balance and the notes, and none of the lists.
+    const auto brief = shotMeasure(quiet, true);
+    assert(brief.ok && brief.json.size() < 700 && number(brief.json, "integratedLufs") == lufs);
+    assert(squeezed(brief.json).find("\"notes\":[") != std::string::npos && brief.json.find("onsets") == std::string::npos);
     const auto mismatch = shotCompare(quiet, other);
     assert(! mismatch.ok && mismatch.error.find("sample rates differ") != std::string::npos);
 

@@ -33,10 +33,14 @@ numbers. Then `signal.pitch` (the note and how many cents off), `loudness` and `
 | `envelope.attackMs` | how fast it starts: a drum a few ms, a bowed string hundreds | a pluck with a slow attack is not a pluck |
 | `envelope.decayMs` | time to fall 30 dB; `-1` if it never does | a note that dies when you wanted a ring |
 
+`balance` is the sound in thirteen figures: loudness, five bands as shares of the whole, brightness and stereo. `--brief` prints only that and the
+notes. The figures are explained in [measuring a sound](measuring.md#what-measure-reports).
+
 ### compare
 
 `spectralDistanceDb` is 0 for the same sound, a few dB for a small change, tens of dB for a different sound. A
-sound 6 dB louder reads about 5.6. `loudnessDifferenceLu` is the loudness change, second file minus first.
+sound 6 dB louder reads about 5.6. `levelMatchedDistanceDb` is the same with the loudness matched first, so it is near 0 there. `balanceChange` lists
+the change of each figure of `balance`. `loudnessDifferenceLu` is the loudness change, second file minus first.
 
 When the first file is 20 s or longer, `sections` says where the difference lies. The first file is cut at its own section
 boundaries (the `sections` of `measure`) and the same stretch of each file is compared: `spectralDistanceDb`,

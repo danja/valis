@@ -433,6 +433,9 @@ const ToolSpec kTools[] = {
     {"test_effect", "Measure the current circuit as an effect. Signals made for the purpose go through it on a fresh engine, so no recording is needed: a click (the dry sound, the time, level and brightness of each echo, the decay), steady noise (the response in third octaves, the width, and how far and fast a delay moves, in cents and Hz), a tone at five levels (gain and distortion, and attack and release if the gain follows the level) and silence (its own noise). Levels are against the input. With `knobs` every bound parameter is also tried at both ends of its range and the figures that move are given, with any knob that does nothing. Use it after every change to an effect. Read `remarks` first. What is playing is not touched.",
      R"({"type":"object","properties":{"seconds":{"type":"number","description":"how long to listen after the click, 1 to 20, default 4; longer for a long reverb"},"knobs":{"type":"boolean","description":"try each bound parameter at its minimum and maximum too; default false"}}})"},
 
+    {"tune_circuit", "Turn one to three knobs (val:Param) of the current circuit until figures reach the values you want, by rendering, measuring and trying again, so that you do not have to. For an effect give targets, with figures from test_effect: noiseDb, peakDb, dryDb, echoes, firstEchoMs, firstEchoDb, firstEchoBodyDb, spacingMs, dropDb, tailDb, decaySeconds, below200HzDb, 200HzTo2kHzDb, above2kHzDb, widthDb, wobbleCents, wobbleHz, quietGainDb, loudGainDb, loudDistortionPercent, tremoloDb, attackMs, releaseMs. Or give an aim, measured on noise bursts, on a note, or on a sound file sent through. Returns `set` (each knob from and to), what was asked before and after, and `alsoMoved`: read that too. It changes nothing: write the values on the elements the knobs are bound to. result: met, closer, no better, or already.",
+     R"({"type":"object","properties":{"targets":{"type":"object","additionalProperties":{"type":"number"},"description":"figures and the values wanted, such as {\"firstEchoBodyDb\":-9,\"wobbleCents\":4}. With a note or an input they are figures of measure's balance"},"aim":{"type":"string","enum":["less-mud","less-harsh","brighter","darker","more-bass","less-bass","more-punch","wider","narrower","firmer-bass"]},"amount":{"type":"number","description":"0.25 to 3, default 1: how far, against the aim's usual step"},"knobs":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"string"},"description":"lv2:symbol of each. Limits may follow: \"repeats 0.1 0.6\""},"note":{"type":"integer","description":"for an instrument, the MIDI note to play"},"velocity":{"type":"number"},"input":{"type":"string","description":"a sound file to send through the circuit"},"seconds":{"type":"number","description":"1 to 20, default 4"},"max_tries":{"type":"integer","description":"4 to 60, default 16"},"dry_run":{"type":"boolean"}},"required":["knobs"]})"},
+
     {"check_stability", "Run the circuit on a fresh engine with random settings of its own parameters, every one of them jumping partway through, and report any run that goes non-finite, blows up (peak above +40 dBFS), clips or falls silent. The first run uses the declared settings and the rest are repeatable. Settings are returned for any run that is not fine. What is playing is not touched. Use it before saying a circuit is finished; bind the controls a player would reach with val:Param first, since only bound parameters are varied.",
      R"({"type":"object","properties":{"trials":{"type":"integer","description":"1 to 32, default 8"},"seconds":{"type":"number","description":"0.25 to 10, default 1.5"},"note":{"type":"integer","description":"MIDI note to hold, 0-127; -1 for none; default 60"}}})"},
 
@@ -517,8 +520,11 @@ const ToolSpec kTools[] = {
     {"score_song", "Play a song's score into MIDI: the song file's val:score names a Turtle file of patterns (a step string per lane, x a hit, X an accent), chords with their voicings, a progression, a feel per part (timing and velocity spread, swing), fills (quiet drum hits between those of the patterns) and a plan of which part plays which pattern in which section. Writes the MIDI file of each part the score plays, or of those named in only. A part the score does not play is left alone. The same score always gives the same notes, on every platform. warnings names what is probably a slip: a lane with no hits, a pattern a part plays twice at once, a tune with hardly any notes, a held note that clashes with its chord. Run it before render_song.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"only":{"type":"array","items":{"type":"string"},"description":"part names to write; all the score plays by default"}},"required":["path"]})"},
 
-    {"mix_song", "Mix the stems of a song file to a stereo reference wav: each stem levelled to its playing-RMS level, high-passed, panned and summed, then (with arc) each section's level, a fade, a synthetic room, a soft clip, and the gain that reaches the song's loudness target without passing -1 dBTP. Writes mixes/<title>-<version>.wav and refuses to overwrite one, so every version is kept. Returns the loudness, each section's playing level, each stem's gain and any missing stem. A reference mix, measured and not heard; vocals and mastering are done in a DAW.",
+    {"mix_song", "Mix the stems of a song file to a stereo reference wav: each stem levelled to its playing-RMS level, high-passed, panned and summed, then (with arc) each section's level, a fade, a synthetic room, a soft clip, and the gain that reaches the song's loudness target without passing -1 dBTP. Writes mixes/<title>-<version>.wav and refuses to overwrite one, so every version is kept. The reply gives the loudness and the balance, from which an aim for tune_mix can be chosen. Returns the loudness, each section's playing level, each stem's gain and any missing stem. A reference mix, measured and not heard; vocals and mastering are done in a DAW.",
      R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"version":{"type":"string","description":"v1, v2 and so on; default v1"},"arc":{"type":"boolean","description":"apply each section's val:level"},"loudness":{"type":"number","description":"LUFS to aim at in place of the song's own"},"overwrite":{"type":"boolean"},"wav_directory":{"type":"string"},"output":{"type":"string","description":"a full path in place of mixes/<title>-<version>.wav"}},"required":["path"]})"},
+
+    {"tune_mix", "Turn one to three knobs of a song's mix toward an aim, by rendering the mix, measuring it and trying again, so that you do not have to. Use it in place of guessing levels. Choose the knobs by ear for the music: the parts that cause what the aim is about. The stems must have been rendered. Every try is judged by shares and ratios, so louder never counts as better, and none may squash the peaks or loosen the bass. Returns `set` (each knob from and to), the figure asked for before and after, and `alsoMoved`. It writes nothing: put the values in the song file, then mix_song. result: met, closer, no better (keep the old settings), or already.",
+     R"({"type":"object","properties":{"path":{"type":"string","description":"the song file"},"aim":{"type":"string","enum":["less-mud","less-harsh","brighter","darker","more-bass","less-bass","more-punch","wider","narrower","firmer-bass"]},"amount":{"type":"number","description":"0.25 to 3, default 1: how far, against the aim's usual step"},"targets":{"type":"object","additionalProperties":{"type":"number"},"description":"in place of an aim, figures of measure's balance with the values wanted, such as {\"lowMidDb\":-6}"},"knobs":{"type":"array","minItems":1,"maxItems":3,"items":{"type":"string"},"description":"STEM.level, STEM.pan, STEM.highpass, or the mix's own room or drive. Limits may follow: \"pad.level -28 -20\""},"arc":{"type":"boolean","description":"as for mix_song"},"max_tries":{"type":"integer","description":"4 to 60, default 16"},"dry_run":{"type":"boolean","description":"only say which knobs and limits it would use"},"wav_directory":{"type":"string"}},"required":["path","knobs"]})"},
 
     {"freesound_search", "Search freesound.org for sounds, using the API key in .env. Returns id, name, author, licence, duration, tags and page for each. licence is cc0 (default, free to use with no credit), cc-by (credit the author), or any. Sorted by rating unless sort says otherwise (e.g. downloads_desc, score, duration_asc). Network access; the key is never returned.",
      R"({"type":"object","properties":{"query":{"type":"string","description":"words, e.g. \"kick drum 808\"; + and - mark required and excluded words"},"license":{"type":"string","enum":["cc0","cc-by","any"]},"min_seconds":{"type":"number"},"max_seconds":{"type":"number"},"page_size":{"type":"integer","description":"1 to 50, default 15"},"sort":{"type":"string"}},"required":["query"]})"},
@@ -551,9 +557,9 @@ const ToolSpec kTools[] = {
      R"({"type":"object","properties":{}})"},
 
     {"measure", "The full measurement of a sound file, in place of listening: the signal analysis (peak, RMS, clipping, DC, the pitch it sits on with note name and cents, the level of each octave, brightness, where notes begin, level over time, plain notes on anything wrong), plus loudness to BS.1770 (integrated LUFS, loudness range, short-term and momentary maxima, true peak in dBTP) and the envelope (when the attack starts and peaks, attack time, time to fall 30 dB, noise floor, dynamic range). Read signal.notes first, then signal.pitch, loudness and envelope. These are measured numbers, not a judgement that it sounds good.",
-     R"({"type":"object","properties":{"path":{"type":"string","description":"a wav, aiff, flac, ogg or mp3 file; the first ten minutes are read"}},"required":["path"]})"},
+     R"({"type":"object","properties":{"path":{"type":"string","description":"a wav, aiff, flac, ogg or mp3 file; the first ten minutes are read"},"brief":{"type":"boolean","description":"only the balance in thirteen figures (loudness, range, true peak, peaks above loudness, five bands as shares of the whole, brightness, stereo) and the notes: enough to judge a mix by"}},"required":["path"]})"},
 
-    {"compare", "How far apart two renders are: the spectral distance in dB (0 is the same sound, a few dB a small change, tens of dB a different sound), the distance at each of three resolutions, the difference in integrated loudness and in length, and, for a first file of 20 s or more, the same three figures for each of its sections with the index of the most changed (`mostChangedSection`). Use it after changing a circuit to see whether the change did anything. Both files must have the same sample rate.",
+    {"compare", "How far apart two renders are: the spectral distance in dB (0 is the same sound, a few dB a small change, tens of dB a different sound), the distance at each of three resolutions, the distance again with b brought to the loudness of a (`levelMatchedDistanceDb`: if this is small the change was only louder or quieter), what each figure of the balance changed by, the difference in integrated loudness and in length, and, for a first file of 20 s or more, the same three figures for each of its sections with the index of the most changed (`mostChangedSection`). Use it after changing a circuit to see whether the change did anything. Both files must have the same sample rate.",
      R"({"type":"object","properties":{"path_a":{"type":"string","description":"the reference, a wav, aiff, flac, ogg or mp3 file"},"path_b":{"type":"string","description":"the file to compare with it; the differences are b minus a"}},"required":["path_a","path_b"]})"},
 
     {"listen", "Ask neural models what a sound is. tags are the most likely of 527 AudioSet labels (AST) for the loudest ten seconds; matches score each sentence in queries against the sound (CLAP): a cosine and a share, where the shares of the sentences given add up to 1. Read the share, and compare sentences with each other, since a single cosine means little. Give two or three competing descriptions, such as the instrument you want and the one it might be mistaken for. Needs a build with VALIS_WITH_ONNX and models fetched by scripts/shot/fetch-models.sh; otherwise it says so. The first call loads the models, which takes a few seconds. A neural model is a rough ear: this is measured, not heard.",
@@ -625,14 +631,31 @@ bool isFileTool(const juce::String& name)
 {
     return name == "measure" || name == "compare" || name == "sounds_like" || name == "listen" || name == "find_sounds" || name == "fit_modes" || name == "trace_sound"
         || name == "freesound_search" || name == "freesound_download" || name == "read_song"
-        || name == "render_song" || name == "mix_song" || name == "check_stems" || name == "check_song" || name == "build_song"
+        || name == "render_song" || name == "mix_song" || name == "tune_mix" || name == "check_stems" || name == "check_song" || name == "build_song"
         || name == "reaper_project" || name == "score_song" || name == "transmission_parts";
+}
+
+/// What tune_mix and tune_circuit have in common. A client gives up on a call after two minutes, so no try is begun that would end past one.
+void readTuneArguments(const juce::var& arguments, TuneWish& wish, std::vector<std::string>& knobs, TuneOptions& options)
+{
+    wish.aim = stringArgument(arguments, "aim");
+    if (arguments.hasProperty("amount"))
+        wish.amount = static_cast<double>(arguments["amount"]);
+    if (const auto* targets = arguments["targets"].getDynamicObject())
+        for (const auto& t : targets->getProperties())
+            wish.targets[t.name.toString().toStdString()] = static_cast<double>(t.value);
+    if (const auto* list = arguments["knobs"].getArray())
+        for (const auto& k : *list)
+            knobs.push_back(k.toString().toStdString());
+    if (arguments.hasProperty("max_tries"))
+        options.tries = static_cast<int>(arguments["max_tries"]);
+    options.seconds = 60.0;
 }
 
 juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const juce::var& arguments)
 {
     if (name == "measure")
-        return resultOf(ops.measure(stringArgument(arguments, "path")));
+        return resultOf(ops.measure(stringArgument(arguments, "path"), static_cast<bool>(arguments["brief"])));
 
     if (name == "compare")
         return resultOf(ops.compare(stringArgument(arguments, "path_a"), stringArgument(arguments, "path_b")));
@@ -683,6 +706,14 @@ juce::var runFileTool(const OpDispatcher& ops, const juce::String& name, const j
                                                                       : std::nullopt,
                                     arguments.hasProperty("overwrite") && static_cast<bool>(arguments["overwrite"]),
                                     stringArgument(arguments, "wav_directory"), stringArgument(arguments, "output")));
+
+    if (name == "tune_mix")
+    {
+        SongTuneRequest request;
+        readTuneArguments(arguments, request.wish, request.knobs, request.options);
+        request.mix.arc = static_cast<bool>(arguments["arc"]);
+        return resultOf(ops.tuneMix(stringArgument(arguments, "path"), request, static_cast<bool>(arguments["dry_run"]), stringArgument(arguments, "wav_directory")));
+    }
 
     if (name == "check_stems")
         return resultOf(ops.checkSongStems(stringArgument(arguments, "path"), stringArgument(arguments, "wav_directory"), static_cast<bool>(arguments["brief"])));
@@ -890,6 +921,21 @@ juce::var McpServer::callTool(const std::shared_ptr<McpServer::Gate>& gate,
         return resultOf(makeDispatcher().testEffect(*snapshot,
                                                     arguments.hasProperty("seconds") ? static_cast<double>(arguments["seconds"]) : 4.0,
                                                     static_cast<bool>(arguments["knobs"])));
+    }
+
+    if (name == "tune_circuit")
+    {
+        const auto snapshot = takeSnapshot(gate, makeDispatcher, error);
+        if (! snapshot.has_value())
+            return {};                       // `error` says the message thread was late
+        CircuitTuneRequest request;
+        readTuneArguments(arguments, request.wish, request.knobs, request.options);
+        if (arguments.hasProperty("note"))     request.note = static_cast<int>(arguments["note"]);
+        if (arguments.hasProperty("velocity")) request.velocity = static_cast<double>(arguments["velocity"]);
+        if (arguments.hasProperty("seconds"))  request.seconds = static_cast<double>(arguments["seconds"]);
+        request.input = stringArgument(arguments, "input");
+        request.dryRun = static_cast<bool>(arguments["dry_run"]);
+        return resultOf(makeDispatcher().tuneCircuit(*snapshot, request));
     }
 
     if (name == "check_stability" || name == "fit_params")

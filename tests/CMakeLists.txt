@@ -117,6 +117,10 @@ set(VALIS_TESTS
   ops/AgentResourcesTest.cpp
   ops/LintTest.cpp
   ops/SongMixTest.cpp
+  ops/SongTuneTest.cpp
+  ops/BalanceTest.cpp
+  ops/TuneTest.cpp
+  ops/CircuitTuneTest.cpp
   ops/SongCheckTest.cpp
   ops/SongQualityTest.cpp
   ops/ScoreWriteTest.cpp

@@ -271,6 +271,7 @@ void testTheMixIsWrittenOnceAndEveryVersionKept()
 
     assert(rig.ops().renderSong(rig.song(), {}, 3).ok);
     const auto mixed = rig.ops().mixSong(rig.song(), "v1", true, std::nullopt);
+    assert(mixed.value.find("\"lowMidDb\"") != std::string::npos);     // the balance, which is what an aim for tune_mix is chosen from
     if (! mixed.ok)
         for (const auto& d : mixed.diagnostics) std::printf("  %s\n", d.message.c_str());
     assert(mixed.ok);

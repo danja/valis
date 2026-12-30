@@ -52,6 +52,15 @@ One JSON object. Read `signal.notes` before the numbers: it is plain language ab
 | `envelope` | `attackMs`, `decayMs` | time from 10% to 90% of the peak, and time to fall 30 dB | a pluck with a slow attack is not a pluck; `-1` means the note never decays |
 | | `attackAtMs`, `peakAtMs`, `noiseFloorDbfs`, `dynamicRangeDb` | where the attack and peak sit, and the floor and range of the whole file | a noise floor that follows the note means the circuit is noisy |
 
+| `balance` | `integratedLufs`, `rangeLu`, `truePeakDbtp`, `plrDb` | loudness again, and the true peak less the loudness: how far the transients stand out | `plrDb` that falls when the loudness rises means the peaks were squashed |
+| | `subDb`, `lowMidDb`, `midDb`, `presenceDb`, `airDb` | the power of five bands (20-120, 120-400, 400-2000 Hz, 2-5 and 5-20 kHz) as a share of the whole, in dB | much in `lowMidDb` is heard as mud, much in `presenceDb` as harshness |
+| | `centroidHz` | the spectrum's centre of mass: brightness | |
+| | `correlation`, `lowCorrelation`, `widthDb` | of left and right, the same under 120 Hz, and the sides against the middle | `lowCorrelation` under 0.5: the bass thins in mono |
+
+`balance` is the part to give a small language model: with `brief` (`--brief`) `measure` returns only that and the notes, a few hundred characters
+where the whole report of a song is about 8,000. The bands are shares, so playing the sound louder changes none of them. The choice of figures
+follows advice from the author of [Stainless REAPER MCP](https://github.com/stan220/stainless-reaper-mcp).
+
 The exact field list and thresholds are in [valis-shot](shot.md). Only the first ten minutes of a file are read,
 to bound memory, so measure a stem and not an entire long session.
 
@@ -67,6 +76,9 @@ resolutions on a mel scale, `loudnessDifferenceLu` (B minus A) and `lengthDiffer
 A sound 6 dB louder reads about 5.6 dB apart. That is expected and is not a change of character. If a change you
 meant to hear reads near 0, it did nothing: check for a control arc that overwrites the value, or for a build
 that is older than the change.
+
+`levelMatchedDistanceDb` is the distance with the second file brought to the loudness of the first. If it is near 0 and the other is
+not, the change was only of level. `balanceChange` gives the change of each figure of `balance`, second less first.
 
 For a first file of 20 s or more, `sections` says where the difference lies. Both files are cut at the first
 file's section boundaries, so renders that are a different length or whose parts have moved compare unlike music.
@@ -133,6 +145,43 @@ The first two are ports of earshot ideas and are covered in more detail in [vali
 spectrum and ring times, not the attack or the way the sound was played. The tests use known modes; real
 recordings are untried.
 
+## Tuning towards a figure
+
+`tune_mix` and `tune_circuit` (MCP) turn one to three knobs, measure each try, and report the best values. The caller says what is wanted and which
+knobs may move. Neither writes a file or changes the live circuit: the caller sets the values. `tune_mix` is also `valis-song tune`.
+
+```sh
+valis-song tune song.ttl --arc --aim less-mud --knob "pad.level -30 -20" --knob bass.highpass
+```
+
+| | `tune_mix` | `tune_circuit` |
+|---|---|---|
+| Works on | the rendered stems of a song | the loaded circuit |
+| Knobs | `STEM.level`, `STEM.pan`, `STEM.highpass`, `room`, `drive` | the `val:Param` knobs, by symbol |
+| Figures | those of `balance` | those of `balance` with a `note` or an `input` file; without either, those of `test_effect` (`firstEchoDb`, `wobbleCents`, `decaySeconds`) |
+
+Give either an `aim` or `targets`:
+
+| Aim | What it asks for |
+|---|---|
+| `less-mud`, `less-harsh` | 2 dB less of the share from 120 to 400 Hz, or from 2 to 5 kHz |
+| `more-bass`, `less-bass` | 2 dB more or less of the share under 120 Hz |
+| `brighter`, `darker` | the centroid a quarter of an octave up or down |
+| `more-punch` | peaks 1.5 dB further above the loudness |
+| `wider`, `narrower` | the sides 2 dB up or down against the middle |
+| `firmer-bass` | a correlation of 0.9 or more under 120 Hz |
+
+`amount` (0.25 to 3) scales the step. `targets` are figures by name, such as `{"firstEchoDb": -9}`. A knob may carry limits: `"pad.level -30 -20"`.
+
+* `result` is `met`, `closer` (at least a third of the way there), `no better` or `already met`. For `no better` the values are the ones it began with.
+* It will not lose more than 1.5 dB of `plrDb`, or let `lowCorrelation` fall under 0.5, to reach something else, unless that figure is itself a target.
+  `stopped` names the figure if that is what stood in the way. Where an aim is given, the other bands are held near where they were.
+* `alsoMoved` lists what else changed. `mostOf_lowMidDb_percent` says which stems hold a band, when the knobs given could not do it.
+* It makes 16 tries at most (`tries`), and over MCP stops after a minute with the best so far. `dry_run` shows the knobs, and for a mix who holds the band.
+* The same call gives the same answer, unless the time ran out.
+
+The search measures what each knob does and steps from there. A figure that is met is not a mix that is good: listen before keeping it.
+
 ## Stability and the live circuit
 
 `check_stability` (MCP) runs a circuit on a fresh engine with random settings of its bound parameters, every one
@@ -178,7 +227,7 @@ whose code does the measuring. Its `masking` says more than the clashes of `stem
    going further.
 4. **Compare with the previous version** if there is one. A change that reads near 0 did nothing.
 5. **Ask whether it sounds like the intended instrument** with `is`. Read `closest`, not only the verdict.
-6. **Fit or tune** with `fit_params`, `fit_modes` or a changed control value, then measure again.
+6. **Fit or tune** with `fit_params`, `fit_modes`, `tune_circuit`, `tune_mix` or a changed control value, then measure again.
 7. **Record the numbers** you are relying on, and say that they are measured, not heard. Keep earlier renders so
    the next comparison is possible.
 

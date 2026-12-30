@@ -20,7 +20,9 @@ Say in the answer that a result is **measured, not heard**. A model is a rough e
 
 - `valis_shot compare before.wav after.wav` (MCP: `compare`). 0 dB is the same sound, a few dB a small change, tens a new
   sound. If a change you meant to hear reads near 0, it did nothing (check for a control arc overwriting the value).
+- Read `levelMatchedDistanceDb` too: near 0 there means the change was only louder or quieter. `balanceChange` says which band moved.
 - Render both with the same note, length and sample rate.
+- To reach a figure, do not guess at settings: `tune_circuit` (a circuit's knobs) and `tune_mix` (a song's mix) try them and report the values.
 
 ## 3. Does it sound like the instrument?
 

@@ -22,11 +22,13 @@
 #include "valis/SongMix.h"
 #include "valis/SongReaper.h"
 #include "valis/SongTransmission.h"
+#include "valis/SongTune.h"
 #include "valis/SongRender.h"
 #include "valis/Lint.h"
 #include "valis/Loudness.h"
 #include "valis/MidiScore.h"
 #include "valis/ModalFit.h"
+#include "valis/Search.h"
 #include "valis/ShotReport.h"
 #include "valis/SpectralDistance.h"
 #include "valis/Suggest.h"
@@ -1536,9 +1538,9 @@ OpResult fromShot(const ShotResult& r)
 }
 }  // namespace
 
-OpResult OpDispatcher::measure(const std::string& path) const
+OpResult OpDispatcher::measure(const std::string& path, bool brief) const
 {
-    return fromShot(shotMeasure(path));
+    return fromShot(shotMeasure(path, brief));
 }
 
 OpResult OpDispatcher::compare(const std::string& pathA, const std::string& pathB) const
@@ -2225,6 +2227,25 @@ OpResult OpDispatcher::reaperProject(const std::string& path, const std::string&
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
 }
 
+OpResult OpDispatcher::tuneMix(const std::string& path, const SongTuneRequest& request, bool dryRun, const std::string& wavDirectory) const
+{
+    Song song;
+    juce::File file;
+    if (auto loaded = loadSongFile(path, song, file); ! loaded.ok)
+        return loaded;
+    const auto result = tuneSong(song, inSongDirectory(file, wavDirectory, "wavs").toStdString(), request, dryRun);
+    if (! result.tuned.error.empty())
+        return OpResult::failure(result.tuned.error);
+    if (! dryRun)
+        return OpResult::success(result.toJson());
+
+    std::string json = tunePlanJson(result.tuned.knobs, request.wish, request.options);
+    json.pop_back();
+    if (! result.holders.empty())
+        json += "," + result.holdersJson();
+    return OpResult::success(json + "}");
+}
+
 OpResult OpDispatcher::mixSong(const std::string& path, const std::string& version, bool arc,
                                std::optional<double> loudness, bool overwrite, const std::string& wavDirectory,
                                const std::string& outputPath) const
@@ -2269,6 +2290,8 @@ OpResult OpDispatcher::mixSong(const std::string& path, const std::string& versi
     loud->setProperty("momentaryMaxLufs", r.loudness.momentaryMaxLufs);
     loud->setProperty("truePeakDbtp", r.loudness.truePeakDbtp);
     root->setProperty("loudness", juce::var(loud));
+    root->setProperty("balance", juce::JSON::parse(juce::String(
+        measureBalance(r.mix.left, r.mix.right, r.mix.sampleRate, &r.loudness).toJson())));
     if (r.targetLufs)
     {
         root->setProperty("targetLufs", *r.targetLufs);
@@ -2560,87 +2583,11 @@ OpResult OpDispatcher::fitParams(const CircuitSnapshot& snap, const std::string&
         startPoint.push_back(toUnit(a, a.param.value));
 
     OpResult failure;
-    const double startDistance = distanceAt(startPoint, failure);
-    if (startDistance < 0.0)
+    const auto search = evolve([&](const UnitPoint& unit) { return distanceAt(unit, failure); }, startPoint, evaluations);
+    if (! search.ok)
         return failure;
-
-    dsp::Random random(0x5EA2C4u);   // fixed, so the same call finds the same settings
-    const auto gaussian = [&random] { return random.bipolar() + random.bipolar() + random.bipolar(); };
-    const auto uniform = [&random] { return 0.5 * (static_cast<double>(random.bipolar()) + 1.0); };
-
-    struct Candidate { std::vector<double> point; double distance = 0.0; };
-    int used = 1;
-    bool failed = false;
-
-    // (1 + 4) evolution strategy from one candidate: four children per generation, the step growing after a gain and
-    // shrinking after none. Spends at most `budget` renders.
-    constexpr int kChildren = 4;
-    const auto climb = [&](Candidate from, int budget) -> Candidate
-    {
-        double step = 0.2;
-        int spent = 0;
-        while (spent < budget && ! failed)
-        {
-            bool improved = false;
-            for (int child = 0; child < kChildren && spent < budget; ++child, ++spent, ++used)
-            {
-                auto trial = from.point;
-                for (auto& u : trial)
-                    u = std::clamp(u + step * static_cast<double>(gaussian()), 0.0, 1.0);
-
-                const double d = distanceAt(trial, failure);
-                if (d < 0.0)
-                {
-                    failed = true;
-                    break;
-                }
-                if (d < from.distance)
-                {
-                    from.distance = d;
-                    from.point = std::move(trial);
-                    improved = true;
-                }
-            }
-            step = improved ? std::min(0.5, step * 1.3) : std::max(0.003, step * 0.75);
-        }
-        return from;
-    };
-
-    // One climb from where the circuit is now cannot get out of a poor basin, so with enough renders a fifth of them
-    // try a seeded spread of points over the whole range first, and the search climbs from the best of those and the
-    // start. With fewer, the single climb is all there is room for.
-    std::vector<Candidate> starts{{startPoint, startDistance}};
-    if (evaluations >= 24)
-    {
-        const int samples = evaluations / 5;
-        for (int i = 0; i < samples && ! failed; ++i, ++used)
-        {
-            Candidate c;
-            for (std::size_t k = 0; k < axes.size(); ++k)
-                c.point.push_back(uniform());
-            c.distance = distanceAt(c.point, failure);
-            if (c.distance < 0.0)
-                return failure;
-            starts.push_back(std::move(c));
-        }
-        std::sort(starts.begin(), starts.end(), [](const Candidate& a, const Candidate& b) { return a.distance < b.distance; });
-        starts.resize(std::min<std::size_t>(starts.size(), evaluations >= 100 ? 3 : 2));
-    }
-
-    Candidate bestFound = starts.front();
-    const int climbBudget = evaluations - used;
-    for (std::size_t i = 0; i < starts.size() && ! failed; ++i)
-    {
-        const int share = climbBudget / static_cast<int>(starts.size()) + (i == 0 ? climbBudget % static_cast<int>(starts.size()) : 0);
-        const auto result = climb(starts[i], share);
-        if (result.distance < bestFound.distance)
-            bestFound = result;
-    }
-    if (failed)
-        return failure;
-
-    const double best = bestFound.distance;
-    const auto& parent = bestFound.point;
+    const double startDistance = search.startCost, best = search.cost;
+    const auto& parent = search.point;
 
     std::string found = "[";
     for (std::size_t i = 0; i < axes.size(); ++i)
@@ -2662,10 +2609,10 @@ OpResult OpDispatcher::fitParams(const CircuitSnapshot& snap, const std::string&
     return OpResult::success("{\"target\":" + jsonString(file.getFullPathName().toStdString())
                              + ",\"note\":" + std::to_string(note)
                              + ",\"seconds\":" + number(static_cast<double>(total) / rate)
-                             + ",\"evaluations\":" + std::to_string(used)
+                             + ",\"evaluations\":" + std::to_string(search.evaluations)
                              + ",\"startDistanceDb\":" + number(startDistance)
                              + ",\"bestDistanceDb\":" + number(best)
-                             + ",\"startsClimbed\":" + std::to_string(starts.size())
+                             + ",\"startsClimbed\":" + std::to_string(search.startsClimbed)
                              + ",\"releaseAtSeconds\":" + (noteOffAt >= total ? std::string("null") : number(static_cast<double>(noteOffAt) / rate))
                              + ",\"params\":" + found + notes + "}");
 }
@@ -2843,6 +2790,159 @@ OpResult OpDispatcher::testEffect(const CircuitSnapshot& snap, double seconds, b
     if (! idle.empty())
         json += ",\"knobsThatDoNothing\":" + jsonString(idle);
     return OpResult::success(json + "}");
+}
+
+namespace {
+
+/// Bursts of pink noise, two a second, each falling 30 dB: every band is in it, and transients to squash. The same every time.
+std::vector<float> noiseBursts(double seconds, double sampleRate)
+{
+    std::vector<float> x(static_cast<std::size_t>(seconds * sampleRate));
+    dsp::Random random(0x51A7u);
+    double a = 0.0, b = 0.0, c = 0.0;       // Paul Kellet's three-pole pinking filter
+    for (std::size_t i = 0; i < x.size(); ++i)
+    {
+        const double white = random.bipolar();
+        a = 0.99765 * a + 0.0990460 * white;
+        b = 0.96300 * b + 0.2965164 * white;
+        c = 0.57000 * c + 1.0526913 * white;
+        const double t = std::fmod(static_cast<double>(i) / sampleRate, 0.5);
+        x[i] = static_cast<float>(0.08 * (a + b + c + 0.1848 * white) * std::pow(10.0, -3.0 * t));
+    }
+    return x;
+}
+
+} // namespace
+
+OpResult OpDispatcher::tuneCircuit(const CircuitSnapshot& snap, const CircuitTuneRequest& request) const
+{
+    if (! snap.loaded)
+        return OpResult::failure("no circuit is loaded");
+    if (request.note > 127)
+        return OpResult::failure("a MIDI note lies in 0 to 127");
+    if (! (request.seconds >= 1.0 && request.seconds <= 20.0))
+        return OpResult::failure("seconds lies in 1 to 20");
+
+    std::vector<TuneKnob> knobs;
+    std::vector<ParamInfo> params;
+    for (const auto& text : request.knobs)
+    {
+        TuneKnobText wanted;
+        std::string error;
+        if (! readTuneKnobText(text, wanted, error))
+            return OpResult::failure(error);
+        const auto is = [&](const ParamInfo& p)
+        {
+            return p.symbol == wanted.name || juce::String(p.name).equalsIgnoreCase(juce::String(wanted.name)) || std::to_string(p.slot) == wanted.name;
+        };
+        const auto at = std::find_if(snap.params.begin(), snap.params.end(), is);
+        if (at == snap.params.end())
+        {
+            std::string names;
+            for (const auto& p : snap.params)
+                names += (names.empty() ? "" : ", ") + (p.symbol.empty() ? std::to_string(p.slot) : p.symbol);
+            return OpResult::failure("the circuit has no knob " + wanted.name + "; it has " + (names.empty() ? "none (bind one with val:Param)" : names));
+        }
+        if (std::any_of(params.begin(), params.end(), [&](const ParamInfo& p) { return p.slot == at->slot; }))
+            return OpResult::failure(wanted.name + " is named twice");
+        // A bound of plus or minus a million means "unbounded", and that alone is held to a thousand, as in fitParams: a cutoff goes to 18000.
+        const double lowest = at->minimum <= -1.0e5 ? -1000.0 : at->minimum, highest = at->maximum >= 1.0e5 ? 1000.0 : at->maximum;
+        TuneKnob k;
+        k.name = at->symbol.empty() ? wanted.name : at->symbol;
+        k.start = at->value;
+        k.lowest = lowest;
+        k.highest = highest;
+        k.logarithmic = lowest > 0.0 && highest / lowest >= 50.0;
+        if (! limitTuneKnob(wanted, lowest, highest, k, error))
+            return OpResult::failure(error);
+        knobs.push_back(k);
+        params.push_back(*at);
+    }
+    if (request.dryRun)
+        return OpResult::success(tunePlanJson(knobs, request.wish, request.options));
+
+    constexpr double kRate = 48000.0;
+    constexpr int kBlock = 512;
+    const bool asEffect = request.note < 0 && request.input.empty() && ! request.wish.targets.empty();
+    double rate = kRate;
+    std::vector<float> input;
+    if (! request.input.empty())
+    {
+        std::string error;
+        if (! readMonoFile(request.input, request.seconds, rate, input, error))
+            return OpResult::failure(error);
+    }
+    else if (request.note >= 0)
+        input.assign(static_cast<std::size_t>(request.seconds * kRate), 0.0f);
+    else
+        input = noiseBursts(request.seconds, kRate);
+
+    OpResult built = OpResult::success();
+    const auto play = [&](const std::vector<double>& values, const std::vector<float>& in) -> StereoAudio
+    {
+        StereoAudio audio;
+        audio.left.assign(in.size(), 0.0f);
+        audio.right = audio.left;
+        FreshRig rig;
+        if (auto made = buildFreshRig(ctx, snap.turtle, snap.circuitFile, rate, kBlock, rig); ! made.ok)
+        {
+            built = std::move(made);
+            return audio;
+        }
+        for (std::size_t i = 0; i < params.size(); ++i)
+        {
+            const auto value = static_cast<float>(values[i]);
+            rig.engine.setControl(params[i].targetNode, params[i].property, value);
+            for (const auto& binding : rig.model.params())
+                if (binding.slot == params[i].slot)
+                    for (const auto& [node, port] : binding.alsoTargets)
+                        rig.engine.setControl(node, port, value);
+        }
+        std::vector<TimedNote> score;
+        if (request.note >= 0)
+        {
+            TimedNote on;
+            on.sample = 0; on.on = true; on.note = request.note;
+            on.velocity = static_cast<float>(std::clamp(request.velocity, 0.0, 1.0));
+            TimedNote off = on;
+            off.on = false;
+            off.sample = static_cast<long long>(0.8 * static_cast<double>(in.size()));      // as render does
+            score = { on, off };
+        }
+        BlockRun run;
+        run.sampleRate = rate;
+        run.blockSize = kBlock;
+        renderBlocks(rig.engine, in, score, run, audio);
+        return audio;
+    };
+    const auto measure = [&](const std::vector<double>& values, std::string& why) -> std::optional<Figures>
+    {
+        Figures figures;
+        if (asEffect)
+        {
+            const auto report = valis::testEffect([&](const std::vector<float>& in) { return play(values, in); }, request.seconds);
+            if (! report.silent && report.nonFinite == 0)
+                figures = report.figures();
+        }
+        else
+        {
+            const auto audio = play(values, input);
+            const auto finite = [](const std::vector<float>& x) { return std::all_of(x.begin(), x.end(), [](float v) { return std::isfinite(v); }); };
+            if (finite(audio.left) && finite(audio.right))
+                figures = measureBalance(audio.left, audio.right, rate).figures();
+        }
+        if (! built.ok)
+        {
+            why = built.diagnostics.empty() ? "the circuit will not play" : built.diagnostics.front().message;
+            return std::nullopt;
+        }
+        return figures;         // none for a setting that is silent or blows up, which is then as far off as can be
+    };
+    auto result = tune(knobs, request.wish, measure, request.options);
+    if (result.outcome == TuneResult::Outcome::failed)
+        return OpResult::failure(result.before.empty() && result.tries == 1 && built.ok && request.note < 0
+                                     ? result.error + " (an instrument needs a note)" : result.error);
+    return OpResult::success(result.toJson());
 }
 
 OpResult OpDispatcher::playKeys(const CircuitSnapshot& snap, const std::vector<int>& notes, const std::vector<double>& velocities,

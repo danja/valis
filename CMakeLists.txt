@@ -99,6 +99,10 @@ add_library(valis_core STATIC
   src/ops/KeyPitch.cpp
   src/ops/KnobMoves.cpp
   src/ops/SongMix.cpp
+  src/ops/SongTune.cpp
+  src/ops/Balance.cpp
+  src/ops/Search.cpp
+  src/ops/Tune.cpp
   src/model/Score.cpp
   src/ops/ScoreWrite.cpp
   src/ops/ScoreFill.cpp

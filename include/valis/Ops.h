@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "valis/SongTune.h"
 #include "valis/SoundTrace.h"
 #include "valis/CircuitModel.h"
 
@@ -79,6 +80,19 @@ struct ParamInfo
     std::string name, symbol, unit, targetNode, property;
     double minimum = 0.0, maximum = 1.0, value = 0.0;
     std::optional<double> morphA, morphB;   ///< val:valueA and val:valueB, if declared
+};
+
+/// What OpDispatcher::tuneCircuit is to do.
+struct CircuitTuneRequest
+{
+    TuneWish wish;
+    std::vector<std::string> knobs;
+    TuneOptions options;
+    int note = -1;              ///< MIDI note to play, or none
+    double velocity = 1.0;
+    std::string input;          ///< a sound file to send through the circuit, or none
+    double seconds = 4.0;       ///< length of each render, or how long to listen after the click of the effect test
+    bool dryRun = false;
 };
 
 /// One structural edit for OpDispatcher::applyEdits.
@@ -290,6 +304,12 @@ public:
     static constexpr std::size_t kMostKnobs = 16;
     OpResult testEffect(const CircuitSnapshot& snapshot, double seconds, bool knobs) const;
 
+    /// Turns one to three of the circuit's own parameters toward an aim or toward values for figures (see Tune.h), and reports
+    /// the best settings it measured; it changes nothing. With a note or a sound file the figures are those of Balance.h. With
+    /// neither, targets are the figures of EffectReport::figures(), and an aim is measured on noise bursts fed to the circuit.
+    /// Each entry of `knobs` is a parameter's symbol, name or slot, alone or followed by its lowest and highest value.
+    OpResult tuneCircuit(const CircuitSnapshot& snapshot, const CircuitTuneRequest& request) const;
+
     /// Searches the circuit's own parameters for the settings whose render is nearest a recording. Plays `note`
     /// on a fresh engine at the recording's sample rate for up to `seconds` of it, scores each render against the
     /// recording with the spectral distance in dB (include/valis/SpectralDistance.h), and moves the parameters
@@ -330,7 +350,8 @@ public:
     /// `measure` is the signal analysis (level, clipping, DC, pitch, octave levels, brightness, onsets, plain notes) plus BS.1770 loudness and attack and decay times; `compare` is how far apart two
     /// renders are in dB; `listen` names the sound with neural models and scores sentences against it, and fails
     /// with the reason in a build without them or before scripts/shot/fetch-models.sh has been run.
-    OpResult measure(const std::string& path) const;
+    /// `brief` is the balance in thirteen figures and the notes, for a caller that can hold little.
+    OpResult measure(const std::string& path, bool brief = false) const;
     OpResult compare(const std::string& pathA, const std::string& pathB) const;
     OpResult listen(const std::string& path, const std::vector<std::string>& queries) const;
     /// The one-question form of listen: yes, maybe or no, and what the sound is closest to.
@@ -352,6 +373,11 @@ public:
     /// is named in the failure; the rest are still written. Returns, for each stem, the file, length, peak and rms.
     OpResult renderSong(const std::string& path, const std::vector<std::string>& only, int workers,
                         const std::string& wavDirectory = {}) const;
+
+    /// Turns up to three knobs of a song's mix toward an aim or toward figures of Balance.h, from the stems as they were last
+    /// rendered: STEM.level, STEM.pan, STEM.highpass, room or drive (see SongTune.h). Reports the best settings it measured,
+    /// to be written in the song file; it writes nothing itself. With `dryRun` it only says what it would try.
+    OpResult tuneMix(const std::string& path, const SongTuneRequest& request, bool dryRun, const std::string& wavDirectory = {}) const;
 
     /// Mixes the stems in a song's wav directory to `mixes/<title>-<version>.wav` (or `outputPath`), levelled, panned and
     /// summed as the song file says; `arc` applies each section's level, and `loudness` replaces the song's LUFS target.

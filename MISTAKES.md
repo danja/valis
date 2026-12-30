@@ -3,6 +3,23 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## A spectrum of 64 frames, whatever the length
+
+**What happened.** The spectrum in `measure` came from about 64 frames spread over the file. For a stem that plays now and then it described whichever hits the frames fell on: the centroid of one read 2,439 Hz, and is
+5,242 Hz over every frame. A dense mix came out nearly right, so nothing looked wrong.
+
+**Root cause.** The sampling saved time and nobody wrote down what it assumed: that a sound is much the same all through. The tests used steady tones.
+
+**Prevention.** Every frame is read. `BalanceTest` measures a sound that is there for a twentieth of the time.
+
+## The wrong rule copied for a knob's range
+
+**What happened.** `tune_circuit` held every knob to 1000, so a cutoff that goes to 18000 could not be tuned. The new test on `subsynth` caught it.
+
+**Root cause.** The rule for an unbounded port exists twice, in `fitParams` (only a bound of 100,000 or more is cut) and in `checkStability` (everything is). The second was copied, with a comment that named the first.
+
+**Prevention.** The test asks for the knob's own range. `checkStability` still has it: see `TODO.md`.
+
 ## An octave out, and reported as a loud note
 
 **What happened.** Most notes of the violins leaned towards the octave above: on 72 of 116 the even harmonics were more than 6 dB over the odd ones, and A3 sounded as A4. It was written down as "A3 is 5 LU

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <future>
 #include <cstddef>
 
 namespace valis {
@@ -112,11 +113,34 @@ double truePeak(const std::vector<std::vector<float>>& channels)
             const double window = 0.5 + 0.5 * std::cos(kPi * x / (taps / 2 + 1));
             phase[static_cast<std::size_t>(p)][static_cast<std::size_t>(t)] = sinc * window;
         }
+    // No phase can give more than this times the largest sample it reads, so a stretch that could not pass the peak found so
+    // far is skipped. The answer is the same, and most of a song is skipped.
+    double most = 0.0;
+    for (const auto& row : phase)
+    {
+        double sum = 0.0;
+        for (const double c : row)
+            sum += std::abs(c);
+        most = std::max(most, sum);
+    }
+    constexpr long stretch = 64;
     double peak = 0.0;
     for (const auto& ch : channels)
     {
         const long n = static_cast<long>(ch.size());
         for (long i = 0; i < n; ++i)
+        {
+            if (i % stretch == 0)
+            {
+                double largest = 0.0;
+                for (long j = std::max(0L, i - taps); j < std::min(n, i + stretch + taps); ++j)
+                    largest = std::max(largest, static_cast<double>(std::abs(ch[static_cast<std::size_t>(j)])));
+                if (largest * most <= peak)
+                {
+                    i += stretch - 1;
+                    continue;
+                }
+            }
             for (int p = 0; p < factor; ++p)
             {
                 double acc = 0.0;
@@ -128,6 +152,7 @@ double truePeak(const std::vector<std::vector<float>>& channels)
                 }
                 peak = std::max(peak, std::abs(acc));
             }
+        }
     }
     return 20.0 * std::log10(std::max(peak, 1.0e-6));
 }
@@ -142,6 +167,9 @@ LoudnessReport measureLoudness(const std::vector<float>& left, const std::vector
 
     std::vector<std::vector<float>> channels{left, right.empty() ? left : right};
     channels[1].resize(channels[0].size(), 0.0f);
+
+    // The peak needs nothing of what follows, and the two take about as long.
+    auto peak = std::async(std::launch::async, [&channels] { return truePeak(channels); });
 
     std::vector<std::vector<double>> weighted;
     for (const auto& ch : channels)
@@ -176,7 +204,7 @@ LoudnessReport measureLoudness(const std::vector<float>& left, const std::vector
             report.rangeLu = percentile(levels, 0.95) - percentile(levels, 0.10);
     }
 
-    report.truePeakDbtp = truePeak(channels);
+    report.truePeakDbtp = peak.get();
     return report;
 }
 

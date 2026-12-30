@@ -30,6 +30,7 @@ void usage()
         "  valis-song reaper <song.ttl> [--midi] [--output file.rpp] [--overwrite]\n"
         "  valis-song transmission <song.ttl> [--only a,b] [--projects-only] [--takes N]\n"
         "  valis-song mix    <song.ttl> [--version vN] [--arc] [--lufs N] [--overwrite]\n"
+        "  valis-song tune   <song.ttl> --aim NAME [--amount N] | --target FIGURE=VALUE  --knob \"STEM.level [LOW HIGH]\" [--knob ...] [--arc] [--tries N] [--dry-run]\n"
         "\n"
         "check prints the layout and any file the song names that is missing, and lists the sounds in the song's samples/\n"
         "folder with their credits, warning about any with no credit record or a licence a release cannot use. build scores the song,\n"
@@ -39,7 +40,8 @@ void usage()
         "does, or measures a finished --mix. It tests the song's promises (val:Promise). --save keeps the report as checks/NAME.json beside the\n"
         "song and --compare NAME adds what changed since that one. It finds Jiggy, whose check it runs, at $JIGGY_DIR (else ~/github/jiggy). render writes one wav per stem to wavs/\n"
         "beside the song file. mix writes mixes/<title>-<version>.wav and will not replace an existing one unless\n"
-        "--overwrite. Both take --wavs <dir>; mix takes --output <file>. Relative paths are read against the working\n"
+        "--overwrite. tune turns up to three knobs of the mix (STEM.level, STEM.pan, STEM.highpass, room, drive) toward an aim such as\n"
+        "less-mud and reports the values; it writes nothing. Both take --wavs <dir>; mix takes --output <file>. Relative paths are read against the working\n"
         "directory. transmission renders the parts a Downspout plugin plays (val:plugin) with Transmission, to wavs/ like\n"
         "render, keeping each part's Transmission project in transmission/ beside the song; --takes N renders N versions of each\n"
         "part instead, each with another seed, to takes/, and measures their notes. It finds Transmission at\n"
@@ -61,6 +63,8 @@ int main(int argc, char** argv)
     std::vector<std::string> only;
     std::string version, wavs, output, finished, save, compare;
     std::optional<double> lufs;
+    valis::SongTuneRequest tuning;
+    bool dryRun = false;
     int workers = 3;
     int takes = 1;
     bool arc = false, overwrite = false, midi = false, projectsOnly = false, brief = false, all = false;
@@ -81,6 +85,16 @@ int main(int argc, char** argv)
         else if (a == "--save")      save = next();
         else if (a == "--compare")   compare = next();
         else if (a == "--brief")     brief = true;
+        else if (a == "--aim")       tuning.wish.aim = next();
+        else if (a == "--amount")    tuning.wish.amount = std::stod(next());
+        else if (a == "--knob")      tuning.knobs.push_back(next());
+        else if (a == "--tries")     tuning.options.tries = std::stoi(next());
+        else if (a == "--dry-run")   dryRun = true;
+        else if (a == "--target")
+        {
+            const juce::String pair(next());
+            tuning.wish.targets[pair.upToFirstOccurrenceOf("=", false, false).toStdString()] = pair.fromFirstOccurrenceOf("=", false, false).getDoubleValue();
+        }
         else if (a == "--all")       all = true;
         else if (a == "--output")    output = next();
         else if (a == "--arc")       arc = true;
@@ -120,6 +134,12 @@ int main(int argc, char** argv)
     else if (command == "transmission") result = ops.transmissionParts(song, only, wavs, ! projectsOnly, takes);
     else if (command == "stems")   result = ops.checkSongStems(song, wavs);
     else if (command == "quality") result = ops.songQuality(song, wavs, finished, arc, save, compare, brief);
+    else if (command == "tune")
+    {
+        tuning.mix.arc = arc;
+        tuning.mix.loudness = lufs;
+        result = ops.tuneMix(song, tuning, dryRun, wavs);
+    }
     else if (command == "mix")     result = ops.mixSong(song, version, arc, lufs, overwrite, wavs, output);
     else
     {

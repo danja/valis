@@ -4,7 +4,7 @@
 // (https://github.com/Leonxlnx/earshot), which gives coding agents measurements of a sound in place of ears.
 // The work is in valis/ShotReport.h, shared with the operation surface and so with MCP.
 //
-//   valis-shot measure file.wav        one JSON object: signal, loudness and envelope
+//   valis-shot measure file.wav [--brief]  one JSON object: signal, loudness, balance and envelope; or balance and notes alone
 //   valis-shot compare a.wav b.wav     how far apart two renders are, in dB, and how their loudness differs
 //   valis-shot is file.wav "a trumpet"  yes, maybe or no, and what it sounds closest to (CLAP against common rivals)
 //   valis-shot listen file.wav [QUERY...]  what the sound is (AudioSet labels) and how well each sentence fits it;
@@ -73,6 +73,8 @@ int main(int argc, char** argv)
     const std::string cmd = argc > 1 ? argv[1] : "";
     if (cmd == "measure" && argc == 3)
         return print(valis::shotMeasure(argv[2]));
+    if (cmd == "measure" && argc == 4 && std::string(argv[3]) == "--brief")
+        return print(valis::shotMeasure(argv[2], true));
     if (cmd == "compare" && argc == 4)
         return print(valis::shotCompare(argv[2], argv[3]));
     if (cmd == "is" && argc == 4)
@@ -87,7 +89,7 @@ int main(int argc, char** argv)
     }
     if (cmd == "trace" && argc >= 4)
         return trace(std::vector<std::string>(argv + 2, argv + argc));
-    std::fprintf(stderr, "usage: valis-shot measure FILE | compare A B | is FILE SENTENCE | listen FILE [QUERY...] | find SENTENCE FOLDER... | find --like FILE FOLDER...\n"
+    std::fprintf(stderr, "usage: valis-shot measure FILE [--brief] | compare A B | is FILE SENTENCE | listen FILE [QUERY...] | find SENTENCE FOLDER... | find --like FILE FOLDER...\n"
                          "       | trace RECORDING OUTPUT.partials [--append] [--start S] [--end S] [--calls N] [--key N] [--low HZ] [--high HZ] [--gap S] [--longest S] [--threshold DB]\n");
     return 2;
 }

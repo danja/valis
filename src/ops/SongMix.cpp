@@ -7,6 +7,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <future>
 
 namespace valis {
 
@@ -194,7 +195,35 @@ std::vector<float> arcCurve(const Song& song, double sampleRate, std::size_t len
     return curve;
 }
 
-bool stemGains(std::vector<MixStem>& stems, double rate, std::vector<double>& gains, std::vector<MixStemReport>& levels,
+double filterAndMeasure(MixStem& stem)
+{
+    const double rate = stem.audio.sampleRate;
+    highpass(stem.audio.left, stem.highpassHz, rate);
+    highpass(stem.audio.right, stem.highpassHz, rate);
+
+    std::vector<float> mono(stem.audio.frames());
+    for (std::size_t i = 0; i < mono.size(); ++i)
+        mono[i] = 0.5f * (stem.audio.left[i] + stem.audio.right[i]);
+    return playingRmsDb(mono, rate);
+}
+
+void addStem(const MixStem& stem, double gainDb, StereoAudio& sum)
+{
+    const auto sides = sideGains(gainDb, stem.pan);
+    const auto gl = static_cast<float>(sides.first), gr = static_cast<float>(sides.second);
+    for (std::size_t i = 0; i < stem.audio.frames() && i < sum.left.size(); ++i)
+    {
+        sum.left[i] += stem.audio.left[i] * gl;
+        sum.right[i] += stem.audio.right[i] * gr;
+    }
+}
+
+std::size_t mixFrames(const Song& song, double sampleRate)
+{
+    return static_cast<std::size_t>((song.seconds() + kMixTailSeconds) * sampleRate);
+}
+
+bool stemGains(std::vector<MixStem>& stems, double, std::vector<double>& gains, std::vector<MixStemReport>& levels,
                std::string& error)
 {
     levels.assign(stems.size(), MixStemReport{});
@@ -205,13 +234,7 @@ bool stemGains(std::vector<MixStem>& stems, double rate, std::vector<double>& ga
     for (std::size_t k = 0; k < stems.size(); ++k)
     {
         auto& stem = stems[k];
-        songmix::highpass(stem.audio.left, stem.highpassHz, rate);
-        songmix::highpass(stem.audio.right, stem.highpassHz, rate);
-
-        std::vector<float> mono(stem.audio.frames());
-        for (std::size_t i = 0; i < mono.size(); ++i)
-            mono[i] = 0.5f * (stem.audio.left[i] + stem.audio.right[i]);
-        const double measured = songmix::playingRmsDb(mono, rate);
+        const double measured = filterAndMeasure(stem);
         levels[k] = {stem.name, measured, 0.0};
         if (stem.follows.empty())
         {
@@ -264,31 +287,32 @@ bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& o
         return false;
     }
 
-    const auto kept = static_cast<std::size_t>((song.seconds() + kMixTailSeconds) * rate);
-    const auto rendered = static_cast<std::size_t>(song.renderSeconds() * rate);
-    std::vector<float> left(std::max(rendered, kept), 0.0f), right(left.size(), 0.0f);
-
-    report = MixReport{};
-
     std::vector<double> gains;
-    if (! songmix::stemGains(stems, rate, gains, report.stems, error))
+    std::vector<MixStemReport> levels;
+    if (! songmix::stemGains(stems, rate, gains, levels, error))
         return false;
 
+    StereoAudio sum;
+    sum.sampleRate = rate;
+    sum.left.assign(songmix::mixFrames(song, rate), 0.0f);
+    sum.right = sum.left;
     for (std::size_t k = 0; k < stems.size(); ++k)
     {
-        const auto& stem = stems[k];
-        report.stems[k].gainDb = gains[k];
-
-        const auto sides = songmix::sideGains(gains[k], stem.pan);
-        const auto gl = static_cast<float>(sides.first), gr = static_cast<float>(sides.second);
-        for (std::size_t i = 0; i < stem.audio.frames() && i < left.size(); ++i)
-        {
-            left[i] += stem.audio.left[i] * gl;
-            right[i] += stem.audio.right[i] * gr;
-        }
+        levels[k].gainDb = gains[k];
+        songmix::addStem(stems[k], gains[k], sum);
     }
-    left.resize(kept);
-    right.resize(kept);
+    songmix::finishMix(song, std::move(sum), options, report);
+    report.stems = std::move(levels);
+    return true;
+}
+
+void songmix::finishMix(const Song& song, StereoAudio sum, const MixOptions& options, MixReport& report)
+{
+    report = MixReport{};
+    const double rate = sum.sampleRate;
+    auto& left = sum.left;
+    auto& right = sum.right;
+    const std::size_t kept = left.size();
 
     if (options.arc)
     {
@@ -312,8 +336,9 @@ bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& o
     {
         std::vector<float> irLeft, irRight;
         roomImpulse(rate, song.roomDecay, song.roomLowpass, irLeft, irRight);
-        const auto wetLeft = songmix::fftConvolve(left, irLeft);
+        auto other = std::async(std::launch::async, [&] { return songmix::fftConvolve(left, irLeft); });
         const auto wetRight = songmix::fftConvolve(right, irRight);
+        const auto wetLeft = other.get();
         const auto amount = static_cast<float>(song.roomAmount);
         for (std::size_t i = 0; i < kept; ++i)
         {
@@ -371,6 +396,17 @@ bool mixStems(const Song& song, std::vector<MixStem>& stems, const MixOptions& o
     report.mix.sampleRate = rate;
     report.mix.left = std::move(left);
     report.mix.right = std::move(right);
+}
+
+bool readMixStem(const SongStem& s, const std::string& wavDirectory, MixStem& stem, std::string& error)
+{
+    if (! readAudioFile(wavDirectory + "/" + s.name + ".wav", stem.audio, error))
+        return false;
+    stem.name = s.name;
+    stem.levelDb = s.level;
+    stem.pan = s.pan;
+    stem.highpassHz = s.highpass;
+    stem.follows = s.follows;
     return true;
 }
 
@@ -381,20 +417,12 @@ std::vector<MixStem> readMixStems(const Song& song, const std::string& wavDirect
     {
         if (s.silent)
             continue;
-        const auto path = wavDirectory + "/" + s.name + ".wav";
         MixStem stem;
         std::string error;
-        if (! readAudioFile(path, stem.audio, error))
-        {
+        if (readMixStem(s, wavDirectory, stem, error))
+            stems.push_back(std::move(stem));
+        else
             missing.push_back(s.name);
-            continue;
-        }
-        stem.name = s.name;
-        stem.levelDb = s.level;
-        stem.pan = s.pan;
-        stem.highpassHz = s.highpass;
-        stem.follows = s.follows;
-        stems.push_back(std::move(stem));
     }
     return stems;
 }

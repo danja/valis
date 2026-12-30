@@ -1,5 +1,10 @@
 ## Misc
 
+* **Tuning, next steps** (`tune_mix`, `tune_circuit`; [measuring](docs/measuring.md#tuning-towards-a-figure)). Not heard: whether a mix it changed is better to a listener. Not done: knobs of one section
+  of a song; tuning a part's circuit inside the mix; aims for `rangeLu`. The aims' steps (2 dB, a quarter of an octave) are a judgement. A mix of 158 s was tuned in 13 s (5 tries), and one of
+  217 s with 18 stems took 56 s for 10 tries on a busy machine. Measuring a shorter stretch would be quicker, and has not been tried.
+* **`check_stability` never turns a knob past 1000**: `draw` in `OpDispatcher::checkStability` cuts every range there, so a filter that goes to 18 kHz is tried only up to 1 kHz. `fitParams` cuts only
+  unbounded ports. Expect some circuits to report runs they did not before.
 * **TR-808 kit** (`circuits/808.ttl`, 19 December 2026): sixteen voices from linux-808's MECHANICS.md and synth.rs, with the
   new element `val:BurstVCA` for the clap. `tests/engine/Tr808Test.cpp` holds every voice to the service manual's frequency,
   decay and relative level. Measured, not heard. Needs a listener: whether the bass drum's 2x start reads as the 808 click,

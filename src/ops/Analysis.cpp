@@ -319,7 +319,7 @@ SignalReport analyseSignal(const std::vector<float>& left, const std::vector<flo
         }
     }
 
-    // Spectrum: averaged Hann-windowed frames, then octave bands, centroid and rolloff.
+    // Spectrum: every Hann-windowed frame averaged (a sample of them misses a sparse part), then octave bands, centroid and rolloff.
     constexpr int order = 12;
     constexpr int size = 1 << order;
     report.bandsDb.assign(9, -120.0);
@@ -330,11 +330,10 @@ SignalReport analyseSignal(const std::vector<float>& left, const std::vector<flo
         std::vector<double> power(size / 2, 0.0);
 
         const std::size_t frames = (mono.size() - size) / (size / 2) + 1;
-        const std::size_t every = std::max<std::size_t>(1, frames / 64);   // at most about 64 frames
         std::size_t used = 0;
         std::vector<float> buffer(static_cast<std::size_t>(size) * 2);
 
-        for (std::size_t f = 0; f < frames; f += every)
+        for (std::size_t f = 0; f < frames; ++f)
         {
             std::fill(buffer.begin(), buffer.end(), 0.0f);
             std::copy_n(mono.begin() + static_cast<std::ptrdiff_t>(f * (size / 2)), size, buffer.begin());

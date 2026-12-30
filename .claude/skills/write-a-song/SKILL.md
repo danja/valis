@@ -65,7 +65,8 @@ written to a new version each time and never replaces one.
    pans with a constant-power law, high-passes, applies the sections' levels with `--arc`, adds a fade and a room, soft-clips
    with `tanh`, sets the peak to -1 dB and aims at the song's loudness. The levels, pans, high-passes, fade, room and drive
    are in `song.ttl`. Sparse effect stems (percussion, reverb returns) take an offset from the kit's level, to keep the balance
-   they were played at. Each mix is a new version; one is never replaced.
+   they were played at. Each mix is a new version; one is never replaced. If the mix is muddy, harsh or dark, `tune_mix` (`valis-song tune`) finds
+   the levels for one aim; write them in `song.ttl` and mix the next version.
 11. **Trim and fade** a short edit to its exact length, with the last seconds faded.
 
 ## Notes

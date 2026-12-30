@@ -78,6 +78,7 @@ asking the running program:
 | `fit_modes` | turn a recording of a struck bell or drum into the modes of a `val:FreeModalBank`; returns a `val:modes` string and a line of Turtle |
 | `trace_sound` | turn a recording of something whose pitch moves fast, such as birdsong or a voice, into a text file of moving partials and noise that a `val:Partials` plays from notes; says how close each call is |
 | `fit_params` | search the circuit's parameters for the settings that sound nearest a recording; reports the values, changes nothing |
+| `tune_circuit` | turn one to three knobs of the circuit toward an aim (`less-harsh`) or toward figures (`firstEchoDb` -9); reports the values, changes nothing |
 | `render` | render the circuit offline to a wav file; reports peak, RMS and a full analysis |
 | `measure` | measure any wav file: pitch, octave levels, brightness, onsets, clipping, loudness (LUFS, true peak), attack and decay times |
 | `compare` | how far apart two wav files are, in dB, and how their loudness differs |
@@ -93,6 +94,7 @@ asking the running program:
 | `transmission_parts` | render the parts a Downspout plugin plays (`val:plugin`) to their stems with Transmission, an offline VST3 host; `mix_song` then levels them with the rest. `takes` renders several versions of a part, each with another seed, and measures their notes, so one can be chosen without listening. Give the song a `val:tonality` ("D minor") and every generator plays in that key |
 | `reaper_project` | write a Reaper project from a song file: a track per rendered stem with the mix's volume and pan, and the song's tempo and meter; never replaces one that exists |
 | `mix_song` | mix a song's stems to `mixes/<title>-<version>.wav`: levelled, panned, optional per-section levels, fade, room, soft clip, and the song's loudness target. Never replaces an existing version |
+| `tune_mix` | turn one to three knobs of a song's mix (a stem's level, pan or high-pass, the room, the drive) toward one aim such as `less-mud`, every try at one loudness; reports the values and writes nothing |
 | `freesound_download` | fetch a sound by id into `audio/freesound/` as an Ogg preview with a `.json` naming author and licence; returns the path for a `val:Sampler` |
 | `listen` | AudioSet labels for a file, and a score for each sentence you give (needs the neural models) |
 

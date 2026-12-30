@@ -71,6 +71,8 @@ struct MixFilesResult
 
 /// Reads `<wavDirectory>/<stem>.wav` for each stem of the song that is heard in the mix, with its settings. Names those it could not read in `missing`.
 std::vector<MixStem> readMixStems(const Song& song, const std::string& wavDirectory, std::vector<std::string>& missing);
+/// Reads one of them. False if there is no such wav.
+bool readMixStem(const SongStem& settings, const std::string& wavDirectory, MixStem& stem, std::string& error);
 
 /// Reads those stems, mixes them, and writes a 24-bit wav to `outputPath`.
 MixFilesResult mixSongFiles(const Song& song, const std::string& wavDirectory, const std::string& outputPath,
@@ -98,6 +100,18 @@ bool stemGains(std::vector<MixStem>& stems, double sampleRate, std::vector<doubl
 
 /// What the mix multiplies a stem's left and right by: constant power, with a stereo stem keeping its image and taking the pan as a balance.
 std::pair<double, double> sideGains(double gainDb, double pan);
+
+/// Applies the stem's high-pass to its audio and measures its playing RMS in dB.
+double filterAndMeasure(MixStem& stem);
+
+/// Adds a stem, filtered already, to `sum` at `gainDb` and its own pan. What lies past the end of `sum` is left out.
+void addStem(const MixStem& stem, double gainDb, StereoAudio& sum);
+
+/// How long the finished mix of a song is.
+std::size_t mixFrames(const Song& song, double sampleRate);
+
+/// Everything after the stems are added up: the sections' levels, the fade, the room, the clip, the loudness and the report. `sum` is mixFrames() long.
+void finishMix(const Song& song, StereoAudio sum, const MixOptions& options, MixReport& report);
 
 /// Gain curve (linear) that steps between the sections' levels and is smoothed over about two seconds.
 std::vector<float> arcCurve(const Song& song, double sampleRate, std::size_t length);

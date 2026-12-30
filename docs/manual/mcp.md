@@ -111,14 +111,15 @@ a tool first.
 | `test_effect` | send a click, noise, tones and silence through the circuit as an effect and report the dry sound, each echo, the decay, the response, a delay that moves, gain and distortion by level, and its own noise; with `knobs`, what each knob does at both ends |
 | `play_keys` | play the circuit on many keys and velocities in one call: a row for each with peak, loudness, pitch, brightness and, with a sentence, how far it is that sound; then the loudness spread, and remarks on keys that are alike, silent, out of tune, on a note that does not fit the others or unlike their neighbours |
 | `lint` | static checks on the loaded circuit: values an arc overwrites, knobs that do nothing, parts that cannot be heard, effects with nothing connected, nothing wired to the output |
-| `measure` | level, clipping, DC, pitch with note name and cents, octave levels, brightness, onsets, level over time and plain notes on anything wrong (under `signal`), plus loudness to BS.1770 (integrated LUFS, range, true peak) and the envelope (attack, decay, noise floor) |
-| `compare` | the spectral distance in dB between two files (0 is the same), and the differences in loudness and length |
+| `measure` | level, clipping, DC, pitch with note name and cents, octave levels, brightness, onsets, level over time and plain notes on anything wrong (under `signal`), plus loudness to BS.1770 (integrated LUFS, range, true peak) the envelope (attack, decay, noise floor) and the `balance`. With `brief`, only the balance and the notes |
+| `compare` | the spectral distance in dB between two files (0 is the same), the same with the loudness matched, the change of each balance figure, and the differences in loudness and length |
 | `sounds_like` | yes, maybe or no to "is this file a trumpet?", the share, the rank among twenty rivals and the three closest sentences; needs a build with `VALIS_WITH_ONNX` and the models from `scripts/shot/fetch-models.sh` |
 | `listen` | AudioSet labels for a file and a share for each sentence given; the same requirements as `sounds_like` |
 | `find_sounds` | the sound files below some folders nearest a sentence or, with `like`, nearest another file, with their licences; the same requirements as `sounds_like`. The first search of a folder hears each file; see [find](../shot.md#find) |
 | `fit_modes` | fit a recording of a struck object to `val:FreeModalBank` modes (frequency, ring time, level) and report how near the bank is |
 | `trace_sound` | turn a recording of something that moves (birdsong, a voice, an animal) into a trace of its partials and noise, one call a key, for `val:Partials` |
 | `fit_params` | search the circuit's `val:Param` settings for the render nearest a recording, by spectral distance; reports the values and changes nothing |
+| `tune_circuit` | turn one to three of the circuit's knobs until an aim or some figures are met, by rendering and measuring each try; reports the values and changes nothing. See [tuning](../measuring.md#tuning-towards-a-figure) |
 | `render` | render the circuit offline to a wav and report peak and RMS, with the same analysis `measure` gives |
 | `get_diagnostics` | whether the circuit loaded, its size, latency, voices, and `problems`: what an element recovered from, such as a missing sound file |
 | `read_song` | read a `val:Song` file (tempo, sections, parts, returns and the mix settings) and list problems such as a missing circuit or MIDI file |
@@ -130,6 +131,7 @@ a tool first.
 | `transmission_parts` | render the parts a Downspout plugin plays (`val:plugin`) to their stems with Transmission, keeping each part's Transmission project beside the song; `takes` renders several versions with other seeds and measures each; a song's `val:tonality` sets each plugin's root and scale |
 | `reaper_project` | write a Reaper project from a song file: a track per rendered stem, volume and pan from the song's mix, tempo and meter from the song |
 | `mix_song` | mix the stems to `mixes/<title>-<version>.wav`: levelled, panned, with optional per-section levels, a fade, a room, a soft clip and a loudness target. It never replaces an existing version unless asked |
+| `tune_mix` | turn one to three knobs of a mix (`pad.level`, `bass.highpass`, `lead.pan`, `room`, `drive`) toward an aim such as `less-mud`, from the rendered stems; reports the values and writes nothing. See [tuning](../measuring.md#tuning-towards-a-figure) |
 | `freesound_search` / `freesound_download` | search [freesound.org](https://freesound.org) (CC0 by default) and fetch a result into `audio/freesound/` as an Ogg preview with a `.json` naming author and licence. Needs `FREESOUND_API_KEY` in `.env` |
 
 The song tools read and write files on the server machine, with relative paths resolved against the server's working directory. See [songs as data](../songs.md).

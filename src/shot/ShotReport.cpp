@@ -2,6 +2,8 @@
 
 #include "valis/ShotReport.h"
 
+#include "valis/Balance.h"
+
 #include "valis/Analysis.h"
 #include "valis/EnvelopeTimes.h"
 #include "valis/Loudness.h"
@@ -149,19 +151,32 @@ NeuralEars* sharedEars(std::string& error)
 
 }  // namespace
 
-ShotResult shotMeasure(const std::string& path)
+ShotResult shotMeasure(const std::string& path, bool brief)
 {
     Audio a;
     if (const auto error = load(path, a); ! error.empty())
         return failure(error);
 
-    const auto signal = reportToJson(analyseSignal(a.left, a.right, a.rate));
+    const auto analysis = analyseSignal(a.left, a.right, a.rate);
     const auto loud = measureLoudness(a.left, a.right, a.rate);
+    const auto balance = measureBalance(a.left, a.right, a.rate, &loud);
+    if (brief)
+    {
+        std::string json = "{\"file\":" + quote(path) + ",\"seconds\":" + num(analysis.seconds, 1) + ",\"balance\":" + balance.toJson() + ",\"notes\":[";
+        auto notes = analysis.notes;
+        const auto more = balance.remarks();
+        notes.insert(notes.end(), more.begin(), more.end());
+        for (std::size_t i = 0; i < notes.size(); ++i)
+            json += (i ? "," : "") + quote(notes[i]);
+        return success(json + "]}");
+    }
+    const auto signal = reportToJson(analysis);
     const auto env = measureEnvelope(mono(a), a.rate);
     return success("{\"file\":" + quote(path) + ",\"signal\":" + signal
                    + ",\"loudness\":{\"integratedLufs\":" + num(loud.integratedLufs, 2) + ",\"rangeLu\":" + num(loud.rangeLu, 2)
                    + ",\"shortTermMaxLufs\":" + num(loud.shortTermMaxLufs, 2) + ",\"momentaryMaxLufs\":"
                    + num(loud.momentaryMaxLufs, 2) + ",\"truePeakDbtp\":" + num(loud.truePeakDbtp, 2) + "}"
+                   + ",\"balance\":" + balance.toJson()
                    + ",\"envelope\":{\"attackAtMs\":" + num(env.attackAtMs, 0) + ",\"peakAtMs\":" + num(env.peakAtMs, 0)
                    + ",\"attackMs\":" + num(env.attackMs, 0) + ",\"decayMs\":" + num(env.decayMs, 0)
                    + ",\"noiseFloorDbfs\":" + num(env.noiseFloorDbfs, 1) + ",\"dynamicRangeDb\":" + num(env.dynamicRangeDb, 1) + "}}");
@@ -181,7 +196,21 @@ ShotResult shotCompare(const std::string& pathA, const std::string& pathB)
     const auto d = spectralDistance(mono(a), mono(b), a.rate);
     const auto la = measureLoudness(a.left, a.right, a.rate);
     const auto lb = measureLoudness(b.left, b.right, b.rate);
-    std::string json = "{\"spectralDistanceDb\":" + num(d.meanDb, 2) + ",\"perResolution\":[" + num(d.perResolution[0], 2) + ","
+    // Again with b as loud as a, since louder alone reads as different, and is easily taken for better.
+    const double louder = lb.integratedLufs - la.integratedLufs;
+    double matched = d.meanDb;
+    if (std::abs(louder) > 0.05 && la.integratedLufs > -100.0 && lb.integratedLufs > -100.0)
+    {
+        auto level = mono(b);
+        const auto gain = static_cast<float>(std::pow(10.0, -louder / 20.0));
+        for (auto& v : level)
+            v *= gain;
+        matched = spectralDistance(mono(a), level, a.rate).meanDb;
+    }
+    const auto change = figureChanges(measureBalance(a.left, a.right, a.rate, &la).figures(), measureBalance(b.left, b.right, b.rate, &lb).figures());
+
+    std::string json = "{\"spectralDistanceDb\":" + num(d.meanDb, 2) + ",\"levelMatchedDistanceDb\":" + num(matched, 2)
+                     + ",\"balanceChange\":" + figuresToJson(change) + ",\"perResolution\":[" + num(d.perResolution[0], 2) + ","
                      + num(d.perResolution[1], 2) + "," + num(d.perResolution[2], 2) + "],\"loudnessDifferenceLu\":"
                      + num(lb.integratedLufs - la.integratedLufs, 2) + ",\"lengthDifferenceSeconds\":"
                      + num((static_cast<double>(b.left.size()) - static_cast<double>(a.left.size())) / a.rate, 3);

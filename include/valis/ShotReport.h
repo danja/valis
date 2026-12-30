@@ -21,10 +21,12 @@ struct ShotResult
 };
 
 /// Signal analysis (as analyseSignal), BS.1770 loudness and attack and decay times, for one file.
-ShotResult shotMeasure(const std::string& path);
+/// `brief` gives the thirteen figures of Balance.h and the notes, about a tenth of the length for a long file.
+ShotResult shotMeasure(const std::string& path, bool brief = false);
 
 /// How far apart two renders are: multi-resolution spectral distance in dB and the loudness and length differences.
-/// The sample rates must match.
+/// Also the distance with `b` brought to the loudness of `a`, which is what is left of the difference when louder is not counted,
+/// and what each figure of Balance.h changed by. The sample rates must match.
 ShotResult shotCompare(const std::string& pathA, const std::string& pathB);
 
 /// What the sound is (AudioSet labels from the loudest ten seconds) and, for each sentence, how well it fits (CLAP
