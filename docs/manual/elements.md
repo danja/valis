@@ -1378,6 +1378,22 @@ Nonlinear.
 |---|---|---|---|---|
 | `threshold` | Threshold | -60 | -120 to 0 | dB |
 
+## val:SpringTank
+
+Spring tank. Linear.
+
+**Audio in**: `in`
+
+**Audio out**: `out`
+
+**Controls**
+
+| symbol | name | default | range | unit |
+|---|---|---|---|---|
+| `size` | Tank size | 1 | 0.5 to 1.6 |  |
+| `feedback` | Feedback | 0.82 | 0 to 0.94 |  |
+| `damping` | Damping | 0.4 | 0 to 1 |  |
+
 ## val:StateVariable
 
 Linear.
@@ -1458,6 +1474,28 @@ Nonlinear.
 | `hf` | High cut | 14000 | 1000 to 20000 | Hz |
 | `hiss` | Hiss | -80 | -120 to -20 | dB |
 | `seed` | Seed | 1 | 0 to 65535 |  |
+
+## val:TapeEcho
+
+Tape echo. Nonlinear.
+
+**Audio in**: `in`
+
+**Audio out**: `out`
+
+**Controls**
+
+| symbol | name | default | range | unit |
+|---|---|---|---|---|
+| `sync` | Sync | 1 | 0 to 1 |  |
+| `division` | Division | 3 | 0 to 7 |  |
+| `time` | Free time | 320 | 40 to 2000 | ms |
+| `feedback` | Feedback | 0.52 | 0 to 1.08 |  |
+| `drive` | Tape drive | 9 | 0 to 30 | dB |
+| `wow` | Wow | 0.32 | 0 to 1 |  |
+| `flutter` | Flutter | 0.18 | 0 to 1 |  |
+| `lowCut` | Low cut | 95 | 20 to 600 | Hz |
+| `hf` | High cut | 5200 | 1000 to 16000 | Hz |
 
 ## val:TimeStretch
 

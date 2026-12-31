@@ -124,6 +124,116 @@ float peak(const std::vector<float>& s)
     return p;
 }
 
+// Feed a single off-grid impulse. Report the peak sample of every repeat,
+// removing the output limiter's declared latency.
+std::vector<int> echoes(int division, int block, bool sync = true, bool slowDown = false,
+                        bool playing = true, int repeats = 1)
+{
+    Rig rig("vintage-tape-echo.ttl");
+    rig.setParam("mix", 1);
+    rig.setParam("sync", sync ? 1 : 0);
+    rig.setParam("division", static_cast<float>(division));
+    rig.setParam("time", 113);
+    rig.setParam("feedback", repeats > 1 ? 0.65f : 0.0f);
+    rig.setParam("wow", 0);
+    rig.setParam("flutter", 0);
+    rig.setParam("high_cut", 16000);
+
+    constexpr int hit = 173;
+    constexpr int change = hit + 12000;
+    TransportInfo host;
+    host.playing = playing;
+    host.timeSigNumerator = 7;
+    host.timeSigDenominator = 8;
+    std::vector<int> times;
+    float strongest = 0;
+    std::vector<float> input(kBlock), left(kBlock), right(kBlock);
+    for (int pos = 0; pos < (repeats > 1 ? 77000 : 94000);)
+    {
+        const int n = slowDown && pos < change ? std::min(change - pos, block) : block;
+        const bool slower = slowDown && pos >= change;
+        host.tempoBpm = slower ? 60 : 120;
+        host.ppqPosition = 12.25 + (slower ? (change + pos) / kRate : 2 * pos / kRate);
+        rig.engine.setTransport(host);
+        std::fill(input.begin(), input.end(), 0.0f);
+        if (pos <= hit && hit < pos + n)
+            input[static_cast<std::size_t>(hit - pos)] = 0.5f;
+        rig.engine.process(input.data(), left.data(), right.data(), n);
+        for (int i = 0; i < n; ++i)
+        {
+            const int t = pos + i - hit - rig.engine.latencyInSamples();
+            const auto sample = left[static_cast<std::size_t>(i)];
+            assert(std::isfinite(sample));
+            if (std::abs(sample) <= 0.01f)
+                continue;
+            if (times.empty() || t > times.back() + 1000)
+            {
+                times.push_back(t);
+                strongest = 0;
+            }
+            if (std::abs(sample) > strongest)
+            {
+                times.back() = t;
+                strongest = std::abs(sample);
+            }
+        }
+        pos += n;
+    }
+    return times;
+}
+
+void testVintageTapeEcho()
+{
+    constexpr int delays[] = {6000, 8000, 12000, 18000, 24000, 36000, 48000, 84000};
+    for (int division = 0; division < 8; ++division)
+    {
+        const auto times = echoes(division, 511);
+        assert(times == std::vector<int>{delays[division]});
+    }
+    const auto freeTime = echoes(3, 512, false, true);
+    assert(freeTime == std::vector<int>{5424});
+    const auto stopped = echoes(3, 127, true, false, false);
+    assert(stopped == std::vector<int>{18000});
+    // Half a beat at 120 followed by half a beat at 60.
+    const auto changed = echoes(4, 257, true, true);
+    for (int t : changed)
+        std::printf("  tempo change: echo peak at sample %d\n", t);
+    assert(changed == std::vector<int>{36000});
+    for (int block : {127, 512})
+    {
+        const auto train = echoes(3, block, true, false, true, 4);
+        assert((train == std::vector<int>{18000, 36000, 54000, 72000}));
+    }
+}
+
+void testSpringReverb()
+{
+    Rig rig("spring-reverb.ttl");
+    rig.setParam("mix", 1.0f);
+    const auto silence = rig.play(0.1, 0, 0);
+    assert(peak(silence) == 0);
+    const auto note = rig.play(0.2, 440, 0.3f);
+    assert(rms(note, 0, 1200) == 0);
+    assert(rms(note, 2400, note.size()) > 0.02f);
+    const auto tail = rig.play(3, 0, 0);
+    const float early = rms(tail, 4800, 14400);
+    const float late = rms(tail, 120000, tail.size());
+    std::printf("  spring tail rms %.6f to %.6f\n", early, late);
+    assert(early > 0.001f && late < early * 0.01f);
+
+    Rig hot("spring-reverb.ttl");
+    hot.setParam("drive", 24);
+    hot.setParam("return_level", 12);
+    hot.setParam("size", 1.6f);
+    hot.setParam("feedback", 0.94f);
+    hot.setParam("damping", 0);
+    hot.setParam("low_cut", 60);
+    hot.setParam("high_cut", 9000);
+    hot.setParam("mix", 1);
+    const auto loud = hot.play(1, 440, 1);
+    assert(peak(loud) <= 0.9441f && peak(loud) > 0.2f);
+}
+
 void testSplitReverbLeavesTheLowBandDry()
 {
     Rig rig("split-reverb.ttl");
@@ -264,6 +374,8 @@ void testMultibandHoldsItsCeiling()
 
 int main()
 {
+    testVintageTapeEcho();
+    testSpringReverb();
     testSplitReverbLeavesTheLowBandDry();
     testSplitReverbRingsOnInTheHighBand();
     testSplitReverbRepeatsAndStaysUnderTheCeiling();

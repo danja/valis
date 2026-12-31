@@ -60,6 +60,8 @@ add_library(valis_core STATIC
   src/dsp/elements/Spectral.cpp
   src/dsp/elements/NamModel.cpp
   src/dsp/elements/Reverb.cpp
+  src/dsp/elements/SpringTank.cpp
+  src/dsp/elements/TapeEcho.cpp
   src/dsp/elements/Vocoder.cpp
   src/dsp/elements/ToneStack.cpp
   src/dsp/elements/Sampler.cpp

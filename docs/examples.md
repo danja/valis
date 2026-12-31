@@ -81,6 +81,12 @@ The [manual](manual/index.md) has case studies for some of them.
 - `vocal-enhancer.ttl`: a ladder filter, a saturator and a compressor on a voice.
   `vocal-enhancer-rig.ttl` is the test rig for it, with a signal generator,
   oscilloscopes and a spectrum analyser.
+- `spring-reverb.ttl` sends the wet signal through a [triode](https://en.wikipedia.org/wiki/Triode)
+  and three [dispersive springs](https://aes.org/publications/elibrary/elibrary-page/?id=13788).
+  Turn up Tube drive for more saturation. Tank size sets the time between reflections
+  and Feedback controls how much signal returns on each trip. Damping reduces treble
+  on each trip. Low cut filters the input to the driver and High cut filters the
+  return. Use Return level to balance the effect and set Mix to 1 on a send.
 - `split-reverb.ttl`: a reverb that leaves the low end alone. A crossover sends the
   band above 300 Hz to a feedback delay network reverb and passes the band below it
   dry. A slow `val:Drift` moves the room size, and a limiter holds the ceiling.
@@ -92,6 +98,13 @@ The [manual](manual/index.md) has case studies for some of them.
 - `noise-gate.ttl`: an envelope follower driving a `val:Expander`, with threshold, ratio and release as parameters.
 - `ducking.ttl`: sidechain ducking. The left input channel drives an envelope follower that turns down the right channel.
 - `bass-compressor.ttl`: 4 to 1 above -20 dB with a warmth knob that leaves quiet notes alone. The pattern for one knob that turns two gains opposite ways. Made by an LLM with `test_effect`.
+- `vintage-tape-echo.ttl` uses [tape echo](https://en.wikipedia.org/wiki/Tape_delay)
+  with saturation and two filters on every pass. Choose DAW for a musical interval
+  or Free for 40 to 2000 ms. The default dotted eighth is 375 ms at 120 bpm.
+  T means triplet and dot means dotted. Bar follows the host time signature up
+  to eight seconds. Repeats keep the timing of the original performance, including
+  offbeat hits. Set Wow and Flutter to zero for exact repeats. Feedback above 1
+  can sustain an echo. Set Mix to 1 for a send.
 - `tape-echo.ttl`: a tape echo whose dry sound is never touched, with repeats that darken and waver a little. The pattern for an insert effect. Made by an LLM with `test_effect`.
 - `stereo-chorus.ttl`: a slow, wide chorus for a clean guitar: a full-level dry sound and one moving copy a side, with the bass kept out of the copies. The pattern for a stereo effect with one set of knobs. Made by an LLM with `test_effect`.
 - `drum-bus-compressor.ttl`: 3 to 1 above -18 dB, with an attack that lets the front of each hit through. The simplest insert compressor here. Made by an LLM with `test_effect`.

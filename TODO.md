@@ -1,5 +1,7 @@
 ## Misc
 
+* Build a four-voice MIDI instrument inspired by the Lyra 8.
+
 * **Tuning, next steps** (`tune_mix`, `tune_circuit`; [measuring](docs/measuring.md#tuning-towards-a-figure)). Not heard: whether a mix it changed is better to a listener. Not done: knobs of one section
   of a song; tuning a part's circuit inside the mix; aims for `rangeLu`. The aims' steps (2 dB, a quarter of an octave) are a judgement. A mix of 158 s was tuned in 13 s (5 tries), and one of
   217 s with 18 stems took 56 s for 10 tries on a busy machine. Measuring a shorter stretch would be quicker, and has not been tried.

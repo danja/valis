@@ -1,0 +1,116 @@
+# circuits/spring-reverb.ttl
+#
+# A vintage three-spring reverb for guitar, keys and dub sends. Tube drive
+# softens peaks on the way into the tank. Shorten the tank for a quick splash
+# or raise feedback for a long metallic trail. Damping darkens the repeats,
+# while the high cut shapes the whole return. Set Mix to 1 for a send.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:spring-reverb#> .
+
+:spring a val:Circuit , trn:PluginProfile ;
+    rdfs:label "Vintage spring reverb" ;
+    trn:role trn:AudioEffect ;
+    trn:accepts trn:Audio ;
+    trn:produces trn:Audio ;
+    trn:genre "Effect", "Reverb", "Surf", "Dub" ;
+    val:element :in, :lowCut, :drive, :tube, :coupling, :tank, :highCut, :return, :blend, :limit, :out ;
+    val:arc :send, :preamp, :grid, :plate, :excite, :pickup, :tone, :wet, :dry, :sum, :output .
+
+:in a val:Input .
+:lowCut a val:Biquad ; val:mode 4 ; val:frequency 180.0 ; val:q 0.707 .
+:drive a val:Gain ; val:gain 9.0 .
+:tube a val:Triode ; val:mu 100.0 ; val:bias 0.0 .
+:coupling a val:Biquad ; val:mode 4 ; val:frequency 65.0 ; val:q 0.707 .
+:tank a val:SpringTank ; val:size 1.0 ; val:feedback 0.82 ; val:damping 0.4 .
+:highCut a val:Biquad ; val:mode 5 ; val:frequency 4600.0 ; val:q 0.707 .
+:return a val:Gain ; val:gain 1.0 .
+:blend a val:DryWet ; val:mix 0.32 .
+:limit a val:Limiter ; val:ceiling -0.5 .
+:out a val:Output .
+
+:send a val:Arc ;
+    val:from [ val:node :in ; val:port "out" ] ;
+    val:to   [ val:node :lowCut ; val:port "in" ] .
+:preamp a val:Arc ;
+    val:from [ val:node :lowCut ; val:port "out" ] ;
+    val:to   [ val:node :drive ; val:port "in" ] .
+:grid a val:Arc ;
+    val:from [ val:node :drive ; val:port "out" ] ;
+    val:to   [ val:node :tube ; val:port "in" ] .
+:plate a val:Arc ;
+    val:from [ val:node :tube ; val:port "out" ] ;
+    val:to   [ val:node :coupling ; val:port "in" ] .
+:excite a val:Arc ;
+    val:from [ val:node :coupling ; val:port "out" ] ;
+    val:to   [ val:node :tank ; val:port "in" ] .
+:pickup a val:Arc ;
+    val:from [ val:node :tank ; val:port "out" ] ;
+    val:to   [ val:node :highCut ; val:port "in" ] .
+:tone a val:Arc ;
+    val:from [ val:node :highCut ; val:port "out" ] ;
+    val:to   [ val:node :return ; val:port "in" ] .
+:wet a val:Arc ;
+    val:from [ val:node :return ; val:port "out" ] ;
+    val:to   [ val:node :blend ; val:port "wet" ] .
+:dry a val:Arc ;
+    val:from [ val:node :in ; val:port "out" ] ;
+    val:to   [ val:node :blend ; val:port "dry" ] .
+:sum a val:Arc ;
+    val:from [ val:node :blend ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+:output a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
+
+:p0 a val:Param ; val:slot 0 ;
+    val:target :lowCut ; val:property val:frequency ;
+    lv2:name "Low cut" ; lv2:symbol "low_cut" ;
+    lv2:minimum 60 ; lv2:maximum 700 ; units:unit units:hertz ;
+    val:section "Driver" .
+
+:p1 a val:Param ; val:slot 1 ;
+    val:target :drive ; val:property val:gain ;
+    lv2:name "Tube drive" ; lv2:symbol "drive" ;
+    lv2:minimum 0 ; lv2:maximum 24 ; units:unit units:db ;
+    val:section "Driver" .
+
+:p2 a val:Param ; val:slot 2 ;
+    val:target :tank ; val:property val:size ;
+    lv2:name "Tank size" ; lv2:symbol "size" ;
+    lv2:minimum 0.5 ; lv2:maximum 1.6 ;
+    val:section "Tank" .
+
+:p3 a val:Param ; val:slot 3 ;
+    val:target :tank ; val:property val:feedback ;
+    lv2:name "Feedback" ; lv2:symbol "feedback" ;
+    lv2:minimum 0 ; lv2:maximum 0.94 ;
+    val:section "Tank" .
+
+:p4 a val:Param ; val:slot 4 ;
+    val:target :tank ; val:property val:damping ;
+    lv2:name "Damping" ; lv2:symbol "damping" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Tank" .
+
+:p5 a val:Param ; val:slot 5 ;
+    val:target :highCut ; val:property val:frequency ;
+    lv2:name "High cut" ; lv2:symbol "high_cut" ;
+    lv2:minimum 1200 ; lv2:maximum 9000 ; units:unit units:hertz ;
+    val:section "Return" .
+
+:p6 a val:Param ; val:slot 6 ;
+    val:target :return ; val:property val:gain ;
+    lv2:name "Return level" ; lv2:symbol "return_level" ;
+    lv2:minimum -18 ; lv2:maximum 12 ; units:unit units:db ;
+    val:section "Return" .
+
+:p7 a val:Param ; val:slot 7 ;
+    val:target :blend ; val:property val:mix ;
+    lv2:name "Mix" ; lv2:symbol "mix" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Return" .

@@ -22,7 +22,7 @@ GROUPS = {
     "Distortion and shaping": "Tanh SoftSine SinArcTan HardClip AsymClip Diode DiodePair Fold Triode Tape Redux",
     "Dynamics": "Compressor Limiter Expander EnvelopeFollower",
     "Envelopes and modulation": "Envelope RateLevelEnvelope LFO Slew Vary SampleHold StepSequencer",
-    "Delay and reverb": "Delay UnitDelay BucketBrigade Reverb Convolver Chorus Flanger Phaser",
+    "Delay and reverb": "Delay UnitDelay BucketBrigade TapeEcho Reverb SpringTank Convolver Chorus Flanger Phaser",
     "Pitch and spectrum": "PitchShift FreqShifter OctaveDivider PitchTracker TimeStretch SpectralGate SpectralDelay Codec RingModulator",
     "Samples and grains": "Sampler SampleLoad GrainBuffer GrainCloud Granulator Partials NamModel",
     "MIDI and transport": "MidiPitch MidiVelocity MidiCC NoteGate NoteOut MidiInterval Transport Quantise",

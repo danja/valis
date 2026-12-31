@@ -33,6 +33,7 @@ set(VALIS_TESTS
   dsp/FMTest.cpp
   dsp/NamModelTest.cpp
   dsp/ReverbTest.cpp
+  dsp/SpringTankTest.cpp
   dsp/LimiterTest.cpp
   dsp/BiquadTest.cpp
   dsp/CrossoverTest.cpp

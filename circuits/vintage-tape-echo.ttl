@@ -1,0 +1,113 @@
+# circuits/vintage-tape-echo.ttl
+#
+# A tape echo for dub throws, guitar slapback and drifting repeats. Starts
+# on a dotted eighth at the DAW tempo. Switch to Free for milliseconds.
+# Each pass softens peaks and loses bass and treble. Raise feedback above
+# 1 for sustained echoes, or turn it down to clear the tape. Mix 1 is wet only.
+
+@prefix val:   <http://purl.org/stuff/valis/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix trn:   <http://purl.org/stuff/transmissions/> .
+@prefix :      <urn:valis:vintage-tape-echo#> .
+
+:machine a val:Circuit , trn:PluginProfile ;
+    rdfs:label "Vintage tape echo" ;
+    trn:role trn:AudioEffect ;
+    trn:accepts trn:Audio ;
+    trn:produces trn:Audio ;
+    trn:genre "Effect", "Delay", "Dub", "Rock" ;
+    val:element :in, :tape, :blend, :limit, :out ;
+    val:arc :record, :playback, :dry, :sum, :output .
+
+:in a val:Input .
+:tape a val:TapeEcho ;
+    val:sync 1 ;
+    val:division 3 ;
+    val:time 320 ;
+    val:feedback 0.52 ;
+    val:drive 9 ;
+    val:wow 0.32 ;
+    val:flutter 0.18 ;
+    val:lowCut 95 ;
+    val:hf 5200 .
+:blend a val:DryWet ; val:mix 0.32 .
+:limit a val:Limiter ; val:ceiling -0.5 .
+:out a val:Output .
+
+:record a val:Arc ;
+    val:from [ val:node :in ; val:port "out" ] ;
+    val:to   [ val:node :tape ; val:port "in" ] .
+:playback a val:Arc ;
+    val:from [ val:node :tape ; val:port "out" ] ;
+    val:to   [ val:node :blend ; val:port "wet" ] .
+:dry a val:Arc ;
+    val:from [ val:node :in ; val:port "out" ] ;
+    val:to   [ val:node :blend ; val:port "dry" ] .
+:sum a val:Arc ;
+    val:from [ val:node :blend ; val:port "out" ] ;
+    val:to   [ val:node :limit ; val:port "in" ] .
+:output a val:Arc ;
+    val:from [ val:node :limit ; val:port "out" ] ;
+    val:to   [ val:node :out ; val:port "in" ] .
+
+:p0 a val:Param ; val:slot 0 ;
+    val:target :tape ; val:property val:sync ;
+    lv2:name "Sync" ; lv2:symbol "sync" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Timing" .
+
+:p1 a val:Param ; val:slot 1 ;
+    val:target :tape ; val:property val:division ;
+    lv2:name "Division" ; lv2:symbol "division" ;
+    lv2:minimum 0 ; lv2:maximum 7 ;
+    val:section "Timing" .
+
+:p2 a val:Param ; val:slot 2 ;
+    val:target :tape ; val:property val:time ;
+    lv2:name "Free time" ; lv2:symbol "time" ;
+    lv2:minimum 40 ; lv2:maximum 2000 ; units:unit units:ms ;
+    val:section "Timing" .
+
+:p3 a val:Param ; val:slot 3 ;
+    val:target :tape ; val:property val:feedback ;
+    lv2:name "Feedback" ; lv2:symbol "feedback" ;
+    lv2:minimum 0 ; lv2:maximum 1.08 ;
+    val:section "Echo" .
+
+:p4 a val:Param ; val:slot 4 ;
+    val:target :tape ; val:property val:drive ;
+    lv2:name "Tape drive" ; lv2:symbol "drive" ;
+    lv2:minimum 0 ; lv2:maximum 30 ; units:unit units:db ;
+    val:section "Tape" .
+
+:p5 a val:Param ; val:slot 5 ;
+    val:target :tape ; val:property val:wow ;
+    lv2:name "Wow" ; lv2:symbol "wow" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Tape" .
+
+:p6 a val:Param ; val:slot 6 ;
+    val:target :tape ; val:property val:flutter ;
+    lv2:name "Flutter" ; lv2:symbol "flutter" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Tape" .
+
+:p7 a val:Param ; val:slot 7 ;
+    val:target :tape ; val:property val:lowCut ;
+    lv2:name "Low cut" ; lv2:symbol "low_cut" ;
+    lv2:minimum 20 ; lv2:maximum 600 ; units:unit units:hz ;
+    val:section "Tone" .
+
+:p8 a val:Param ; val:slot 8 ;
+    val:target :tape ; val:property val:hf ;
+    lv2:name "High cut" ; lv2:symbol "high_cut" ;
+    lv2:minimum 1000 ; lv2:maximum 16000 ; units:unit units:hz ;
+    val:section "Tone" .
+
+:p9 a val:Param ; val:slot 9 ;
+    val:target :blend ; val:property val:mix ;
+    lv2:name "Mix" ; lv2:symbol "mix" ;
+    lv2:minimum 0 ; lv2:maximum 1 ;
+    val:section "Echo" .

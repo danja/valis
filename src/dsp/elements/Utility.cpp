@@ -1085,6 +1085,8 @@ void registerGranular(ElementRegistry&);
 void registerSpectralElements(ElementRegistry&);
 void registerNam(ElementRegistry&);
 void registerReverb(ElementRegistry&);
+void registerSpringTank(ElementRegistry&);
+void registerTapeEcho(ElementRegistry&);
 void registerVocoder(ElementRegistry&);
 void registerToneStack(ElementRegistry&);
 void registerSampler(ElementRegistry&);
@@ -1110,6 +1112,8 @@ ElementRegistry makeDefaultRegistry()
     registerSpectralElements(registry);
     registerNam(registry);
     registerReverb(registry);
+    registerSpringTank(registry);
+    registerTapeEcho(registry);
     registerVocoder(registry);
     registerToneStack(registry);
     registerSampler(registry);

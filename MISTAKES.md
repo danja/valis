@@ -3,6 +3,16 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## Timing a repeat by its first audible sample
+
+**What happened.** The tape echo test reported a repeat one sample early when the tempo halved.
+
+**Root cause.** The test timed the first sample above a threshold. At half speed,
+[linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation) put half
+the peak at sample 35999 and the full peak at the expected sample 36000.
+
+**Prevention.** Count the individual echoes and check the position of each peak in the impulse response.
+
 ## A spectrum of 64 frames, whatever the length
 
 **What happened.** The spectrum in `measure` came from about 64 frames spread over the file. For a stem that plays now and then it described whichever hits the frames fell on: the centroid of one read 2,439 Hz, and is
