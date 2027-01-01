@@ -145,7 +145,20 @@ Everything here is measured, not heard. Each wants a person with ears, then a ch
   and a verdict; then a realness score (real recording or synthesised) on the same CLAP features.
 * **Make the harp, violins, trumpets and shakers sound like themselves.** `valis_shot is` hears the harp as a piano
   (53%), the violins as an electric organ (47%), the trumpets as a synthesizer preset (60%) and the shakers as congas
-  (62%); the guitars and congas pass (`docs/shot.md`). Rerun `is` after each change.
+  (62%); the guitars and congas pass (`docs/shot.md`). Rerun `is` after each change. Those figures are for whole stems, rests included.
+  By the loudest ten seconds (`val:soundsLike`, 1 January 2027) the violins of Plaza Wobble pass (81%) and its trumpets do not (2%, taken for a
+  flute); in The Dial 2 the harp is taken for a nylon guitar, and the flute (0%) and clarinet (4%) for a synthesizer preset. The cause is not looked at.
+* **Drumform, perhaps, as an associated project** ([drumform](https://github.com/sebastienlarivee/drumform), looked at 1 January 2027, when it was
+  two days old; left for now because of its size). It makes drum one-shots as WAV files from a phrase, which `val:Sampler` plays as they are. It would
+  stay a separate tool: Python 3.11 or 3.12 and PyTorch (about 920 MB installed) and a 511 MB model. Not run here: 8 hits from its public demo were
+  measured, not heard, and `valis-shot is` took each for the drum asked for. To know before starting:
+  * A hit starts 5 to 6 ms into its file; `start=0.0058` in the sampler table brings that to 0.2 ms. Every hit peaks at 0.8, so a kit's balance is set by `gain`.
+  * Another seed with the same controls is another drum (7 to 12 dB apart, where a recorded snare was 9 dB away), so it gives no round robin. Not tried: the
+    same seed with a darker tone as a soft velocity layer; the speed on a CPU; a CUDA 12.8 build of PyTorch, which an RTX 50 card probably needs.
+  * The code and weights are MIT, but the training sounds are private and the author does not promise output that is clear of rights. Keep its hits out of
+    `audio/`, which is CC0, and say in a release which sounds are generated.
+  * First step, if taken up: a script that renders a list of phrases, trims them, checks each with `is`, and writes the WAVs, a `.json` for each (phrase,
+    seed, model version) and a kit circuit.
 
 ## New instruments
 

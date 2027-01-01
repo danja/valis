@@ -1929,14 +1929,20 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
 
 namespace {
 
-/// What the stems were taken for, as build_song tells it; void when no stem says what it should be.
+/// What the stems were taken for, as build_song tells it: only the names of those that passed, to keep the reply short. Void when no
+/// stem says what it should be.
 juce::var soundsOf(const SongHearing& hearing)
 {
     if (hearing.heard.empty() && hearing.notHeard.empty())
         return {};
-    juce::Array<juce::var> heard, notHeard;
+    juce::Array<juce::var> yes, doubtful, notHeard;
     for (const auto& h : hearing.heard)
     {
+        if (h.verdict == "yes")
+        {
+            yes.add(juce::String(h.name));
+            continue;
+        }
         auto* o = new juce::DynamicObject();
         o->setProperty("part", juce::String(h.name));
         o->setProperty("asked", juce::String::fromUTF8(h.asked.c_str()));
@@ -1944,12 +1950,13 @@ juce::var soundsOf(const SongHearing& hearing)
         o->setProperty("share", h.share);
         if (h.closest != h.asked)
             o->setProperty("closest", juce::String::fromUTF8(h.closest.c_str()));
-        heard.add(juce::var(o));
+        doubtful.add(juce::var(o));
     }
     for (const auto& name : hearing.notHeard)
         notHeard.add(juce::String(name));
     auto* root = new juce::DynamicObject();
-    root->setProperty("heard", heard);
+    root->setProperty("yes", yes);
+    root->setProperty("doubtful", doubtful);
     if (! notHeard.isEmpty())
     {
         root->setProperty("notHeard", notHeard);

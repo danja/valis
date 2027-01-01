@@ -358,3 +358,14 @@ printed the per-bar rms, which showed bars 53 to 56 silent while the pattern was
 **Prevention.** A pattern's `val:bars` must be the length of the material it holds, not the length of the section phrase it is played
 in; a long phrase is made by a longer table, or by `val:every` with a shorter pattern. After scoring, read the per-bar rms of every
 part across one cycle of its longest pattern: a bar with notes and no sound is a fault (`stems` reports it, and prints the bars).
+
+## The neural ears heard treble that had been folded down
+
+**What happened.** On 1 January 2027 `valis-shot listen` was compared with the same files low-passed before they were brought to 16 kHz for AST. Of
+37 sounds, 6 had a label that moved by more than 0.1. A stem of radio static scored 0.04 for "Static".
+
+**Root cause.** `resampleLinear` went down to 16 kHz by linear interpolation with no low-pass, so everything above 8 kHz folded into the band the
+model hears. Its test used one 100 Hz tone and checked only the length of the result.
+
+**Prevention.** `resample` low-passes on the way down (windowed sinc). `tests/shot/FrontendTest.cpp` checks that tones below the new Nyquist
+frequency keep their level and tones above it are at least 50 dB down, from 44.1, 48 and 96 kHz. Test a rate change with a tone it must remove.

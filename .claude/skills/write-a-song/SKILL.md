@@ -53,8 +53,9 @@ written to a new version each time and never replaces one.
 8. **Effects on a stem** are circuits fed with `-i`: `speaker-room.ttl`, `reverb-return.ttl`. Mix the send at
    half level before writing the file, so the sum cannot clip.
 9. **Check every stem before mixing.** `valis-song build` (`build_song`) scores, renders what changed, and does the checks of this step in one. Separately: run `check_stems` (`valis-song stems`), which reports silence where the score has notes, clipping and NaN, bar by bar.
-   Then ask `valis_shot is stem.wav "a harp"` (the `hear-a-sound` skill) for each pitched or struck part: a stem that comes
-   out as a synthesizer preset, or as the wrong instrument, is worth fixing before the mix.
+   Give each part that imitates an instrument a `val:soundsLike "a harp"` in `song.ttl`, and the build says under `sounds` whether its stem is
+   taken for that (`docs/songs.md`, Listening to the stems). One that comes out as a synthesizer preset, or as the wrong instrument, is worth
+   fixing before the mix. `valis_shot is stem.wav "a harp"` (the `hear-a-sound` skill) asks the same of a whole file.
    Check tuning of any pitched part (see the `test-an-instrument` skill). Check `isnan`.
    Then check it as music: `valis-song quality song.ttl --arc` (or `check_song`) says which joins between sections are flat, which parts are
    covered and by what, and what never changes. Act on each hint in the score or the arrangement, or say why it is meant. Run it

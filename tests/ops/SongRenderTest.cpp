@@ -620,15 +620,15 @@ void testABuildSaysWhatItsStemsAreTakenFor()
     std::string reason;
     if (shotCanListen(reason))
     {
-        assert(sounds["heard"].size() == 2 && ! sounds.hasProperty("notHeard"));
-        assert(sounds["heard"][0]["part"].toString() == "lead" && sounds["heard"][0]["asked"].toString() == "a pure sine tone");
-        const auto pad = sounds["heard"][1];
+        assert(sounds["yes"].size() + sounds["doubtful"].size() == 2 && ! sounds.hasProperty("notHeard"));
+        const auto pad = sounds["doubtful"][sounds["doubtful"].size() - 1];
+        assert(pad["part"].toString() == "pad" && pad["asked"].toString() == "a dog barking");
         std::printf("  %s\n", juce::JSON::toString(sounds, true).toRawUTF8());
         assert(pad["verdict"].toString() == "no" && pad["closest"].toString().isNotEmpty() && pad["closest"].toString() != "a dog barking");
     }
     else
     {
-        assert(sounds["heard"].size() == 0 && sounds["notHeard"].size() == 2 && sounds["why"].toString().isNotEmpty());
+        assert(sounds["yes"].size() == 0 && sounds["doubtful"].size() == 0 && sounds["notHeard"].size() == 2 && sounds["why"].toString().isNotEmpty());
         std::printf("  not heard: %s\n", sounds["why"].toString().toRawUTF8());
     }
 

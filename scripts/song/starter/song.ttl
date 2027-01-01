@@ -26,8 +26,9 @@
 :chorus-2 a val:Section ; val:index 5 ; val:bars 8 ; val:level 1 .
 :outro    a val:Section ; val:index 6 ; val:bars 4 ; val:level 2 .
 
-# Parts: no part may have the name of a section. The level is the loudness of the part where it plays, in dB.
-:kit  a val:Part ; val:index 1 ; val:circuit "circuits/drum-machine.ttl"   ; val:level -20 ; val:pan 0 ; val:highpass 35 .
+# Parts: no part may have the name of a section. The level is the loudness of the part where it plays, in dB. val:soundsLike says in a few words
+# what a part should be taken for ("a flute"), and build_song listens whether it is. Leave it out for a synthesizer that imitates nothing.
+:kit  a val:Part ; val:index 1 ; val:soundsLike "a drum kit" ; val:circuit "circuits/drum-machine.ttl"   ; val:level -20 ; val:pan 0 ; val:highpass 35 .
 :bass a val:Part ; val:index 2 ; val:circuit "circuits/dub-bass.ttl"       ; val:level -21 ; val:pan 0 ; val:highpass 30 .
 :pad  a val:Part ; val:index 3 ; val:circuit "circuits/quadra-strings.ttl" ; val:level -29 ; val:pan -0.2 ; val:highpass 180 .
 :keys a val:Part ; val:index 4 ; val:circuit "circuits/dx7-epiano.ttl"     ; val:level -25 ; val:pan 0.3 ; val:highpass 150 .

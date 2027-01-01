@@ -59,6 +59,9 @@ synthesizer preset, noise, a sine) and answers:
  "closest":[{"sentence":"a synthesizer keyboard preset","share":0.600},{"sentence":"a trumpet","share":0.196}, ...]}
 ```
 
+The whole file is heard, rests included. For a part that rests for much of a song, `val:soundsLike` in the song file is the better question, since
+`build_song` then judges the loudest ten seconds (see [songs](songs.md)).
+
 `verdict` is yes at a share of 0.5 or more, maybe from 0.2, else no. Those cut-offs are a judgement. The useful part
 is `closest`: what the sound was mistaken for. A synthetic-sounding instrument shows up as a synthesizer preset.
 

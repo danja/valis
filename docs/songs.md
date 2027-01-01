@@ -52,6 +52,7 @@ the command line tool `valis-song` all use. A score script reads it from Python 
 | `val:midi` | Return | MIDI file played into the return's circuit as well as the source stem (for a Leslie speed switch, say) | none |
 | `val:silent` | Part | `true` renders the part but leaves it out of the mix | false |
 | `val:recorded` | Part | `true` for a part made elsewhere: no `val:circuit` or MIDI, not rendered; `wavs/NAME.wav` must already exist | false |
+| `val:soundsLike` | Part, Return | What the stem should be taken for, in a few words, such as `"a flute"`. `build_song` listens whether it is (see Listening to the stems below) | none |
 | `val:plugin` | Part | A Downspout plugin, by its catalog id (`sam`), that plays the part in Reaper. The part is then recorded too, and a `val:circuit` on it is an effect after the plugin | none |
 | `val:pluginSetting` | Part | `NAME=VALUE`, one per setting: a state key or parameter symbol of the plugin. A parameter takes a number, one of its value labels or true/false | none |
 | `val:pluginSettingFile` | Part | `NAME=FILE`: as `val:pluginSetting`, with the text of FILE (relative to the song file) as the value | none |
@@ -289,6 +290,14 @@ notes, and ends with the brief report of `check_song`, with the sections' levels
 length or, for a circuit that plays `samples/`, a file there is different, or if its wav is missing or something else wrote it. What each stem was made from is kept
 in `wavs/.rendered.json`. An update of Valis itself is not noticed: use `--all` after one. A build stops at the first thing wrong and names it. Over MCP it starts no
 new render after a minute, replies `unfinished` with the parts `left`, and goes on from there when called again.
+
+**Listening to the stems.** A part that imitates something says what with `val:soundsLike "a flute"`. A build then asks a neural model
+([CLAP](https://github.com/LAION-AI/CLAP), see [valis-shot](shot.md)) whether the loudest ten seconds of the stem are that, against twenty common rivals, and
+puts the answers under `sounds`: `yes` names the parts that are taken for it, and `doubtful` gives the others a verdict (`maybe` or `no`), a share and
+`closest`, what the stem was taken for instead. Only the loudest ten seconds are heard because a part rests for much of a song, and silence sways the model:
+on 16 stems of three songs, whole stems gave 5 yes, 5 maybe and 6 no, and the loudest ten seconds 9, 2 and 5 (1 January 2027). An answer is a hint and never
+stops a build. Leave the property out for a synthesizer sound that imitates nothing. It needs the models of `scripts/shot/fetch-models.sh`; without them
+`notHeard` names the parts and `why` gives the reason. Ten stems take about four seconds.
 
 **Render.** A part is its circuit played by its MIDI file at the song's tempo with the transport rolling, for the length of
 the song plus its tail. A return is its source part's wav played through the return's circuit. Each stem is a private copy of
