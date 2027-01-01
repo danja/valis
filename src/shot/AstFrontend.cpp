@@ -38,18 +38,51 @@ std::vector<std::vector<double>> kaldiBank()
 
 }  // namespace
 
-std::vector<float> resampleLinear(const std::vector<float>& x, double fromRate, double toRate)
+std::vector<float> resample(const std::vector<float>& x, double fromRate, double toRate)
 {
     if (x.empty() || std::equal_to<>{}(fromRate, toRate))
         return x;
     const std::size_t n = static_cast<std::size_t>(static_cast<double>(x.size()) * toRate / fromRate);
     std::vector<float> out(n);
+    if (toRate > fromRate)
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const double pos = static_cast<double>(i) * fromRate / toRate;
+            const std::size_t j = std::min(static_cast<std::size_t>(pos), x.size() - 1), k = std::min(j + 1, x.size() - 1);
+            const double frac = pos - static_cast<double>(j);
+            out[i] = static_cast<float>(x[j] * (1.0 - frac) + x[k] * frac);
+        }
+        return out;
+    }
+
+    // A Hann-windowed sinc with its corner just under the new Nyquist frequency, tabulated at kSteps points per input sample.
+    constexpr int kZeros = 24, kSteps = 64;
+    const double corner = 0.94 * toRate / fromRate;     // as a fraction of the old Nyquist frequency
+    const long half = static_cast<long>(std::ceil(kZeros / corner));
+    std::vector<float> kernel(static_cast<std::size_t>((half + 1) * kSteps) + 1, 0.0f);
+    for (std::size_t i = 0; i < kernel.size(); ++i)
+    {
+        const double t = static_cast<double>(i) / kSteps;
+        if (t >= static_cast<double>(half))
+            break;
+        const double phase = kPi * corner * t;
+        kernel[i] = static_cast<float>((i == 0 ? 1.0 : std::sin(phase) / phase) * (0.5 + 0.5 * std::cos(kPi * t / static_cast<double>(half))));
+    }
+    const long last = static_cast<long>(x.size()) - 1;
     for (std::size_t i = 0; i < n; ++i)
     {
         const double pos = static_cast<double>(i) * fromRate / toRate;
-        const std::size_t j = std::min(static_cast<std::size_t>(pos), x.size() - 1), k = std::min(j + 1, x.size() - 1);
-        const double frac = pos - static_cast<double>(j);
-        out[i] = static_cast<float>(x[j] * (1.0 - frac) + x[k] * frac);
+        const long centre = static_cast<long>(pos);
+        double sum = 0.0, weight = 0.0;
+        for (long k = centre - half + 1; k <= centre + half; ++k)
+        {
+            const double w = kernel[static_cast<std::size_t>(std::lround(std::abs(pos - static_cast<double>(k)) * kSteps))];
+            weight += w;
+            if (k >= 0 && k <= last)
+                sum += w * x[static_cast<std::size_t>(k)];
+        }
+        out[i] = static_cast<float>(sum / weight);
     }
     return out;
 }

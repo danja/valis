@@ -403,7 +403,8 @@ public:
     /// Score, render and check in one step: plays the score if the song has one, renders the parts that changed since they were last rendered here (all of them
     /// with `all`), and then does checkSongStems and songQuality with the sections' levels, in brief. Stops with the reason at the first of these that finds a problem.
     /// After `seconds` it starts no more renders and replies with the parts `left`; calling it again goes on from there, so a caller that cannot wait long can
-    /// still build a long song. `save` and `compare` are songQuality's.
+    /// still build a long song. `save` and `compare` are songQuality's. `sounds` in the reply says whether each stem with a val:soundsLike is taken for that
+    /// (see SongHearing.h); it stops nothing, and without the neural models it gives the reason instead.
     OpResult buildSong(const std::string& path, const std::string& save = {}, const std::string& compare = {}, bool all = false, int workers = 3,
                        double seconds = 1.0e9) const;
 

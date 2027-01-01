@@ -361,6 +361,9 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
                 if (section.id == stem.id)
                     r.fail(kind + stem.name + " has the same name as a section, so their val:level and val:index are mixed up; rename one", stem.id);
             stem.circuit = r.text(p, vocab::song::circuit);
+            stem.soundsLike = r.text(p, vocab::song::soundsLike);
+            if (stem.soundsLike.find_first_not_of(" \t\r\n") == std::string::npos && store.object(p, vocab::song::soundsLike))
+                r.fail(kind + stem.name + " has an empty val:soundsLike; say what it is in a few words, as in \"a flute\", or leave it out", stem.id);
             if (const auto recorded = store.object(p, vocab::song::recorded))
             {
                 const std::string v(recorded.string());

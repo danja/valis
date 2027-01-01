@@ -42,7 +42,7 @@ std::vector<std::string> names(Ort::Session& session, bool inputs)
 
 std::vector<float> mono48k(const std::vector<float>& mono, double rate)
 {
-    return std::equal_to<>{}(rate, kClapRate) ? mono : resampleLinear(mono, rate, kClapRate);
+    return std::equal_to<>{}(rate, kClapRate) ? mono : resample(mono, rate, kClapRate);
 }
 
 }  // namespace
@@ -224,7 +224,7 @@ std::vector<AudioTag> NeuralEars::tags(const std::vector<float>& mono, double ra
 {
     if (! hasAst() || mono.empty())
         return {};
-    const auto fbank = astFilterbank(resampleLinear(mono, rate, kAstRate));
+    const auto fbank = astFilterbank(resample(mono, rate, kAstRate));
     Ort::MemoryInfo memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
     const std::array<int64_t, 3> shape{1, kAstFrames, kAstMels};
     const char* inputName = impl->astIn.front().c_str();

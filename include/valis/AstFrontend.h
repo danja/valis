@@ -17,7 +17,8 @@ constexpr int kAstMels = 128;
 /// kAstFrames x kAstMels values, frame-major, from mono audio at kAstRate.
 std::vector<float> astFilterbank(const std::vector<float>& mono16k);
 
-/// Linear-interpolated resampling to another rate; enough for a measurement front end.
-std::vector<float> resampleLinear(const std::vector<float>& x, double fromRate, double toRate);
+/// Another sample rate, good enough for a measurement front end: linear interpolation going up, and a low-pass going down, without
+/// which what lies above the new Nyquist frequency would fold into what the model hears.
+std::vector<float> resample(const std::vector<float>& x, double fromRate, double toRate);
 
 }  // namespace valis

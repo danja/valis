@@ -96,7 +96,42 @@ void testAstFilterbank()
         assert(band > last);
         last = band;
     }
-    assert(resampleLinear(tone(100.0, 48000, 1.0), 48000, 16000).size() == 16000);
+}
+
+/// The level of the middle of a sound, clear of its edges.
+double middleRms(const std::vector<float>& x)
+{
+    double sum = 0.0;
+    const std::size_t from = x.size() / 4, to = x.size() * 3 / 4;
+    for (std::size_t i = from; i < to; ++i)
+        sum += static_cast<double>(x[i]) * x[i];
+    return std::sqrt(sum / static_cast<double>(to - from));
+}
+
+/// What the lower rate can hold comes through at its level, and what it cannot is gone and not folded back.
+void testResample()
+{
+    for (double rate : {44100.0, 48000.0, 96000.0})
+    {
+        for (double hz : {100.0, 1000.0, 6500.0})
+        {
+            const auto y = resample(tone(hz, rate, 1.0), rate, kAstRate);
+            const double db = 20.0 * std::log10(middleRms(y) / (0.5 / std::sqrt(2.0)));
+            std::printf("  resample: %.0f to 16000, %.0f Hz comes through at %.3f dB\n", rate, hz, db);
+            assert(y.size() == 16000 && std::abs(db) < 0.1);
+        }
+        for (double hz : {9000.0, 12000.0, 15000.0, 20000.0})
+        {
+            const double db = 20.0 * std::log10(middleRms(resample(tone(hz, rate, 1.0), rate, kAstRate)) / (0.5 / std::sqrt(2.0)) + 1.0e-9);
+            std::printf("  resample: %.0f to 16000, %.0f Hz is at %.1f dB\n", rate, hz, db);
+            assert(db < -50.0);
+        }
+    }
+    const auto up = resample(tone(1000.0, 24000, 1.0), 24000, 48000);
+    assert(up.size() == 48000 && std::abs(20.0 * std::log10(middleRms(up) / (0.5 / std::sqrt(2.0)))) < 0.1);
+    assert(resample({}, 48000, kAstRate).empty());
+    assert(resample(std::vector<float>(10, 1.0f), 48000, 48000).size() == 10);
+    assert(resample(std::vector<float>(10, 1.0f), 48000, kAstRate).size() == 3);    // shorter than the filter
 }
 
 void testTokenizer()
@@ -128,6 +163,7 @@ int main()
     testClapPadding();
     testClapLogMel();
     testAstFilterbank();
+    testResample();
     testTokenizer();
     std::printf("FrontendTest PASSED\n");
     return 0;

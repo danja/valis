@@ -37,8 +37,9 @@ ShotResult shotListen(const std::string& path, const std::vector<std::string>& q
 /// The one-question form of listen: is this sound "a trumpet"? The sentence is scored against twenty common rivals
 /// (other instruments, a synthesizer preset, noise, a sine), and the answer is a verdict (yes at a share of 0.5 or
 /// more, maybe from 0.2, else no), the share, the sentence's rank among all of them and the three closest sentences.
-/// Needs the same models as listen.
-ShotResult shotIs(const std::string& path, const std::string& sentence);
+/// Needs the same models as listen. The answer is for the whole file, rests included; `loudestOnly` hears only its loudest ten
+/// seconds, which is the fairer question for a stem that rests for much of a song.
+ShotResult shotIs(const std::string& path, const std::string& sentence, bool loudestOnly = false);
 
 /// The sound files below the folders that are nearest a sentence ("a metallic groan, slow") or another file; give one of the two. Hears the first
 /// minute of each file once and keeps what it heard in soundCacheDirectory() (see SoundIndex.h). `budgetSeconds` as there. Needs CLAP, as shotIs does.

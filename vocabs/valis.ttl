@@ -429,6 +429,8 @@ val:tonality    a rdf:Property ; rdfs:domain val:Song ; rdfs:range xsd:string ;
     rdfs:comment "The song's key, a note name then a scale (\"D minor\"); plugin parts are set to it." .
 val:silent      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:recorded    a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
+val:soundsLike  a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
+    rdfs:comment "What the stem should be taken for, in a few words: \"a flute\". build_song listens to its loudest ten seconds and says whether it is. Leave it out for a synthesizer sound that imitates nothing." .
 val:plugin      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
     rdfs:comment "A Downspout plugin, by its catalog id (docs/catalog.json in the downspout repository), that plays the part in Reaper. The part is then not rendered by Valis." .
 val:pluginSetting a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;

@@ -155,6 +155,7 @@ namespace song {
   inline const std::string follows     = std::string(VAL) + "follows";
   inline const std::string silent      = std::string(VAL) + "silent";
   inline const std::string recorded    = std::string(VAL) + "recorded";
+  inline const std::string soundsLike  = std::string(VAL) + "soundsLike";
   inline const std::string plugin      = std::string(VAL) + "plugin";
   inline const std::string pluginSetting     = std::string(VAL) + "pluginSetting";
   inline const std::string pluginSettingFile = std::string(VAL) + "pluginSettingFile";

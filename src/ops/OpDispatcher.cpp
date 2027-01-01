@@ -17,6 +17,7 @@
 #include "valis/ScoreCheck.h"
 #include "valis/ScoreWrite.h"
 #include "valis/SongBuild.h"
+#include "valis/SongHearing.h"
 #include "valis/SongCheck.h"
 #include "valis/SongQuality.h"
 #include "valis/SongMix.h"
@@ -1748,6 +1749,8 @@ OpResult OpDispatcher::readSong(const std::string& path) const
             o->setProperty("follows", juce::String(s.follows));
         if (s.silent)
             o->setProperty("silent", true);
+        if (! s.soundsLike.empty())
+            o->setProperty("soundsLike", juce::String::fromUTF8(s.soundsLike.c_str()));
         if (s.isReturn)
         {
             o->setProperty("source", juce::String(s.source));
@@ -1924,6 +1927,39 @@ OpResult OpDispatcher::checkSongStems(const std::string& path, const std::string
     return OpResult::success(json);
 }
 
+namespace {
+
+/// What the stems were taken for, as build_song tells it; void when no stem says what it should be.
+juce::var soundsOf(const SongHearing& hearing)
+{
+    if (hearing.heard.empty() && hearing.notHeard.empty())
+        return {};
+    juce::Array<juce::var> heard, notHeard;
+    for (const auto& h : hearing.heard)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty("part", juce::String(h.name));
+        o->setProperty("asked", juce::String::fromUTF8(h.asked.c_str()));
+        o->setProperty("verdict", juce::String(h.verdict));
+        o->setProperty("share", h.share);
+        if (h.closest != h.asked)
+            o->setProperty("closest", juce::String::fromUTF8(h.closest.c_str()));
+        heard.add(juce::var(o));
+    }
+    for (const auto& name : hearing.notHeard)
+        notHeard.add(juce::String(name));
+    auto* root = new juce::DynamicObject();
+    root->setProperty("heard", heard);
+    if (! notHeard.isEmpty())
+    {
+        root->setProperty("notHeard", notHeard);
+        root->setProperty("why", juce::String::fromUTF8(hearing.why.c_str()));
+    }
+    return juce::var(root);
+}
+
+} // namespace
+
 OpResult OpDispatcher::buildSong(const std::string& path, const std::string& save, const std::string& compare, bool all, int workers, double seconds) const
 {
     const auto began = juce::Time::getMillisecondCounterHiRes();
@@ -2018,6 +2054,9 @@ OpResult OpDispatcher::buildSong(const std::string& path, const std::string& sav
         warnings.add(juce::String(unheard));
     if (! warnings.isEmpty())
         root->setProperty("warnings", warnings);
+    // Before the report, which is long: an agent may keep only the start of a reply.
+    if (const auto sounds = soundsOf(hearStems(song, wavs, std::max(15.0, seconds - spent()))); ! sounds.isVoid())
+        root->setProperty("sounds", sounds);
     const auto report = juce::JSON::parse(juce::String::fromUTF8(quality.value.c_str()));
     for (const auto& property : report.getDynamicObject()->getProperties())
         root->setProperty(property.name, property.value);

@@ -46,6 +46,7 @@ struct SongStem
     bool        recorded = false; ///< a part whose wavs/NAME.wav is made elsewhere (a voice rendered in a host): no circuit, no MIDI, not rendered
     std::string plugin;         ///< a Downspout plugin's catalog id that plays the part in Reaper; the part is then recorded too
     std::vector<PluginSetting> pluginSettings;     ///< val:pluginSetting, then val:pluginSettingFile, each in the file's order
+    std::string soundsLike;     ///< what the stem should be taken for, in a few words ("a flute"); empty if it does not say
     double level = -20.0;       ///< dB of the stem's playing rms
     double pan = 0.0;           ///< -1 to 1
     double highpass = 0.0;      ///< Hz, 0 for none

@@ -110,6 +110,7 @@ add_library(valis_core STATIC
   src/ops/ScoreFill.cpp
   src/ops/ScoreCheck.cpp
   src/ops/SongCheck.cpp
+  src/ops/SongHearing.cpp
   src/ops/SongQuality.cpp
   src/ops/SongBuild.cpp
   src/ops/SongReaper.cpp

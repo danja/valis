@@ -9,6 +9,8 @@
 #include "valis/KnobMoves.h"
 #include "valis/Ontology.h"
 #include "valis/Ops.h"
+#include "valis/ShotReport.h"
+#include "valis/SongHearing.h"
 #include "valis/TurtleStore.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -592,6 +594,57 @@ void testABuildRendersOnlyWhatChanged()
     assert(build() == "pad");
 }
 
+/// A part that says what it should sound like is listened to, or the reply says why it was not; neither stops the build.
+void testABuildSaysWhatItsStemsAreTakenFor()
+{
+    Rig rig;
+    writeText(rig.directory.getChildFile("jiggy/bin/song-check.js"), "console.log('{\"hints\": []}')");
+    setenv("JIGGY_DIR", rig.directory.getChildFile("jiggy").getFullPathName().toRawUTF8(), 1);
+    writeScore(rig);
+    const auto build = [&](const juce::String& song)
+    {
+        writeText(rig.directory.getChildFile("song.ttl"), song.toStdString());
+        const auto result = rig.ops().buildSong(rig.song(), {}, {}, false, 2);
+        assert(result.ok);
+        return juce::JSON::parse(juce::String(result.value));
+    };
+    const juce::String plain(songText());
+    assert(! build(plain).hasProperty("sounds"));
+
+    const auto asking = plain.replace(":lead a val:Part ;", ":lead a val:Part ; val:soundsLike \"a pure sine tone\" ;")
+                             .replace(":pad  a val:Part ;", ":pad  a val:Part ; val:soundsLike \"a dog barking\" ;");
+    assert(asking.contains("a pure sine tone") && asking.contains("a dog barking"));
+    const auto reply = build(asking);
+    assert(reply["rendered"].size() == 0 && reply.hasProperty("hints"));        // a sentence renders nothing again
+    const auto sounds = reply["sounds"];
+    std::string reason;
+    if (shotCanListen(reason))
+    {
+        assert(sounds["heard"].size() == 2 && ! sounds.hasProperty("notHeard"));
+        assert(sounds["heard"][0]["part"].toString() == "lead" && sounds["heard"][0]["asked"].toString() == "a pure sine tone");
+        const auto pad = sounds["heard"][1];
+        std::printf("  %s\n", juce::JSON::toString(sounds, true).toRawUTF8());
+        assert(pad["verdict"].toString() == "no" && pad["closest"].toString().isNotEmpty() && pad["closest"].toString() != "a dog barking");
+    }
+    else
+    {
+        assert(sounds["heard"].size() == 0 && sounds["notHeard"].size() == 2 && sounds["why"].toString().isNotEmpty());
+        std::printf("  not heard: %s\n", sounds["why"].toString().toRawUTF8());
+    }
+
+    // Out of time, no stem is begun and both are named.
+    rdf::TurtleStore store;
+    std::vector<Diagnostic> diagnostics;
+    std::vector<rdf::ParseError> errors;
+    const bool parsed = store.parse(asking.toStdString(), "urn:test:asking", errors);
+    assert(parsed);
+    Song song;
+    const bool read = Song::read(store, song, diagnostics);
+    assert(read);
+    const auto late = hearStems(song, rig.directory.getChildFile("wavs").getFullPathName().toStdString(), 0.0);
+    assert(late.heard.empty() && late.notHeard.size() == 2 && ! late.why.empty());
+}
+
 void testABuildStopsAtWhatIsWrong()
 {
     Rig rig;
@@ -744,6 +797,7 @@ int main()
     testAClashIsWarnedOfUnlessTheCircuitGivesTheKeyASound();
     testTheBriefStemCheckLeavesOutTheBars();
     testABuildRendersOnlyWhatChanged();
+    testABuildSaysWhatItsStemsAreTakenFor();
     testABuildStopsAtWhatIsWrong();
     testAMoveIsHeardWhereTheSongSays();
     testKnobLanes();

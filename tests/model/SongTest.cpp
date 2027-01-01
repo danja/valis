@@ -203,6 +203,16 @@ int main()
     assert(fails(":s a val:Song ; val:tempo 100 ; val:hasPart :p .\n:p a val:Part ; val:circuit \"c.ttl\" .",
                  "no sections"));
 
+    // What a part should be taken for: read as given, none unless said, and refused when empty.
+    {
+        Song with;
+        std::vector<Diagnostic> none;
+        const bool ok = read(without(":bass a val:Part ;", ":bass a val:Part ; val:soundsLike \"a bass guitar\" ;"), with, none);
+        assert(ok && with.findStem("bass")->soundsLike == "a bass guitar" && with.findStem("kit")->soundsLike.empty());
+        assert(fails(without(":bass a val:Part ;", ":bass a val:Part ; val:soundsLike \"\" ;"), "empty val:soundsLike"));
+        assert(fails(without(":bass a val:Part ;", ":bass a val:Part ; val:soundsLike \"  \" ;"), "empty val:soundsLike"));
+    }
+
     // Promises: what the song sets out to do, read as given and refused where nothing could test them.
     {
         const auto promising = [](const std::string& promise)

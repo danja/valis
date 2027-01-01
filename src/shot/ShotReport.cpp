@@ -309,7 +309,7 @@ ShotResult shotListen(const std::string& path, const std::vector<std::string>& q
 #endif
 }
 
-ShotResult shotIs(const std::string& path, const std::string& sentence)
+ShotResult shotIs(const std::string& path, const std::string& sentence, bool loudestOnly)
 {
     if (sentence.empty())
         return failure("a sentence is needed, such as \"a plucked nylon guitar\"");
@@ -332,7 +332,8 @@ ShotResult shotIs(const std::string& path, const std::string& sentence)
         if (r != sentence)
             queries.push_back(r);
 
-    const auto embedding = ears->embedAudio(mono(a), a.rate);
+    const auto sound = mono(a);
+    const auto embedding = ears->embedAudio(loudestOnly ? loudestWindow(sound, a.rate) : sound, a.rate);
     std::vector<float> cosines;
     for (const auto& q : queries)
         cosines.push_back(cosine(embedding, ears->embedText(q)));
@@ -355,6 +356,7 @@ ShotResult shotIs(const std::string& path, const std::string& sentence)
     return success(json + "]}");
 #else
     (void) path;
+    (void) loudestOnly;
     std::string reason;
     shotCanListen(reason);
     return failure(reason);
