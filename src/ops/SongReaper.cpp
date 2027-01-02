@@ -139,6 +139,7 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
             t.muted = from[k]->silent;
             t.seconds = static_cast<double>(stems[k].audio.frames()) / rate;
             t.circuit = from[k]->circuit;
+            t.wavPath = wavDirectory + "/" + t.name + ".wav";
             result.tracks.push_back(t);
         }
     }
@@ -149,6 +150,24 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         {
             if (s.isReturn || (s.recorded && s.plugin.empty()))
                 continue;
+            if (! s.singer.empty())
+            {
+                const auto wav = wavDirectory + "/" + s.name + ".wav";
+                if (! juce::File(juce::String(wav)).existsAsFile())
+                {
+                    result.missing.push_back(s.name);
+                    continue;
+                }
+                ReaperTrack t;
+                t.name = s.name;
+                t.volumeDb = volumeOf(s.name);
+                t.pan = std::clamp(s.pan, -1.0, 1.0);
+                t.muted = s.silent;
+                t.seconds = song.renderSeconds();
+                t.wavPath = wav;
+                result.tracks.push_back(t);
+                continue;
+            }
             const auto path = s.midi.empty() ? std::string() : (s.midi.front() == '/' ? s.midi : songDirectory + "/" + s.midi);
             const bool hasMidi = ! path.empty() && juce::File(juce::String(path)).existsAsFile();
             if (! hasMidi && (s.plugin.empty() || ! path.empty()))   // a plugin part needs MIDI only if it names a file
@@ -185,7 +204,7 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         out += "    VOLPAN " + number(std::pow(10.0, t.volumeDb / 20.0)) + " " + number(t.pan) + " -1 -1 1\n";
         out += std::string("    MUTESOLO ") + (t.muted ? "1" : "0") + " 0 0\n";
         out += "    TRACKID " + trackId(k) + "\n";
-        if (midi)
+        if (t.wavPath.empty())
         {
             // The plugin, or the circuit, plays the track's MIDI, so the instrument is written already loaded. A
             // circuit after a plugin is an effect on it. Each effect in the chain gets an id of its own.
@@ -245,7 +264,7 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
             }
             out += "    >\n";
         }
-        if (midi && t.midiPath.empty())
+        if (t.wavPath.empty() && t.midiPath.empty())
         {
             out += "  >\n";
             continue;
@@ -254,7 +273,7 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         out += "      POSITION 0\n";
         out += "      LENGTH " + number(t.seconds) + "\n";
         out += "      LOOP 0\n";
-        if (midi)
+        if (t.wavPath.empty())
         {
             out += "      NAME \"" + t.name + ".mid\"\n";
             out += "      <SOURCE MIDI\n";
@@ -264,7 +283,7 @@ ReaperResult writeReaperProject(const Song& song, const std::string& wavDirector
         {
             out += "      NAME \"" + t.name + ".wav\"\n";
             out += "      <SOURCE WAVE\n";
-            out += "        FILE \"" + wavDirectory + "/" + t.name + ".wav\"\n";
+            out += "        FILE \"" + t.wavPath + "\"\n";
         }
         out += "      >\n";
         out += "    >\n";

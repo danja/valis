@@ -389,6 +389,9 @@ val:length       a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:double .
 val:octave       a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:integer .
 val:transpose    a rdf:Property ; rdfs:domain val:Lane ; rdfs:range xsd:integer .
 val:part         a rdf:Property ; rdfs:range xsd:string .
+val:words        a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:string ;
+    rdfs:comment """What a part with a val:singer sings on the notes of its pattern: a syllable for each note, a hyphen between the syllables of a word, and one line
+for each time the pattern is played, with / between lines. _ holds the syllable before it over one more note, and . leaves a note out.""" .
 val:fromBar      a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:integer .
 val:toBar        a rdf:Property ; rdfs:domain val:Play ; rdfs:range xsd:integer .
 val:vary         a rdf:Property ; rdfs:domain val:Fill ; rdfs:range xsd:boolean .
@@ -431,6 +434,8 @@ val:silent      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:recorded    a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:boolean .
 val:soundsLike  a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
     rdfs:comment "What the stem should be taken for, in a few words: \"a flute\". build_song listens to its loudest ten seconds and says whether it is. Leave it out for a synthesizer sound that imitates nothing." .
+val:singer      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
+    rdfs:comment "A part that is sung, by the voice named: \"gecko\", the only one. It sings the words on the notes of its MIDI file, which val:words puts there. A val:circuit on the part is an effect on the voice." .
 val:plugin      a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;
     rdfs:comment "A Downspout plugin, by its catalog id (docs/catalog.json in the downspout repository), that plays the part in Reaper. The part is then not rendered by Valis." .
 val:pluginSetting a rdf:Property ; rdfs:domain val:Part ; rdfs:range xsd:string ;

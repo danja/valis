@@ -102,7 +102,7 @@ plain console executables.
 
 ## What works
 
-All the milestones in [`docs/plan.md`](docs/plan.md) are done. Standalone, VST3 and LV2 build by default, and CLAP is opt-in.
+All the milestones in [`docs/plan.md`](docs/plan.md) are done. Standalone, VST3 and LV2 build by default, as does CLAP with `./build.sh`.
 
 - Errors name the element or arc at fault, and parse errors carry a line and column.
 - The engine allocates nothing on the audio thread. A test counts allocations through an overridden `operator new`. Output
@@ -131,9 +131,17 @@ you the first time.
 ./build.sh
 ```
 
-That builds the Release plugin and tools in `build-release/`, with the neural ears of `valis-shot` included. The first configure
-downloads ONNX Runtime, and the models are fetched separately (see [`docs/shot.md`](docs/shot.md)). Set `VALIS_WITH_ONNX=0` to
-leave them out, and `JOBS` to change the parallelism.
+That builds the Release plugin and tools in `build-release/`, with every optional part included. The first configure
+downloads ONNX Runtime, and the models are fetched separately (see [`docs/shot.md`](docs/shot.md)). Set `JOBS` to change
+the parallelism.
+
+Each of these can be left out with `0`, for a machine that lacks what it needs:
+
+| Variable | What it builds | What it needs |
+|---|---|---|
+| `VALIS_WITH_ONNX` | the neural ears of `valis-shot` | a download |
+| `VALIS_WITH_GECKO` | the singing voice for guide vocals ([words](docs/songs.md#words)) | a [Downspout](https://github.com/danja/downspout) checkout in `~/github/downspout` or `VALIS_DOWNSPOUT_DIR`; without one the build stops and says so |
+| `VALIS_WITH_CLAP` | the CLAP plugin | a download |
 
 Tests are opt-in, because the full Debug suite takes about five minutes:
 
@@ -182,8 +190,9 @@ cmake --build build --parallel "$(nproc)"
 ```
 
 The CMake options are `VALIS_BUILD_TESTS` (ON), `VALIS_BUILD_PLUGIN` (ON), `VALIS_WITH_MCP` (ON), `VALIS_WITH_NAM` (ON, Neural Amp
-Modeler support, fetched if `VALIS_NAM_DIR` has no checkout), `VALIS_WITH_FREESOUND` (ON), `VALIS_WITH_ONNX` (OFF) and
-`VALIS_WITH_CLAP` (OFF; build it with `VALIS_WITH_CLAP=1 ./build.sh`).
+Modeler support, fetched if `VALIS_NAM_DIR` has no checkout), `VALIS_WITH_FREESOUND` (ON), `VALIS_WITH_ONNX` (OFF),
+`VALIS_WITH_GECKO` (OFF, the singing voice, from the Downspout checkout at `VALIS_DOWNSPOUT_DIR`) and
+`VALIS_WITH_CLAP` (OFF). `./build.sh` turns the last three on.
 
 ## Using it from an agent
 

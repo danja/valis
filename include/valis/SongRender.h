@@ -1,7 +1,7 @@
 // include/valis/SongRender.h
 //
 // Renders the stems of a song: every part is its circuit played by its MIDI file at the song's tempo with the
-// transport rolling, and every return is its source part's stem run through the return's circuit. One wav per stem,
+// transport rolling, or a voice singing the words in that file (val:singer), and every return is its source part's stem run through the return's circuit. One wav per stem,
 // `<name>.wav`, in the wav directory. Each render is a private model, compiler and engine (see OfflineRender.h), so
 // several run at once and none touches a live circuit.
 

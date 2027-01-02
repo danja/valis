@@ -130,6 +130,7 @@ set(VALIS_TESTS
   ops/SongReaperTest.cpp
   ops/SongTransmissionTest.cpp
   ops/SongRenderTest.cpp
+  ops/SongVoiceTest.cpp
   ops/OpDispatcherTest.cpp
   docs/GuideTest.cpp
   console/ConsoleTest.cpp)

@@ -242,6 +242,7 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
         play.part = r.text(pl, vocab::score::part);
         play.pattern = localName(r.text(pl, vocab::score::pattern));
         play.progression = r.text(pl, vocab::score::progression);
+        play.words = r.text(pl, vocab::score::words);
 
         const SongSection* section = nullptr;
         for (const auto& s : song.sections)
@@ -251,6 +252,10 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
         const auto* stem = song.findStem(play.part);
         if (stem == nullptr || stem->isReturn)
             r.fail("a val:Play names the part '" + play.part + "', which is not a part of the song", subject);
+        else if (stem->singer.empty() && ! play.words.empty())
+            r.fail("a val:Play gives val:words to the part '" + play.part + "', which has no val:singer in the song", subject);
+        else if (! stem->singer.empty() && words(play.words).empty())
+            r.fail("a val:Play of " + play.part + " in " + play.section + " has no val:words for the singer", subject);
         if (score.patterns.count(play.pattern) == 0)
             r.fail("a val:Play of " + play.part + " in " + play.section + " names the pattern '" + play.pattern + "', which the score does not declare", subject);
 
@@ -282,6 +287,8 @@ bool Score::read(const rdf::TurtleStore& store, const Song& song, Score& out, st
         const auto* stem = song.findStem(cue.part);
         if (stem == nullptr || stem->isReturn)
             r.fail("a val:Cue names the part '" + cue.part + "', which is not a part of the song", subject);
+        else if (! stem->singer.empty())
+            r.fail("a val:Cue names the part '" + cue.part + "', which sings and would have no word for the note", subject);
         if (before.empty() == at.empty())
             r.fail("a val:Cue of " + cue.part + " needs one of val:before or val:at, naming a kind of section", subject);
         cue.before = ! before.empty();

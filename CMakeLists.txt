@@ -16,6 +16,7 @@ option(VALIS_WITH_MCP     "Build the in-process MCP server"  ON)
 option(VALIS_WITH_CLAP    "Also build the CLAP format"       OFF)
 option(VALIS_WITH_NAM     "Build val:NamModel against NeuralAmpModelerCore" ON)
 option(VALIS_WITH_FREESOUND "Search and fetch sounds from freesound.org (needs OpenSSL)" ON)
+option(VALIS_WITH_GECKO   "Build the singing voice of a song (val:singer) from a Downspout checkout" OFF)
 option(VALIS_WITH_ONNX    "Build the neural ears (CLAP, AST) of valis-shot against ONNX Runtime" OFF)
 set(VALIS_JUCE_DIR "/home/danny/github/JUCE" CACHE PATH "Path to the JUCE checkout")
 
@@ -118,6 +119,7 @@ add_library(valis_core STATIC
   src/ops/PluginState.cpp
   src/ops/SongTransmission.cpp
   src/ops/SongRender.cpp
+  src/ops/SongVoice.cpp
   src/ops/CircuitDiff.cpp
   src/ops/AgentResources.cpp
   src/console/Console.cpp
@@ -169,6 +171,13 @@ if(VALIS_WITH_NAM)
   # no model would load.
   target_link_libraries(valis_core PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,valis_nam>")
   target_compile_definitions(valis_core PUBLIC VALIS_WITH_NAM=1)
+endif()
+
+if(VALIS_WITH_GECKO)
+  include(FindGecko)
+  target_link_libraries(valis_core PRIVATE downspout_gecko)
+  # One file uses it, so turning it on or off rebuilds no other.
+  set_source_files_properties(src/ops/SongVoice.cpp PROPERTIES COMPILE_DEFINITIONS VALIS_WITH_GECKO=1)
 endif()
 
 if(VALIS_WITH_ONNX)

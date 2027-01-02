@@ -14,12 +14,15 @@ Examples: `docs/dead-at-midnight-lyrics.md` and `-sleeve.svg`/`.png`; `docs/shor
    counted from 1. Write the instrumental and spoken sections into the document too, so nothing is left to guess.
 2. Keep lines to 6 to 9 syllables and write the syllables apart with hyphens in the guide script.
 3. The words should be about the same thing as the sleeve. Say in the document what the idea is.
-4. No vocal is made. Say so, and offer the guide melody.
+4. No finished vocal is made. Say so, and offer the guide melody, sung or not.
 
 ## Guide melody
 
 `vocal-guide.py` writes one note per syllable on the eighth-note grid, from the scale of the key, near one pitch,
 leaning up at the end of a line. Render it with `circuits/emulator-choir.ttl`. It is not in the mix.
+
+To have the words sung, make it a part of the song with `val:singer "gecko"` and put the words on its plays with `val:words`
+(`docs/songs.md`, Words). Keep the tune between E2 and D4. `valis-song score` checks the syllables against the notes. Credit the voice to Dan Brickley.
 
 ## Sleeve
 

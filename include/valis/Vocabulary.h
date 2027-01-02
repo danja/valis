@@ -157,6 +157,7 @@ namespace song {
   inline const std::string recorded    = std::string(VAL) + "recorded";
   inline const std::string soundsLike  = std::string(VAL) + "soundsLike";
   inline const std::string plugin      = std::string(VAL) + "plugin";
+  inline const std::string singer      = std::string(VAL) + "singer";
   inline const std::string pluginSetting     = std::string(VAL) + "pluginSetting";
   inline const std::string pluginSettingFile = std::string(VAL) + "pluginSettingFile";
   inline const std::string score       = std::string(VAL) + "score";
@@ -217,6 +218,7 @@ namespace score {
   inline const std::string every         = std::string(VAL) + "every";
   inline const std::string timing        = std::string(VAL) + "timing";
   inline const std::string swing         = std::string(VAL) + "swing";
+  inline const std::string words         = std::string(VAL) + "words";
 }  // namespace score
 
 

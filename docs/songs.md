@@ -194,6 +194,42 @@ note plays them.
 :hit a val:Cue ; val:part "impact" ; val:at "drop" ; val:beats 2 ; val:key 36 .
 ```
 
+### Words
+
+A part with `val:singer "gecko"` is sung, as a guide vocal: it shows a singer how the words sit on the tune. The part needs no circuit. Its tune is a pattern like any other,
+and the play carries the words:
+
+```turtle
+# song.ttl
+:voice a val:Part ; val:index 9 ; val:singer "gecko" ; val:level -16 .
+
+# score.ttl: a tune of six notes over two bars, played twice in a section of four bars
+:hook a val:Pattern ; val:bars 2 ; val:hasLane
+    [ val:key 52 ; val:length 4 ; val:steps "x...|....|x...|....|x...|....|....|...." ] ,
+    [ val:key 54 ; val:length 4 ; val:steps "....|x...|....|x...|....|....|x...|...." ] .
+:p9 a val:Play ; val:section "chorus" ; val:part "voice" ; val:pattern :hook ;
+    val:words "Grave-shift shuf-fle toe now / Sparks fly off the an-vil" .
+```
+
+- One syllable goes on each note, with a hyphen between the syllables of a word.
+- There is one line for each time the pattern is played, with `/` between lines.
+- `_` holds the syllable before it over one more note, and `.` leaves a note out.
+- A comma or other mark ends a phrase, and so does the end of a line. Words in a phrase run together; a phrase can be followed by a rest.
+
+`score` refuses a line whose syllables do not match its notes and names the line and both counts. It also refuses a word
+given more or fewer syllables than it is said with; one fewer is allowed, for words such as "fire" and "every". It warns of words that are not in the voice's
+dictionary, with the sounds it guesses for them, and of notes outside E2 to D4, the range in which a speech recogniser misheard about one word in ten of a test lyric.
+The voice models one man, so write the tune in his octave; the singer can move it.
+
+The words go into the part's MIDI file as
+[lyric events](https://www.recordingblogs.com/wiki/midi-lyric-meta-message), one on each note, which many sequencers show. The voice reads them from
+there, so a MIDI file written by a script with lyric events is sung too. A `val:circuit` on the part is an effect on the voice.
+`valis-song reaper --midi` puts the sung stem on the track, since no plugin in the project sings it.
+
+The voice is Gecko: [Geckospeach](https://github.com/danbri/glitchcan-minigam) by [Dan Brickley](https://danbri.org), a model of the vocal tract that reads English, in the C++ port made for
+[Downspout](https://github.com/danja/downspout)'s Sam plugin. It is used with his agreement; credit him where a recording of it is published. It is an optional part of the build, `VALIS_WITH_GECKO`, which `./build.sh` turns on; it needs a
+Downspout checkout that has it. Without it the words are still written to the MIDI file, and rendering the part gives an error that says so.
+
 ### Fills
 
 A fill (`val:hasFill`) adds quiet hits to a drum part, between those its patterns play, so that a groove is not the same bar all through. A small amount in

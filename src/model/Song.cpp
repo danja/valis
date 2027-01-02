@@ -381,6 +381,16 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
                     r.fail("return " + stem.name + " cannot have a val:plugin; a return is rendered from its source", stem.id);
                 stem.recorded = true;
             }
+            stem.singer = r.text(p, vocab::song::singer);
+            if (! stem.singer.empty())
+            {
+                if (isReturn)
+                    r.fail("return " + stem.name + " cannot have a val:singer; a return is rendered from its source", stem.id);
+                if (stem.singer != "gecko")
+                    r.fail(kind + stem.name + " has val:singer '" + stem.singer + "'; the one voice there is is \"gecko\"", stem.id);
+                if (stem.recorded)
+                    r.fail(kind + stem.name + " has a val:singer and is also recorded or played by a plugin; give it one of them", stem.id);
+            }
             const auto readSettings = [&](const std::string& predicate, bool fromFile)
             {
                 for (const auto& s : store.objects(p, predicate))
@@ -399,7 +409,7 @@ bool Song::read(const rdf::TurtleStore& store, Song& out, std::vector<Diagnostic
             readSettings(vocab::song::pluginSettingFile, true);
             if (stem.plugin.empty() && ! stem.pluginSettings.empty())
                 r.fail(kind + stem.name + " has plugin settings but no val:plugin", stem.id);
-            if (stem.circuit.empty() && ! stem.recorded)
+            if (stem.circuit.empty() && ! stem.recorded && stem.singer.empty())
                 r.fail(kind + stem.name + " has no val:circuit (or val:recorded true, for a part made elsewhere)", stem.id);
             if (isReturn)
             {

@@ -79,7 +79,8 @@ written to a new version each time and never replaces one.
   section (`scripts/dub-metal/track.py mix --arc`, `ARC_DB`) and print each section's level, so a breakdown is quieter and a
   peak louder by a number you can read.
 - To aim a mix at a loudness, give the song `val:loudness` or pass `--lufs N` to `valis-song mix`; it holds the true peak at -1 dBTP.
-- The mix is a reference. Vocals and mastering are done in Reaper (`reaper-from-stems`).
+- The mix is a reference. Vocals and mastering are done in Reaper (`reaper-from-stems`). A guide vocal can be a part: `val:singer "gecko"` with
+  `val:words` on its plays (`docs/songs.md`, Words).
 - Report honestly that a song has been measured and not heard.
 - Save each mix under a new version number (`name-v3.flac`) and keep the previous one, so the listener can compare.
   Do not overwrite.

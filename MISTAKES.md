@@ -3,6 +3,22 @@
 Short entries: what happened, why, and what prevents it. Rules that came out of
 an entry live in `CLAUDE.md`, which is where they get read.
 
+## An object made before the checks that can refuse
+
+**What happened.** `score_song` leaked an object each time it refused the words of a sung part. `SongVoiceTest` printed JUCE's leak message and still passed.
+
+**Root cause.** The reply, a bare `new juce::DynamicObject()`, was made near the top of the function and owned by nothing until its last line. New checks between the two returned early.
+
+**Prevention.** Make the reply after the last check that can return. Read a test's output for "Leaked objects", since the exit code does not show it.
+
+## An example that broke its own rule
+
+**What happened.** The first `/lyrics` command for Peasant showed a pattern of 6 notes with lines of 11 syllables, in the text that says the two must match.
+
+**Root cause.** The pattern and the words were written apart and never run.
+
+**Prevention.** Put the examples of a command or a document through the tool they are for: `valis-song score` refuses this one.
+
 ## Timing a repeat by its first audible sample
 
 **What happened.** The tape echo test reported a repeat one sample early when the tempo halved.

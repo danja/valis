@@ -168,7 +168,7 @@ limits and moves to another provider when one will not serve a request.
 
 ## Running it
 
-**Standalone, VST3 and LV2 build by default**, with CLAP behind a CMake option.
+**Standalone, VST3 and LV2 build by default**, and `./build.sh` builds CLAP as well (a CMake option, off in plain CMake).
 One command, `./build.sh`, builds the release plugin and tools; `VALIS_TESTS=1 ./build.sh` also builds and runs the tests. The
 [standalone app](manual/standalone.md) runs a circuit with no DAW, with its own audio and MIDI
 settings, and is the easiest way to drive Valis from an agent.

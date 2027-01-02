@@ -60,7 +60,9 @@ juce::String inputsOf(const Song& song, const SongStem& stem, const juce::File& 
         return bytes;
     };
     hash.add(juce::String(song.tempo) + " " + juce::String(song.renderSeconds()));
-    const auto circuit = add(under(directory, stem.circuit)).toString();
+    if (! stem.singer.empty())              // a part without one keeps the hash it had, and its stem
+        hash.add(juce::String(stem.singer));
+    const auto circuit = stem.circuit.empty() ? juce::String() : add(under(directory, stem.circuit)).toString();
     if (! stem.midi.empty())
         add(under(directory, stem.midi));
     if (const auto* source = stem.isReturn ? song.findStem(stem.source) : nullptr)

@@ -61,6 +61,7 @@ struct ScorePlay
     int toBar = 0;                  ///< 0 for the end of the section
     int every = 0;                  ///< the pattern restarts every this many bars; 0 for its own length
     std::string progression;        ///< chord names for this play only, else the score's
+    std::string words;              ///< what a part with a singer sings: a line for each time the pattern is played, with / between lines
 };
 
 /// One note a part plays at every section of a kind: a riser before each drop, an impact or a sub drop on it.

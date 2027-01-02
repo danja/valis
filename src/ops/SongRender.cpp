@@ -2,9 +2,11 @@
 #include "valis/SongRender.h"
 
 #include "valis/OfflineRender.h"
+#include "valis/SongVoice.h"
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <thread>
 
 #include <juce_core/juce_core.h>
@@ -90,7 +92,43 @@ SongRenderResult renderSongStems(const Ontology& ontology, const ElementRegistry
             request.seconds = song.renderSeconds();
         }
 
-        auto rendered = renderCircuitFile(ontology, registry, request);
+        // A sung part is the voice, run through its circuit if it has one.
+        OfflineRenderResult rendered;
+        const juce::File dry = juce::File(juce::String(wavDirectory)).getChildFile("." + juce::String(stem.name) + "-dry.wav");
+        if (! stem.singer.empty())
+        {
+            StereoAudio voice;
+            if (stem.circuit.empty() && ! request.moves.empty())
+            {
+                entry.error = stem.name + " has a val:Move and no circuit, so no knob to move";
+                return;
+            }
+            if (! renderVoice(request.midiPath, song.tempo, song.renderSeconds(), options.sampleRate, voice, entry.error))
+                return;
+            if (stem.circuit.empty())
+            {
+                double squares = 0.0;
+                for (const float v : voice.left)
+                {
+                    rendered.nonFinite += std::isfinite(v) ? 0 : 1;
+                    rendered.peak = std::max(rendered.peak, static_cast<double>(std::fabs(v)));
+                    squares += static_cast<double>(v) * v;
+                }
+                rendered.rms = std::sqrt(squares / static_cast<double>(std::max<std::size_t>(1, voice.frames())));
+                rendered.audio = std::move(voice);
+                rendered.ok = true;
+            }
+            else
+            {
+                if (! writeWavFile(dry.getFullPathName().toStdString(), voice, entry.error))
+                    return;
+                request.inputPath = dry.getFullPathName().toStdString();
+                request.midiPath.clear();
+            }
+        }
+        if (! rendered.ok)
+            rendered = renderCircuitFile(ontology, registry, request);
+        dry.deleteFile();
         if (! rendered.ok)
         {
             entry.error = rendered.error;

@@ -22,6 +22,7 @@ struct ReaperTrack
     bool   muted = false;       ///< a val:silent part, kept so the return it feeds can be rebuilt
     double seconds = 0.0;
     std::string midiPath;       ///< the MIDI file on the track, in midi mode
+    std::string wavPath;        ///< the stem on the track: every track without midi mode, and a sung part's in it
     std::string circuit;        ///< the circuit that plays it, as the song names it; after a plugin, an effect on it
     std::string plugin;         ///< the Downspout plugin that plays it (catalog id), in midi mode
 };
@@ -40,7 +41,8 @@ struct ReaperResult
 ///
 /// With `midi`, each part gets a track holding its MIDI file (found against `songDirectory`) instead of its stem, so an
 /// instrument can be put on the track to play it. Volumes still come from the stems when their wavs exist, and are 0 dB
-/// when they do not. Returns are effects fed by a stem and get no track.
+/// when they do not. Returns are effects fed by a stem and get no track. A sung part (val:singer) has no plugin that plays it,
+/// so its track holds its stem, and it is missing without one.
 ///
 /// A part with a val:plugin gets a track in midi mode too, holding that Downspout plugin with its settings, read from
 /// the catalog at `catalogPath` (defaultDownspoutCatalog() when empty), then the part's circuit, if it names one, as

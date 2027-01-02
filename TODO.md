@@ -23,7 +23,7 @@
   played by hand. **A limit of the song format found here:** a part must be a circuit played by a MIDI file. A circuit driven by the transport
   alone (`arp-quantiser`) or by audio input (`vocoder-speak`) has to be rendered by the track script and marked `val:recorded`, so its gating by section is
   done in Python. A part option naming an input file, and one gating a part by section, would let `valis-song` do both.
-* **Songs as data, next steps** (`docs/songs.md`): fixed patterns and chords are now a `val:Score` (`valis-song score`); `dub-metal` is converted (its `metal` part is still generated in Python). Not tried: a score written first for a new song. Not done in the score: a pattern that depends on the bar's position in a cycle other than the chord progression, per-play velocity scaling, tuplets, and a vocal-guide format. The stem checks
+* **Songs as data, next steps** (`docs/songs.md`): fixed patterns and chords are now a `val:Score` (`valis-song score`); `dub-metal` is converted (its `metal` part is still generated in Python). Not tried: a score written first for a new song. Not done in the score: a pattern that depends on the bar's position in a cycle other than the chord progression, per-play velocity scaling, and tuplets. The stem checks
   the `write-a-song` skill asks for (per-bar rms, `isnan`) are still by hand. `fit_params` and the analysis renders have their own
   block loops, not `renderBlocks`. The mix takes about 70 s for a 3-minute song in a Debug build; Release is several times faster.
 * **Street Hammer** (hardcore techno inspired by Orff's "Gassenhauer"; `valis-artifacts/artifacts/street-hammer/`): built, rendered and
@@ -389,7 +389,8 @@ In the order to do them:
 * **Clashes between parts: done** (`stems` lists them, `docs/songs.md`). On All Fall Down it finds the pad with most of its
   energy at 70-160 Hz for 44 bars beside the kick and bass. Not yet: a suggestion with each (a high-pass, a level), and
   masking measured with a finer filter bank than four bands.
-* **Timed lyrics.** Write a voice part's words as SMF lyric events on its notes, for SAM to speak a syllable per note.
+* **Guide vocals: done for a score with words** (`val:singer`, `val:words`, `docs/songs.md`). Not yet: a Peasant command that writes the words and
+  the tune for a finished song; spoken lines; a woman's voice (the one network is a man's, and other voices lose clarity); Downspout's Sam plugin reading the same lyric events.
 
 ## From the Cathode review
 

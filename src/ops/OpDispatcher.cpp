@@ -23,6 +23,7 @@
 #include "valis/SongMix.h"
 #include "valis/SongReaper.h"
 #include "valis/SongTransmission.h"
+#include "valis/SongVoice.h"
 #include "valis/SongTune.h"
 #include "valis/SongRender.h"
 #include "valis/Lint.h"
@@ -1741,6 +1742,8 @@ OpResult OpDispatcher::readSong(const std::string& path) const
             o->setProperty("recorded", true);
         if (! s.plugin.empty())
             o->setProperty("plugin", juce::String(s.plugin));
+        if (! s.singer.empty())
+            o->setProperty("singer", juce::String(s.singer));
         if (! s.circuit.empty())
             o->setProperty("circuit", circuit.getFullPathName());
         if (! s.circuit.empty() && ! circuit.existsAsFile())
@@ -2142,13 +2145,39 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
         o->setProperty("notes", p.notes);
         parts.add(juce::var(o));
     }
-    auto* root = new juce::DynamicObject();
-    root->setProperty("parts", parts);
     juce::Array<juce::var> warnings;
     std::map<std::string, std::set<int>> sounds;
     std::map<std::string, KeyRange> ranges;
     for (const auto& stem : song.stems)
-        if (! stem.isReturn && ! stem.circuit.empty())
+        if (! stem.singer.empty())
+        {
+            if (const auto range = voiceRange())
+                ranges[stem.name] = *range;
+            for (const auto& written : result.parts)
+            {
+                if (written.part != stem.name)
+                    continue;
+                std::vector<VoiceWord> sung;
+                std::string error;
+                if (! readVoiceWords(written.path, song.tempo, sung, error))
+                    return OpResult::failure(error);
+                const auto check = checkVoiceWords(sung);
+                if (! check.problems.empty())
+                {
+                    std::string problems;
+                    for (const auto& problem : check.problems)
+                        problems += "\n  " + problem;
+                    return OpResult::failure("the voice cannot sing some words of " + stem.name + " on the syllables val:words gives them:" + problems);
+                }
+                std::string guessed;
+                for (const auto& word : check.guessed)
+                    guessed += (guessed.empty() ? "" : ", ") + word;
+                if (! guessed.empty())
+                    warnings.add(juce::String(stem.name + " sings words that are not in the voice's dictionary, so it guesses how they are said: " + guessed
+                                              + ". Where that is wrong, put a hyphen between the words inside it (grave-shift) or spell it as it sounds"));
+            }
+        }
+        else if (! stem.isReturn && ! stem.circuit.empty())
         {
             const auto circuit = file.getParentDirectory().getChildFile(juce::String(stem.circuit)).loadFileAsString().toStdString();
             sounds[stem.name] = soundKeys(circuit);
@@ -2159,6 +2188,8 @@ OpResult OpDispatcher::scoreSong(const std::string& path, const std::vector<std:
         warnings.add(juce::String(weak));
     for (const auto& outside : outOfRange(song, score, ranges))
         warnings.add(juce::String(outside));
+    auto* root = new juce::DynamicObject();
+    root->setProperty("parts", parts);
     if (! warnings.isEmpty())
         root->setProperty("warnings", warnings);
     return OpResult::success(juce::JSON::toString(juce::var(root)).toStdString());
