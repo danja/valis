@@ -20,6 +20,7 @@ render and measure it, and revises it.
 | `/effect` | makes or changes an effect, tested with clicks, noise, tones and silence by `test_effect` |
 | `/song` | writes, renders, checks and mixes a song |
 | `/song-revise` | makes one change to a song and compares before with after |
+| `/lyrics` | writes words and a tune for a finished song, and has them [sung](../songs.md#words) as a guide for a singer |
 | `/song-check` | reports on a song and changes nothing |
 
 Start the Valis standalone, then follow

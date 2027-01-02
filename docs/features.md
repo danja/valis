@@ -162,6 +162,11 @@ while the audio keeps running. See the
 stem sits in the mix. `render_song` and `mix_song` (and the `valis-song` command) turn it into stems and a levelled,
 panned, roomed reference mix, with a target loudness and a gain per section. See [songs](songs.md).
 
+**A song can have a guide vocal.** A part with `val:singer "gecko"` sings the words written on its tune, one syllable to a note, so a
+singer can hear how they fit. Valis checks the syllables against the notes and writes the words into the MIDI file. The voice is
+[Geckospeach](https://github.com/danbri/glitchcan-minigam) by [Dan Brickley](https://danbri.org), a model of the vocal tract. See
+[words](songs.md#words).
+
 **A built-in console** runs commands and talks to a language model, which can
 design and edit circuits in place. It trims what it sends to fit a provider's
 limits and moves to another provider when one will not serve a request.

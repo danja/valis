@@ -174,6 +174,7 @@ Things that went wrong, and why:
   the `.rpp` with the command above, and ask the user to open it with File, Open and not to save over it.
 * `reaper-mcp` can drop its connection ("Broken pipe"). Retry once, then ask the user to open the file. Do not retry in a loop.
 * `render_stems` and `render_project` through `reaper-mcp` ran for ten minutes with no output. The cause is a modal "Nothing to render" dialog in Reaper: the tracks to render must be **selected**, and soloing does not count. Select the track in Reaper, or render stems with `valis-song render` instead.
+* **A sung guide** needs none of the steps below: see [words](songs.md#words). `reaper --midi` puts its stem on the track, so render first.
 * **A speech track.** Put the words in the generator (a table of section, bar, beat, words) and write them to a text file as one word
   per step, with `_` for rests. List the voice in `song.ttl` as a part with `val:plugin "sam"`, `val:pluginSetting "mode=Transport"`,
   `val:pluginSettingFile "text=voice.txt"`, the vocoder as its `val:circuit` and a `val:level`. `valis-song transmission` renders it to

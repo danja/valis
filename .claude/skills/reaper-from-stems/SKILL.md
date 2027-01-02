@@ -31,7 +31,8 @@ instance is added to each track by hand.
    mix did. Set volume and pan per track with `set_track_volume` and `set_track_pan`; they are not in a `.rpp`
    written by script.
 2. `import_audio_file` at 0:00, one track per stem. Keep the tempo equal to the song's.
-3. Leave room for the vocal: a track for it, and no master limiter until mastering.
+3. A guide vocal (`val:singer`) is a stem like any other; `valis-song reaper --midi` puts its wav on its track, since no plugin sings it.
+4. Leave room for the vocal: a track for it, and no master limiter until mastering.
 
 ## Known problems (reaper-mcp)
 

@@ -243,6 +243,12 @@ scripts/shot/fetch-models.sh
 * To set up another computer, copy that folder to it and run the script there to check the copy.
 * Everything else in Valis works without them. The three commands then say which file is missing.
 
+## The singing voice
+
+Guide vocals are sung by [Geckospeach](https://github.com/danbri/glitchcan-minigam), a model of the vocal tract by [Dan Brickley](https://danbri.org), used with
+his agreement, in the C++ port made for [Downspout](https://github.com/danja/downspout). Credit him where a recording of it is
+published. See [words](docs/songs.md#words).
+
 ## Licence
 
 Anything that involves JUCE is [AGPL](https://www.gnu.org/licenses/agpl-3.0.en.html), see [`LICENSE`](LICENSE). JUCE 9 is

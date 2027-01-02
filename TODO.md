@@ -389,8 +389,8 @@ In the order to do them:
 * **Clashes between parts: done** (`stems` lists them, `docs/songs.md`). On All Fall Down it finds the pad with most of its
   energy at 70-160 Hz for 44 bars beside the kick and bass. Not yet: a suggestion with each (a high-pass, a level), and
   masking measured with a finer filter bank than four bands.
-* **Guide vocals: done for a score with words** (`val:singer`, `val:words`, `docs/songs.md`). Not yet: a Peasant command that writes the words and
-  the tune for a finished song; spoken lines; a woman's voice (the one network is a man's, and other voices lose clarity); Downspout's Sam plugin reading the same lyric events.
+* **Guide vocals: done for a score with words** (`val:singer`, `val:words`, `docs/songs.md`). Peasant's `/lyrics` writes the words and
+  the tune for a finished song; it has not been run with a model, and nobody has listened to the voice in a song. Not yet: spoken lines; a woman's voice (the one network is a man's, and other voices lose clarity); Downspout's Sam plugin reading the same lyric events.
 
 ## From the Cathode review
 

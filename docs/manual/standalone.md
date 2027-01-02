@@ -1,6 +1,6 @@
 # The standalone app
 
-Valis builds as a plug-in (VST3, LV2 and optionally CLAP) and as a standalone application. Both
+Valis builds as a plug-in (VST3, LV2 and CLAP) and as a standalone application. Both
 run the same engine and show the same window, with the same Controls, Graph and Code views. The
 standalone needs no DAW: it opens an audio device and a MIDI input of its own, so it is the quickest
 way to try a circuit, and the one to use when an agent is driving Valis over

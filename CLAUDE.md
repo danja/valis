@@ -172,7 +172,8 @@ to confirm a running instance before using MCP tools that require a host.
 
 - Small files, one class each. Public headers in `include/valis/`, implementations in `src/`.
 - `tests/` mirrors `src/`. One bare `main()` + `<cassert>` per file, registered with CTest. No GoogleTest, no Catch2. Cover valid, invalid, and failure cases.
-- Every external dependency behind a CMake `option()`. `build.sh` is the one-command build; `./valis` launches the standalone.
+- Every external dependency behind a CMake `option()`. `build.sh` is the one-command build and includes
+  every optional part by default (`VALIS_WITH_...=0` leaves one out); `./valis` launches the standalone.
 - `src/shot/` holds measurements ported from earshot (loudness, envelope timing, spectral distance) and the
   `valis-shot` tool, also on MCP as `measure`, `compare`, `sounds_like`, `listen` and `find_sounds`; see `docs/shot.md` and the
   `hear-a-sound` skill. Use it in place of listening, and say that a result is measured, not heard.
@@ -213,6 +214,8 @@ to confirm a running instance before using MCP tools that require a host.
   (`JUCE_USE_MP3AUDIOFORMAT` is off, as JUCE ships it); convert to FLAC with ffmpeg.
 - Neural ears (`valis-shot listen`): ONNX Runtime, behind `VALIS_WITH_ONNX` (off by default). Weights are never in git
   or fetched by a build: `scripts/shot/fetch-models.sh`, pinned and checksummed. No Python in this path.
+- Singing voice (`val:singer`): Gecko (Geckospeach by Dan Brickley, credited wherever it is described), from Downspout's `plugins/sam`, behind
+  `VALIS_WITH_GECKO`. Only `src/ops/SongVoice.cpp` may include it, and nothing of SAM, which has no licence.
 - HTTP: cpp-httplib; JSON: `juce::JSON` / `juce::var`
 
 ## Change workflow

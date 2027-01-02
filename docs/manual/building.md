@@ -27,8 +27,15 @@ serd and sord are used through `libserd-dev` and `libsord-dev` when pkg-config
 finds them, and otherwise fetched and compiled from source. Either way the
 build works with no action.
 
-Dependencies that are fetched (serd, sord, cpp-httplib, ONNX Runtime and, when
-asked for, the CLAP extensions) are fetched once and kept in `deps/` in the
+The singing voice for guide vocals ([words](../songs.md#words)) is built from a checkout of
+[Downspout](https://github.com/danja/downspout), looked for in `~/github/downspout` or
+`VALIS_DOWNSPOUT_DIR`. `./build.sh` stops if there is none, unless the voice is left out:
+
+```sh
+git clone https://github.com/danja/downspout ~/github/downspout
+```
+
+Dependencies that are fetched (serd, sord, cpp-httplib, ONNX Runtime and the CLAP extensions) are fetched once and kept in `deps/` in the
 repository, which git ignores. Every build directory, Debug or Release, then
 uses that copy and needs no network. To fetch one again, for instance after
 changing its pinned version in `cmake/`, delete its directory in `deps/`. Set
@@ -38,12 +45,21 @@ between checkouts.
 ## Building
 
 ```sh
-./build.sh              # Debug with tests, CTest, then a Release plugin
-VALIS_WITH_CLAP=1 ./build.sh   # and the CLAP format
+./build.sh                     # the Release plugin and tools, with every optional part
+VALIS_TESTS=quick ./build.sh   # Debug build and tests without the slow one, then Release
+VALIS_TESTS=1 ./build.sh       # every test, then Release
 ```
 
-Options: `VALIS_BUILD_TESTS` (ON), `VALIS_BUILD_PLUGIN` (ON), `VALIS_WITH_MCP`
-(ON), `VALIS_WITH_CLAP` (OFF), `VALIS_JUCE_DIR`.
+To leave a part out, set its variable to `0`, as in `VALIS_WITH_GECKO=0 ./build.sh`:
+
+| Variable | What it builds | What it needs |
+|---|---|---|
+| `VALIS_WITH_ONNX` | the neural ears of [`valis-shot`](../shot.md) | a download; the models are fetched separately |
+| `VALIS_WITH_GECKO` | the singing voice | a Downspout checkout |
+| `VALIS_WITH_CLAP` | the [CLAP](https://cleveraudio.org/) plugin | a download |
+
+With CMake alone those three are OFF. Its other options are `VALIS_BUILD_TESTS`, `VALIS_BUILD_PLUGIN`, `VALIS_WITH_MCP`,
+`VALIS_WITH_NAM` and `VALIS_WITH_FREESOUND` (all ON), and the paths `VALIS_JUCE_DIR`, `VALIS_NAM_DIR` and `VALIS_DOWNSPOUT_DIR`.
 
 ## Running
 

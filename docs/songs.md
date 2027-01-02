@@ -222,7 +222,7 @@ dictionary, with the sounds it guesses for them, and of notes outside E2 to D4, 
 The voice models one man, so write the tune in his octave; the singer can move it.
 
 The words go into the part's MIDI file as
-[lyric events](https://www.recordingblogs.com/wiki/midi-lyric-meta-message), one on each note, which many sequencers show. The voice reads them from
+[lyric events](https://midi.org/smf-lyric-meta-event-definition), one on each note, which many sequencers show. The voice reads them from
 there, so a MIDI file written by a script with lyric events is sung too. A `val:circuit` on the part is an effect on the voice.
 `valis-song reaper --midi` puts the sung stem on the track, since no plugin in the project sings it.
 

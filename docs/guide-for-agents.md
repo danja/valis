@@ -87,7 +87,7 @@ asking the running program:
 | `freesound_search` | search freesound.org (CC0 by default) for sounds: id, name, author, licence, length, tags. Needs `FREESOUND_API_KEY` in `.env` |
 | `read_song` | read a `val:Song` file (tempo, sections, parts, returns, mix table) and list problems such as a missing circuit or MIDI file; see `docs/songs.md` |
 | `render_song` | render the stems of a song file: each part is its circuit played by its MIDI file at the song's tempo, each return is its source stem through the return's circuit; writes `wavs/<stem>.wav`. Private copies of the circuits, so the live one is untouched |
-| `score_song` | play a song's score (patterns of steps, chords, a feel per part, a plan) into a MIDI file for each part it plays; the same score gives the same notes every time |
+| `score_song` | play a song's score (patterns of steps, chords, a feel per part, a plan) into a MIDI file for each part it plays, with the words of a sung part on its notes; the same score gives the same notes every time |
 | `check_stems` | compare a song's rendered stems with its MIDI files bar by bar: silence where there are notes, clipping, non-finite samples, an empty MIDI file, and clashes (two parts filling the same band in the same bars); run it before `mix_song` |
 | `build_song` | score, render and check in one call: plays the score, renders only the parts whose notes, circuit, tempo or recordings changed since the last build, checks the stems and gives `check_song`'s brief report; `sounds` says whether each part with a `val:soundsLike` is taken for that; stops at the first thing wrong and says what. A reply with `unfinished` means call it again |
 | `check_song` | check the song as music from its stems, or a finished mix: how much each section differs from the one before, attacks per beat, which parts cover which, what repeats, and loudness, with hints in words, the song's promises kept or broken, and with `save` and `compare` what changed since an earlier check; a hint is a reason to listen, not a fault. Needs Jiggy (`$JIGGY_DIR`, else `~/github/jiggy`) and node |
@@ -517,7 +517,8 @@ A song is a Turtle file of type `val:Song` beside its MIDI files: tempo, section
 part through an effect, and the mix (level, pan and high-pass per stem, the room, the fade, a target loudness). `read_song`
 checks it, `render_song` writes a stem per part and `mix_song` writes a versioned reference mix, all measured, not heard.
 The notes can be data as well: `val:score` names a file of patterns, chords and a plan, and `score_song` writes the MIDI;
-generated parts stay in a script. See [songs.md](songs.md) for the vocabulary, [making-a-track.md](making-a-track.md) for the
+generated parts stay in a script. A part with `val:singer "gecko"` needs no circuit: it sings the `val:words` of its plays, one syllable to a
+note, as a guide for a singer ([words](songs.md#words)). See [songs.md](songs.md) for the vocabulary, [making-a-track.md](making-a-track.md) for the
 whole route to a Reaper project, and the `write-a-song` skill for the
 method.
 

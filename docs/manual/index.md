@@ -23,7 +23,7 @@ can read, edit and hand to a language model.
 - [The MCP surface](mcp.md) : driving the plugin over HTTP
 - [The standalone app](standalone.md) : running Valis without a DAW, and driving it from an agent
 - [valis-render](render.md) : rendering a circuit or a MIDI part to a wav, with every option
-- [Songs as data](../songs.md) : a `val:Song` file, and rendering and mixing it with `valis-song`
+- [Songs as data](../songs.md) : a `val:Song` file, and rendering and mixing it with `valis-song`, with a sung guide vocal if it has words
 - [Measuring a sound](../measuring.md) : what is measured, and the tools that measure it, including `valis-shot`
 - [valis-shot](../shot.md) : the command, its fields, its limits and its neural models
 - [Building](building.md) : prerequisites and the build

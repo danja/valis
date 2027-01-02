@@ -179,6 +179,10 @@ can be written as data in `score.ttl`, with `val:Pattern`, `val:Chord`, `val:Fee
 `valis-song score` writes the MIDI. Generated parts, such as a walking bass, a seeded solo or a rain of random
 hits, stay in the Python script and write their own MIDI file. A song can use both.
 
+**A guide vocal** is a part with `val:singer "gecko"` and no circuit. Its plays carry `val:words`, one syllable to a note, and `score` refuses
+a line that does not fit its tune. Mix one version with it, then give the part `val:silent true` so that later mixes leave room
+for the singer. See [words](songs.md#words).
+
 Points that have caught real mistakes:
 
 * Seed every random choice, so a run gives the same MIDI.
@@ -337,6 +341,8 @@ drop its connection; retry once, then ask the user to open the file by hand.
 | A stem sits at the limiter on every note | gain staging in the circuit | lower a gain before the limiter, render again |
 | A part is inaudible in the mix | its level, a follower set to a target, or parts that cover it | print the per-stem RMS over a drop, and read `masking` in `quality` |
 | "has the same name as a section" | a part and a section share an IRI, so each reads the other's `val:level` | rename one, for example `:rain-bed` |
+| "built without the singing voice" | Valis was built without Gecko | run `./build.sh` with a Downspout checkout in place ([building](manual/building.md)) |
+| A sung word is hard to make out | the voice guessed it from its letters, or the tune is above D4 | read the `warnings` of `score`; divide the word (`grave-shift`) or lower the tune |
 | A measured number does not move | the wrong binary is running | rebuild everything, then measure again |
 | The mix is too quiet or too loud | the loudness target, or the true peak ceiling | read the reply: it says when the ceiling set the gain |
 | `is` calls the instrument a synthesizer preset | the model, not the level | change the excitation or physical model, measure again |
